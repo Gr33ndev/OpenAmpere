@@ -101,7 +101,9 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 - Whether the wallbox reads the inverter itself on EKD systems (495, 5606) and so holds one of its Modbus connections.
 - Whether the AC SMART App works without the internet.
 - Whether it measures the voltages behind its contactor: then an idle wallbox would show one phase, and the live view
-  should take the installed phases from 319 instead.
+  should take the installed phases from 319 instead. Seen once in
+  [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) (one phase while idle); the read-only check of the setup
+  reads 319, so a check report of such a unit would settle it.
 
 ## Sources
 
