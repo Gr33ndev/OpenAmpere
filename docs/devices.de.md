@@ -35,7 +35,7 @@ Die Belege stehen auf der Seite des Geräts. Unter welchem Namen EKD die Geräte
 | [Heizstab, Wärmepumpe (SG-Ready)](devices/topics/consumers.md) | Noch nicht bestätigt |
 | [Heizstab my-PV AC ELWA-E, AC ELWA 2, AC THOR](devices/mypv/elwa.md) | ✅ Anzeige an einem AC ELWA 2 bestätigt; Steuerung noch nicht bestätigt |
 | [FoxESS AC EV Charger („Ampere.ChargePro“)](devices/foxess/ac-charger.md) | ✅ Anzeige an zwei Wallboxen von EKD-Anlagen bestätigt, an einer auch beim Laden; Umstellen der Betriebsart bestätigt; Steuerung des Ladens noch nicht bestätigt |
-| [Weidmüller AC SMART („AMPERE.Charge“)](devices/weidmueller/ac-smart.md) | Noch nicht bestätigt |
+| [Weidmüller AC SMART („AMPERE.Charge“)](devices/weidmueller/ac-smart.md) | ✅ Anzeige an einer „AMPERE.Charge“ im Stillstand bestätigt, beim Laden noch nicht |
 | [go-e Charger](devices/goe/charger.md) | Bestätigt: wird gefunden und beim Laden angezeigt |
 | [Mobile dé-Wallbox (Tuya-WLAN)](devices/tuya/de-portable.md) | ✅ Anzeige bestätigt; Steuerung noch nicht bestätigt |
 | [Wallbox über evcc](devices/topics/wallboxes.md) | Noch nicht bestätigt |
