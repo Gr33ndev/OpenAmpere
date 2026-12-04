@@ -98,6 +98,8 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 - Which phase register a satellite follows, 317 or 318.
 - Whether something else (the previous smartbox, evcc) still holds its Modbus connection on EKD systems.
 - The unit of the temperature (432).
+- The firmware text (846–851) of the EKD unit in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) ended with a
+  stray character after the version: whether the text holds more than the version or the decoding should stop earlier.
 - Whether the wallbox reads the inverter itself on EKD systems (495, 5606) and so holds one of its Modbus connections.
 - Whether the AC SMART App works without the internet.
 - Whether it measures the voltages behind its contactor: then an idle wallbox would show one phase, and the live view
