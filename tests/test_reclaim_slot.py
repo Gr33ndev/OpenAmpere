@@ -30,6 +30,14 @@ async def serve_recording(sim):
     return server, server.sockets[0].getsockname()[1], ports
 
 
+def try_bind(sock: socket.socket, address: tuple[str, int]) -> bool:
+    try:
+        sock.bind(address)
+    except OSError:
+        return False
+    return True
+
+
 async def driver_on(port, *, reclaim=True):
     driver = registry.create("saj", "127.0.0.1", port, 1, timeout=3)
     driver.reclaim_slot = reclaim
@@ -77,7 +85,8 @@ async def test_a_taken_port_falls_back_to_a_free_one():
             await driver.read()
             await driver.close_lost()
             with socket.socket() as squatter:  # another program took the port meanwhile
-                squatter.bind(driver._lost_address)
+                # close_lost waits at most a second for asyncio to close the old socket; a slow runner can take longer
+                await wait_for(lambda: try_bind(squatter, driver._lost_address), "the port of the lost connection free")
                 await driver.read()
             assert len(ports) == 2 and ports[1] != ports[0]
             assert driver._lost_address is None
