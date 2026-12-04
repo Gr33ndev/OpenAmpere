@@ -113,7 +113,7 @@ def test_a_helper_that_cannot_be_saved_is_not_reported_as_a_failed_download(tmp_
 
     done = run_functions(tmp_path, f'DIR="{tmp_path}"\ncurl() {{ return 0; }}\ncopy_helper updater.sh')
     assert done.returncode != 0 and "herunterladen" in done.stderr
-    assert not (tmp_path / "updater.sh").exists()
+    assert not (tmp_path / "updater.sh").exists() and not (tmp_path / "updater.sh.new").exists()
 
 
 def test_the_update_helper_image_is_pinned_by_digest(tmp_path):
