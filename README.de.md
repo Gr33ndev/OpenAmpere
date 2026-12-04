@@ -364,6 +364,10 @@ dem Abklemmen:
 Ist eine Antwort „ja“ oder bist du unsicher, frag deinen Netzbetreiber oder deinen Installateur, bevor du die Box
 abklemmst. Bis dahin ist es sicherer, nur ihren Internetzugang zu sperren (siehe oben). Das ist keine Rechtsberatung.
 
+OpenAmpere selbst übernimmt diese Steuerung nicht: Es ist kein Energiemanager im Sinne von § 14a EnWG. Welche Geräte
+einen eigenen Eingang für die Steuerbox haben und was das bedeutet, steht (auf Englisch) unter
+[Steuerung durch den Netzbetreiber](docs/devices/topics/grid-operator-control.md).
+
 ## Sichern und Wiederherstellen
 
 Die Befehle in diesem und den nächsten Abschnitten gelten für eine Installation mit dem Script im Standardordner `/opt/openampere`. Hast du einen anderen Ordner gewählt, ersetze `/opt/openampere` durch deinen Ordner.
