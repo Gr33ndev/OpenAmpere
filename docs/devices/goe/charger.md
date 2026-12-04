@@ -43,7 +43,7 @@ API v2: `GET http://<address>/api/status?filter=car,nrg,wh,amp,ama,fwv,cdi`. API
 
 | Fact | Status | Source |
 |---|---|---|
-| The charger (except the Gemini flex) has an input for the grid operator's control box on its signal wires; the current it limits to is set in the go-e app. API v2 reports the input as `din`, which OpenAmpere does not read. | documented | go-e "§ 14a EnWG Konformität"; [grid-operator-control.md](../topics/grid-operator-control.md) |
+| The charger (except the Gemini flex) has an input for the grid operator's control box on its signal wires; the current it limits to is set in the go-e app. API v2 reports the input as `din`, which OpenAmpere does not read. | documented | go-e "§ 14a EnWG Konformität"; [grid-operator-control.md](../topics/grid-operator-control.md), [#480](https://github.com/Gr33ndev/OpenAmpere/issues/480) |
 | The local HTTP API v2 has to be switched on in the go-e app; where the switch is depends on the app version (named "Internet → Advanced settings" or "Settings → Connection → API settings" in other projects). | documented (switch); open (menu) | go-e API v2 description; README of a Homebridge plugin; an installer's guide (2025) |
 | The local HTTP API v1 has to be switched on in the app too. | documented | go-e API v1 description |
 | No login on the local network. | documented | go-e API v1 and v2 descriptions |
