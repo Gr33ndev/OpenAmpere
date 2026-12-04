@@ -33,7 +33,7 @@ none of the signals below today · **Confirmed on a real device:** open (desk re
 | The owner chooses per device between direct control and control through an energy manager and tells the grid operator. Grid operators asked to force an energy manager from five devices on; the BNetzA rejected that. | documented | BNetzA BK6-22-300, Anlage 1, Ziff. 4.4; reasons p. 34 |
 | With direct control each device keeps 4.2 kW. An energy manager keeps 4.2 kW + (n − 1) × GZF × 4.2 kW for all its devices together, e.g. 7.56 kW for two devices instead of 8.4 kW. | documented | BNetzA BK6-22-300, Anlage 1, Ziff. 4.5.1, 4.5.2 |
 | The reduced grid fee (module 1, 2 or 3) applies only while the owner meets these duties. No claw-back or fine was found. | documented | BNetzA BK8-22/010-A, Tenor 1 |
-| Until a smart meter gateway is installed and tested, PV systems under 25 kW with a feed-in tariff are limited to 60 % at the grid connection point; systems commissioned from 1 January 2023 to 24 February 2025 are exempt. | documented | EEG § 9 (2), § 100 (3b) |
+| Until a smart meter gateway is installed and tested, newer PV systems with a feed-in tariff are limited to 60 % at the grid connection point; systems commissioned from 1 January 2023 to 24 February 2025 are exempt. The size up to which this applies differs between sources and versions of the law (2025 amendment); check the current text of § 9 EEG or ask the grid operator. | open (size threshold) | EEG § 9 (2), § 100 (3b), read in [#480](https://github.com/Gr33ndev/OpenAmpere/issues/480) |
 
 ## What an energy manager would have to do
 
@@ -50,10 +50,10 @@ none of the signals below today · **Confirmed on a real device:** open (desk re
 | Device | Input for the control box | Readable over the interface OpenAmpere uses | Status | Source |
 |---|---|---|---|---|
 | FoxESS H3 Smart / H3-M / P3-SH | Ripple control input (needs grid code VDE 4105 and "RCR Enable"): DRM1/2/3 = 60/30/0 %, DRM4 = off, DRM0 = grid charging limited to 4.2 kW | 49241 ripple control on, 49242 trigger signal K1–K4, 49251 "PV power limited" | documented; open whether the registers answer and what they show while a contact is closed | FoxESS manual (H3 Smart, V1.0.4, § 7.1–7.2); FoxESS Modbus definition V1.05.04, table 3-12 |
-| FoxESS H3 Pro | The same levels through DryIn1, DRM0 = grid charging 4.2 kW | Probably the same registers | documented (input); open (registers) | FoxESS manual (H3 Pro, V1.0.2, § 7.2–7.3) |
+| FoxESS H3 Pro | DRM0 = grid charging 4.2 kW through DryIn1; whether it also has the 60/30/0 % levels is open (one manual version names only DRM0) | Probably the same registers | documented (DRM0); open (other levels, registers) | FoxESS manual (H3 Pro, V1.0.2, § 7.2–7.3) |
 | FoxESS H3 / AC3 (classic) | None for Germany (only the Australian DRM0, no 4.2 kW limit) | – | documented | FoxESS manual (H3, V1.1) |
 | SAJ H2 | None for Germany (only AS/NZS 4777 DRM) | No register known | documented | SAJ H2 manual |
-| FoxESS AC charger | Input DI1 "for installations subject to § 14a EnWG"; dimming level not documented | Not found | documented | [foxess/ac-charger.md](../foxess/ac-charger.md) |
+| FoxESS AC charger | A hardware input for the dimming signal on newer models (named DI1 in the research); dimming level not known | Not found | derived | [foxess/ac-charger.md](../foxess/ac-charger.md), [#318](https://github.com/Gr33ndev/OpenAmpere/issues/318) |
 | Weidmüller AC SMART | A digital input can release charging or limit the current | 310 / 705; open whether they show the input | derived (manual read through a secondary copy) | [weidmueller/ac-smart.md](../weidmueller/ac-smart.md) |
 | go-e Charger (except Gemini flex) | Input on the signal wires, current set in the go-e app | API v2 `din` (not read by OpenAmpere) | documented | go-e "§ 14a EnWG Konformität" |
 

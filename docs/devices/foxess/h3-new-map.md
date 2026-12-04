@@ -86,6 +86,10 @@ Read in blocks (start + count): 37002+1, 37609+24, 38309+8, 38814+8, 38901+15, 3
 | 46611 | Backup reserve (`min_soc_on_grid`) | U16, % | R FC03, W FC06 | confirmed (also below 10 %) | nathanmarlor/foxess_modbus; [#196](https://github.com/Gr33ndev/OpenAmpere/issues/196), [#313](https://github.com/Gr33ndev/OpenAmpere/issues/313) |
 | 46616–46617 | Export (feed-in) power limit | I32, W (OpenAmpere 0–99999 W and at most the rated power) | R FC03, W FC16 | confirmed | nathanmarlor/foxess_modbus (H3 Smart); [#196](https://github.com/Gr33ndev/OpenAmpere/issues/196) |
 | 49203 | Work mode: 1 self-use, 2 feed-in first, 3 backup, 4 peak shaving | U16 | R FC03, W FC06 | confirmed | nathanmarlor/foxess_modbus; [#196](https://github.com/Gr33ndev/OpenAmpere/issues/196) |
+| 49241 | Ripple control (German grid operator signal) on | U16 | neither read nor written by OpenAmpere | documented; open whether it answers on a real device | FoxESS Modbus definition V1.05.04, table 3-12; [grid-operator-control.md](../topics/grid-operator-control.md) |
+| 49242 | Ripple control trigger signal K1–K4 | U16 | neither read nor written by OpenAmpere | documented; open what it reads while a contact is closed | FoxESS Modbus definition V1.05.04, table 3-12; [grid-operator-control.md](../topics/grid-operator-control.md) |
+| 49251 | "PV power limited" flag | U16 | neither read nor written by OpenAmpere | documented | FoxESS Modbus definition V1.05.04, table 3-12; [grid-operator-control.md](../topics/grid-operator-control.md) |
+| 49206, 49243–49246 | Ripple control settings of the installer and the grid operator | – | never written by OpenAmpere | documented | FoxESS Modbus definition V1.05.04; [#480](https://github.com/Gr33ndev/OpenAmpere/issues/480) |
 | 20162 | Written as 1 by the previous smartbox; meaning unknown | – | neither read nor written by OpenAmpere | open | report in [docs/registers.md](../../registers.md) |
 
 ## Behaviour
