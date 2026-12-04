@@ -95,13 +95,25 @@ def test_a_failed_download_keeps_the_helper_that_is_there(tmp_path):
     install.mkdir()
     (install / "updater.sh").write_text("old helper\n")
     done = run_functions(tmp_path, f'DIR="{install}"\ncurl() {{ printf "half"; return 22; }}\ncopy_helper updater.sh')
-    assert done.returncode != 0 and "ließ sich nicht herunterladen" in done.stderr
+    assert done.returncode != 0 and "herunterladen" in done.stderr
     assert (install / "updater.sh").read_text() == "old helper\n"
     assert not (install / "updater.sh.new").exists()
 
     done = run_functions(tmp_path, f'DIR="{install}"\ncurl() {{ printf "new helper\\n"; }}\ncopy_helper updater.sh')
     assert done.returncode == 0, done.stderr
     assert (install / "updater.sh").read_text() == "new helper\n"
+
+
+def test_a_helper_that_cannot_be_saved_is_not_reported_as_a_failed_download(tmp_path):
+    """#676: the owner was told to check the internet connection, but the step that failed may be saving."""
+    missing = tmp_path / "missing"  # cp into a folder that does not exist fails like a full or read-only disk
+    done = run_functions(tmp_path, f'DIR="{missing}"\ncurl() {{ printf "helper\\n"; }}\ncopy_helper updater.sh')
+    assert done.returncode != 0
+    assert "speichern" in done.stderr and "herunterladen" not in done.stderr
+
+    done = run_functions(tmp_path, f'DIR="{tmp_path}"\ncurl() {{ return 0; }}\ncopy_helper updater.sh')
+    assert done.returncode != 0 and "herunterladen" in done.stderr
+    assert not (tmp_path / "updater.sh").exists()
 
 
 def test_the_update_helper_image_is_pinned_by_digest(tmp_path):
