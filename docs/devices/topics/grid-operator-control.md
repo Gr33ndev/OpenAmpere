@@ -69,7 +69,7 @@ The previous EKD smartbox may act as an energy manager on some systems; that is 
 |---|---|---|
 | OpenAmpere does not take the role of an energy manager under § 14a, and it does not take part as EEBus energy manager for now. | The fail-safe and proof duties do not fit software that can stop at any moment; the liability stays with the owner; direct control keeps more power. To be looked at again only if owners with a classic H3 or SAJ who opted into § 14a ask for it. | [#480](https://github.com/Gr33ndev/OpenAmpere/issues/480), [#318](https://github.com/Gr33ndev/OpenAmpere/issues/318) |
 | OpenAmpere never writes the ripple control registers (49206, 49241, 49243–49246). | They belong to the installer and the grid operator. | [#480](https://github.com/Gr33ndev/OpenAmpere/issues/480) |
-| The dimming input of the FoxESS AC charger takes precedence over what OpenAmpere writes. | The charger's own input is the direct path. | [#465](https://github.com/Gr33ndev/OpenAmpere/issues/465) |
+| OpenAmpere never works around the FoxESS AC charger's own dimming input. Whether the charger reports a dimming over Modbus is open, so OpenAmpere cannot yet hold back a higher current while it dims. | The charger's own input is the direct path. | [#318](https://github.com/Gr33ndev/OpenAmpere/issues/318), [#465](https://github.com/Gr33ndev/OpenAmpere/issues/465) |
 
 ## Open questions
 
