@@ -209,24 +209,23 @@ write_config() {
 # copy_helper name: a helper script next to this script when run from the repository, otherwise from the website.
 # Started from a checked download of a release (next to its SHA256SUMS), the helper must belong to that release.
 copy_helper() {
-  local source=${BASH_SOURCE[0]:-} here="" download
+  local source=${BASH_SOURCE[0]:-} here=""
   [ -n "$source" ] && [ -f "$source" ] && here=$(dirname "$source")
   # first into a new file: a failed or cut download must not leave an empty helper behind (#222)
   if [ -n "$here" ] && [ -f "$here/$1" ]; then
     $SUDO cp "$here/$1" "$DIR/$1.new"
   else
-    # download and saving apart, so the message names the step that failed (#676)
-    download=$(mktemp)
-    if ! curl -fsSL "$SITE/$1" >"$download" || [ ! -s "$download" ]; then
-      rm -f "$download"
-      fail "$1 ließ sich nicht von $SITE herunterladen. Den Grund nennt die Meldung von curl direkt darüber (fehlt sie, kam eine leere Datei an). Bitte die Internetverbindung prüfen und das Script noch einmal ausführen."
-    fi
-    if ! $SUDO cp "$download" "$DIR/$1.new"; then
-      rm -f "$download"
+    # which side of the pipe failed, so the message names the step: download or saving (#676)
+    local status=(0 0)
+    curl -fsSL "$SITE/$1" | $SUDO tee "$DIR/$1.new" >/dev/null || status=("${PIPESTATUS[@]}")
+    if [ "${status[1]}" != 0 ]; then
       $SUDO rm -f "$DIR/$1.new"
       fail "$1 ließ sich nicht in $DIR speichern. Bitte prüfen, ob dort noch Platz frei ist und der Ordner beschreibbar ist, dann das Script noch einmal ausführen."
     fi
-    rm -f "$download"
+    if [ "${status[0]}" != 0 ] || [ ! -s "$DIR/$1.new" ]; then
+      $SUDO rm -f "$DIR/$1.new"
+      fail "$1 ließ sich nicht von $SITE herunterladen. Den Grund nennt die Meldung von curl direkt darüber (fehlt sie, kam eine leere Datei an). Bitte die Internetverbindung prüfen und das Script noch einmal ausführen."
+    fi
   fi
   if [ -n "$here" ] && [ -f "$here/SHA256SUMS" ] && ! listed_in "$here/SHA256SUMS" "$1" "$DIR/$1.new"; then
     $SUDO rm -f "$DIR/$1.new"
