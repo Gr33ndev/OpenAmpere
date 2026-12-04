@@ -64,7 +64,7 @@ source_archive() {  # the source of a package; it must be the file requirements.
     url=$(python3 -c 'import json, sys, urllib.request
 release = json.load(urllib.request.urlopen(f"https://pypi.org/pypi/{sys.argv[1]}/{sys.argv[2]}/json"))
 print(next(u["url"] for u in release["urls"] if u["packagetype"] == "sdist"))' "$1" "$(version "$1")")
-    curl -fsSL -o "$file" "$url"
+    curl -fsSL --retry 5 -o "$file" "$url"
   fi
   # shellcheck disable=SC2046
   check "$file" $(pinned "$1" | sed -n 's/.*--hash=sha256:\([0-9a-f]*\).*/\1/p')
@@ -102,7 +102,7 @@ for abi in $ABIS; do
     *) echo "unknown ABI $abi" >&2; exit 1 ;;
   esac
   zip="target-$PYTHON_TARGET-$abi.zip"
-  [ -f "$zip" ] || curl -fsSLO "https://repo.maven.apache.org/maven2/com/chaquo/python/target/$PYTHON_TARGET/$zip"
+  [ -f "$zip" ] || curl -fsSLO --retry 5 "https://repo.maven.apache.org/maven2/com/chaquo/python/target/$PYTHON_TARGET/$zip"
   check "$zip" "$(target_sha256 "$abi")"
   # its libraries, the headers of Python and of its OpenSSL
   rm -rf "python-$abi" && mkdir "python-$abi" && unzip -q "$zip" "jniLibs/*" "include/*" -d "python-$abi"
@@ -140,7 +140,7 @@ CONFIG
 
   # cffi: one C module, compiled as its setup.py would on Linux, and its Python package into a wheel of its own
   libffi="$(libffi_wheel "$abi")"
-  [ -f "$libffi" ] || curl -fsSLO "https://chaquo.com/pypi-13.1/chaquopy-libffi/$libffi"
+  [ -f "$libffi" ] || curl -fsSLO --retry 5 "https://chaquo.com/pypi-13.1/chaquopy-libffi/$libffi"
   check "$libffi" "${LIBFFI_SHA256[@]}"
   rm -rf "libffi-$abi" src && unzip -q "$libffi" -d "libffi-$abi" && mkdir src
   tar xzf "$CFFI" -C src --strip-components=1
