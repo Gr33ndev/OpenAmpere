@@ -21,7 +21,7 @@ none of the signals below today · **Confirmed on a real device:** open (desk re
   direct control each device keeps at least 4.2 kW, which for two devices is more than an energy manager would keep.
 - OpenAmpere must never work against the control box. Reading the signal, so that OpenAmpere does not start grid
   charging or raise a limit while it is active, is planned only after checks on real devices
-  ([#480](https://github.com/Gr33ndev/OpenAmpere/issues/480)).
+  ([#688](https://github.com/Gr33ndev/OpenAmpere/issues/688)).
 - A classic FoxESS H3 / AC3 and an SAJ H2 have **no input for this signal**: there is no direct path for them.
 
 ## Who is affected
@@ -80,7 +80,7 @@ The previous EKD smartbox may act as an energy manager on some systems; that is 
 - What does go-e `din` return, and do the FoxESS charger or the Weidmüller registers show the input?
 
 Owners with a control box who can read these registers or watch what happens while it switches are welcome to report
-in [#480](https://github.com/Gr33ndev/OpenAmpere/issues/480), in German too.
+in [#688](https://github.com/Gr33ndev/OpenAmpere/issues/688), in German too.
 
 ## Sources
 
