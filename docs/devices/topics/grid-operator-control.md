@@ -49,7 +49,7 @@ none of the signals below today · **Confirmed on a real device:** open (desk re
 
 | Device | Input for the control box | Readable over the interface OpenAmpere uses | Status | Source |
 |---|---|---|---|---|
-| FoxESS H3 Smart / H3-M / P3-SH | Ripple control input (needs grid code VDE 4105 and "RCR Enable"): DRM1/2/3 = 60/30/0 %, DRM4 = off, DRM0 = grid charging limited to 4.2 kW | 49241 ripple control on, 49242 trigger signal K1–K4, 49251 "PV power limited" | documented; open whether the registers answer and what they show while a contact is closed | FoxESS manual (H3 Smart, V1.0.4, § 7.1–7.2); FoxESS Modbus definition V1.05.04, table 3-12 |
+| FoxESS H3 Smart / H3-M / P3-SH | Ripple control input (needs grid code VDE 4105 and "RCR Enable"): DRM1/2/3 = 60/30/0 % (table; the example text gives 30 % for DRM1), DRM4 = off, DRM0 = grid charging limited to 4.2 kW | 49241 ripple control on, 49242 trigger signal K1–K4, 49251 "PV power limited" | documented; open (DRM1 level, whether the registers answer and what they show while a contact is closed) | FoxESS manual (H3 Smart, V1.0.4, § 7.1–7.2); FoxESS Modbus definition V1.05.04, table 3-12 |
 | FoxESS H3 Pro | DRM0 = grid charging 4.2 kW through DryIn1; whether it also has the 60/30/0 % levels is open (one manual version names only DRM0) | Probably the same registers | documented (DRM0); open (other levels, registers) | FoxESS manual (H3 Pro, V1.0.2, § 7.2–7.3) |
 | FoxESS H3 / AC3 (classic) | None for Germany (only the Australian DRM0, no 4.2 kW limit) | – | documented | FoxESS manual (H3, V1.1) |
 | SAJ H2 | None for Germany (only AS/NZS 4777 DRM) | No register known | documented | SAJ H2 manual |

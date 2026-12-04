@@ -74,6 +74,7 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 | Without its control box a satellite charges at the minimum of 6 A (manual); evcc saw it fall back about 65 s after evcc stopped. It charges on, it does not stop. | documented (manual), derived (evcc) | operating manual; evcc-io/evcc#35123 |
 | A factory reset sets 11000 back to 0 but keeps 702; with 11000 = 1 and 702 = 0 the wallbox does not charge at all. | derived | evcc-io/evcc#35118, evcc-io/evcc#35123 |
 | The wallbox can itself read a meter or inverter over Modbus TCP (registers 495, 5606–5677); EKD owners entered inverter addresses there, so it may hold one of the inverter's Modbus connections. | documented (registers), derived (EKD use) | Weidmüller document; photovoltaikforum.com thread 227016 |
+| A digital input can release charging or limit the current, for example for the control box of the grid operator (§ 14a EnWG). See [grid-operator-control.md](../topics/grid-operator-control.md). | derived | operating manual, read through a copy on another website, not Weidmüller's own; research in [#480](https://github.com/Gr33ndev/OpenAmpere/issues/480) |
 | EKD's "AMPERE.Charge" is type CH-W-S-A11-P7.5-V (VALUE, 11 kW, 7.5 m cable); the type plate does not print "VALUE", the last letter gives the variant (E/V/A). | documented (type), derived (letters) | EKD datasheets "AMPERE.Charge" (2023-04, 2023-12) |
 | Weidmüller's "AC SMART App" works over Bluetooth, WLAN or LAN without a cloud account. | documented | App Store listing |
 | No Home Assistant, ioBroker or openWB module for the AC SMART was found; one ioBroker owner uses the generic Modbus adapter. | derived | research in [#523](https://github.com/Gr33ndev/OpenAmpere/issues/523); evcc-io/evcc#15064 |
@@ -100,6 +101,8 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 - The unit of the temperature (432).
 - The firmware text (846–851) of the EKD unit in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) ended with a
   stray character after the version: whether the text holds more than the version or the decoding should stop earlier.
+- Whether 310 (charge released) or 705 (external charge release) show the state of the digital input for the grid
+  operator's control box.
 - Whether the wallbox reads the inverter itself on EKD systems (495, 5606) and so holds one of its Modbus connections.
 - Whether the AC SMART App works without the internet.
 - Whether it measures the voltages behind its contactor: then an idle wallbox would show one phase, and the live view
