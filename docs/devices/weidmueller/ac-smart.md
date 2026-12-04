@@ -5,14 +5,15 @@
 
 **Applies to:** Weidmüller AC SMART ECO, VALUE and ADVANCED wallboxes · **Sold as:** "AMPERE.Charge" (EKD, the VALUE
 with 11 kW, about 2023–2024) · **OpenAmpere:** wallbox module `weidmueller_ac_smart` (`src/openampere/wallbox/weidmueller.py`)
-· **Support:** display only (live view and the read-only check of the setup) · **Confirmed on a real device:** no
-(built from Weidmüller's register document and the simulator)
+· **Support:** display only (live view and the read-only check of the setup) · **Confirmed on a real device:** partly: the live view of an idle EKD unit
+([#672](https://github.com/Gr33ndev/OpenAmpere/issues/672)); not yet while it charges
 
 ## Summary
 
 - Modbus TCP is on at delivery: port 502, unit id 255, holding registers (FC03). It accepts **only one Modbus client
   at a time**: while evcc or the previous smartbox holds the connection, OpenAmpere gets none.
-- Values of 4 bytes come with the **low word first**; the document does not say so, evcc found it on real devices.
+- Values of 4 bytes come with the **low word first**; the document does not say so, evcc found it on real devices and
+  an EKD unit confirms it ([#672](https://github.com/Gr33ndev/OpenAmpere/issues/672)).
 - OpenAmpere only shows the wallbox: state, power, current and voltage per phase, the energy of the charge, its limits.
   It never writes; the only mode is "manual".
 - Control would work as a satellite box (a load management current renewed within a timeout). When the controller
@@ -67,7 +68,8 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 | Fact | Status | Source |
 |---|---|---|
 | Modbus TCP is preconfigured at delivery (port 502, unit id 255) and allows only one Modbus client; Modbus over WLAN instead of LAN is a setting that needs a restart. | documented; derived (owners confirm the one-client limit) | operating manual "AC SMART ECO/VALUE/ADVANCED"; [photovoltaikforum.com thread 227016](https://www.photovoltaikforum.com/thread/227016-ampere-charge-weidm%C3%BCller-wallbox-energiekonzepte-deutschland-ampere-storage-pro/) (2024) |
-| 32-bit values come with the low word first. | derived | evcc-io/evcc#15261, evcc-io/evcc#35118 and evcc-io/evcc#35123 (behaviour seen on devices; evcc's `charger/weidmüller.go` is not MIT, nothing taken from it) |
+| 32-bit values come with the low word first. | confirmed | evcc-io/evcc#15261, evcc-io/evcc#35118 and evcc-io/evcc#35123 (behaviour seen on devices; evcc's `charger/weidmüller.go` is not MIT, nothing taken from it); diagnostics report of an EKD unit in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672): the voltage of L1 reads as about 236 V, which only this word order gives |
+| With a car plugged in but not charging, an EKD unit showed a voltage only on L1 and none on L2 and L3, so the live view counted one installed phase. Whether it measures behind its contactor or that unit is connected with one phase is open. | open | diagnostics report in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) |
 | Control as a satellite box: write 11052, then set 11050 again before it runs out (the application note's example: 60 s). | documented | application note "Einbindung der AC Smart in Lade-/Lastmanagement" (2023-05, attached in evcc-io/evcc#15261) |
 | Without its control box a satellite charges at the minimum of 6 A (manual); evcc saw it fall back about 65 s after evcc stopped. It charges on, it does not stop. | documented (manual), derived (evcc) | operating manual; evcc-io/evcc#35123 |
 | A factory reset sets 11000 back to 0 but keeps 702; with 11000 = 1 and 702 = 0 the wallbox does not charge at all. | derived | evcc-io/evcc#35118, evcc-io/evcc#35123 |
@@ -90,7 +92,8 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 
 ## Open questions
 
-- The word order on an EKD unit, and which firmware they run.
+- Which firmware EKD units run (one report so far).
+- The values while it charges (power, current per phase, energy of the charge), and whether the signs and scales hold.
 - What 11054 holds after power-up and whether it can be 0; what the wallbox does when 11050 runs out.
 - Which phase register a satellite follows, 317 or 318.
 - Whether something else (the previous smartbox, evcc) still holds its Modbus connection on EKD systems.

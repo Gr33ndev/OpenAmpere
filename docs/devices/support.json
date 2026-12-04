@@ -264,8 +264,8 @@
         "en": "monitoring only"
       },
       "confirmed": {
-        "de": "Noch nicht bestätigt",
-        "en": "Not yet confirmed"
+        "de": "Anzeige an einer „AMPERE.Charge“ im Stillstand bestätigt, beim Laden noch nicht",
+        "en": "Monitoring confirmed on an \"AMPERE.Charge\" while idle, not yet while charging"
       },
       "state": "read",
       "next": "deviceReport",
