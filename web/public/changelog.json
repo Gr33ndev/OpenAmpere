@@ -1,6 +1,145 @@
 {
   "versions": [
     {
+      "version": "0.44.0",
+      "date": "2026-12-05",
+      "first": false,
+      "groups": {
+        "feat": [
+          {
+            "scope": "connection",
+            "text": "Free a blocked connection slot by reconnecting from the same port (#670)"
+          },
+          {
+            "scope": "prices",
+            "text": "Show tomorrow's exchange prices and whether they could be fetched (#658)"
+          },
+          {
+            "scope": "foxess",
+            "text": "Count a second pv inverter on meter 2 (#657)"
+          },
+          {
+            "scope": "site",
+            "text": "Show rct power devices on the devices page (#651)"
+          },
+          {
+            "scope": "rct",
+            "text": "Show rct power storage dc, storage ac and power inverter (#650)"
+          },
+          {
+            "scope": "inverter",
+            "text": "Connect again at once from the app and wait at most a minute (#641)"
+          }
+        ],
+        "fix": [
+          {
+            "scope": "install",
+            "text": "Tell a failed download of a helper apart from a failed save (#684)"
+          },
+          {
+            "scope": "charging",
+            "text": "Give a battery at its reserve longer to start charging (#667)"
+          },
+          {
+            "scope": "site",
+            "text": "Show the notes of the devices page as wide as the tables (#656)"
+          },
+          {
+            "scope": "site",
+            "text": "Show the rct table as wide as the ekd table (#653)"
+          },
+          {
+            "scope": "solarmax",
+            "text": "Skip the connection test of the diagnostics (#639)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": null,
+            "text": "Send owners with a control box to the follow-up issue (#689)"
+          },
+          {
+            "scope": "iq-box",
+            "text": "Record that the reserve jumps back despite a complete block (#687)"
+          },
+          {
+            "scope": null,
+            "text": "Collect what control by the grid operator means for owners (#686)"
+          },
+          {
+            "scope": "weidmueller",
+            "text": "Confirm the word order and the idle view on an ekd unit (#685)"
+          },
+          {
+            "scope": "deps",
+            "text": "Update Python dependencies (#677)"
+          },
+          {
+            "scope": null,
+            "text": "Bump astral-sh/setup-uv from 10.3.3 to 10.4.0 (#679)"
+          },
+          {
+            "scope": null,
+            "text": "Bump home-assistant/actions/hassfest from 06749dd8c0b54f350bc69c8752456cee498808a3 to 9e9565e68f5a70d874202871f4c4064d23814235 (#680)"
+          },
+          {
+            "scope": null,
+            "text": "Bump actions/download-artifact from 8.0.1 to 8.0.2 (#678)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @biomejs/biome from 2.6.8 to 2.6.9 in /web (#673)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @types/react from 19.3.0 to 19.3.1 in /web (#674)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump fast-check from 4.10.2 to 4.11.0 in /web (#675)"
+          },
+          {
+            "scope": null,
+            "text": "Wait for the collector with one helper and fail clearly (#669)"
+          },
+          {
+            "scope": "devices",
+            "text": "Record owner reports on the my-PV AC ELWA 2 and the FoxESS charger (#665)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @playwright/test from 1.65.0 to 1.65.1 in /web (#662)"
+          },
+          {
+            "scope": "deps",
+            "text": "Update Python dependencies (#663)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @biomejs/biome from 2.6.6 to 2.6.8 in /web (#661)"
+          },
+          {
+            "scope": "devices",
+            "text": "Record owner confirmations for M-TEC, Solarmax, go-e and the FoxESS charger (#648)"
+          },
+          {
+            "scope": "deps",
+            "text": "Update Python dependencies (#645)"
+          },
+          {
+            "scope": null,
+            "text": "Seed the energy model in the enphase and senec tests (#643)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @playwright/test from 1.64.1 to 1.65.0 in /web (#634)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.43.0",
       "date": "2026-11-14",
       "first": false,

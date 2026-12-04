@@ -4,6 +4,48 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.44.0 (2026-12-05)
+
+### Neu
+
+- **connection:** Free a blocked connection slot by reconnecting from the same port (#670)
+- **prices:** Show tomorrow's exchange prices and whether they could be fetched (#658)
+- **foxess:** Count a second pv inverter on meter 2 (#657)
+- **site:** Show rct power devices on the devices page (#651)
+- **rct:** Show rct power storage dc, storage ac and power inverter (#650)
+- **inverter:** Connect again at once from the app and wait at most a minute (#641)
+
+### Behoben
+
+- **install:** Tell a failed download of a helper apart from a failed save (#684)
+- **charging:** Give a battery at its reserve longer to start charging (#667)
+- **site:** Show the notes of the devices page as wide as the tables (#656)
+- **site:** Show the rct table as wide as the ekd table (#653)
+- **solarmax:** Skip the connection test of the diagnostics (#639)
+
+### Weitere Änderungen
+
+- Send owners with a control box to the follow-up issue (#689)
+- **iq-box:** Record that the reserve jumps back despite a complete block (#687)
+- Collect what control by the grid operator means for owners (#686)
+- **weidmueller:** Confirm the word order and the idle view on an ekd unit (#685)
+- **deps:** Update Python dependencies (#677)
+- Bump astral-sh/setup-uv from 10.3.3 to 10.4.0 (#679)
+- Bump home-assistant/actions/hassfest from 06749dd8c0b54f350bc69c8752456cee498808a3 to 9e9565e68f5a70d874202871f4c4064d23814235 (#680)
+- Bump actions/download-artifact from 8.0.1 to 8.0.2 (#678)
+- **deps-web:** Bump @biomejs/biome from 2.6.8 to 2.6.9 in /web (#673)
+- **deps-web:** Bump @types/react from 19.3.0 to 19.3.1 in /web (#674)
+- **deps-web:** Bump fast-check from 4.10.2 to 4.11.0 in /web (#675)
+- Wait for the collector with one helper and fail clearly (#669)
+- **devices:** Record owner reports on the my-PV AC ELWA 2 and the FoxESS charger (#665)
+- **deps-web:** Bump @playwright/test from 1.65.0 to 1.65.1 in /web (#662)
+- **deps:** Update Python dependencies (#663)
+- **deps-web:** Bump @biomejs/biome from 2.6.6 to 2.6.8 in /web (#661)
+- **devices:** Record owner confirmations for M-TEC, Solarmax, go-e and the FoxESS charger (#648)
+- **deps:** Update Python dependencies (#645)
+- Seed the energy model in the enphase and senec tests (#643)
+- **deps-web:** Bump @playwright/test from 1.64.1 to 1.65.0 in /web (#634)
+
 ## 0.43.0 (2026-11-14)
 
 ### Neu
@@ -166,21 +208,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 ### Weitere Änderungen
 
 - **agents:** A pull request is done when the ai review finds nothing more (#496)
-
-## 0.36.0 (2026-10-29)
-
-### Behoben
-
-- **release:** List advisory fixes merged without their id, and write down the advisory steps (#488)
-- **wallbox:** Say which limit keeps the wallbox from charging and drop an old note (#483)
-- **wallbox:** Do not charge when the lowest step is above the owner's highest current (#482)
-- **security:** OCPP listener accepts connections from web pages and puts their data into the diagnostics report (GHSA-q2mp-55hm-346m)
-- **security:** Prompt injection in the AI review workflow can overwrite a script that runs with the workflow's tokens (GHSA-mwqm-mf75-9jhh)
-- **security:** Restoring a backup takes over wallbox ownership and real control without the checks of the app (GHSA-wx8q-mh5w-82jr)
-- **security:** A device in the home network can move a stored dé wallbox to its own address (GHSA-q7r4-hqhv-322x)
-- **security:** Device query and wallbox check put host names and the device's page title into the report unmasked (GHSA-jpg8-f7vx-4g36)
-- **security:** Website build lets a javascript: link in a translation pass the check for unsafe links (GHSA-w7hp-wv8j-xff9)
-
-### Weitere Änderungen
-
-- **ai-review:** Trust nothing in the checkout after the review (#484)
