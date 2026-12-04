@@ -31,7 +31,7 @@ All holding registers (FC03), unit id 255. "4 bytes" = two registers, low word f
 | 301 | Vehicle state, letter A–F in the low byte (A no car, B connected, C/D charging, E/F error) | ASCII | R | documented | Weidmüller document |
 | 302 | State of the charge controller, 0–15 (3 waiting for authorisation, 11 charging, 12 paused, 14/15 error) | U16 | R | documented | Weidmüller document |
 | 303, 304 | Relay on, PWM to the car on | U16 | R | documented; read, not used | Weidmüller document |
-| 305–306 | Duration of the charge since the authorisation | 4 bytes, s | R | documented | Weidmüller document |
+| 305–306 | Duration of the charge since the authorisation; also counts while the car is plugged in but not charging | 4 bytes, s | R | documented; counting while idle derived | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) (a plausible value of several hours while idle) |
 | 307–311 | Available / maintenance, cable current limit (INT, −1 = error), lock closed, charge released, cable or socket | U16 | R | documented; read, not used | Weidmüller document |
 | 317 | Phases: 0 = one, 1 = three (stored) | U16 | R/W | documented; which one a satellite follows is open | Weidmüller document |
 | 318 | Phases set by the load management (not stored) | U16 | R/W | documented | Weidmüller document |
