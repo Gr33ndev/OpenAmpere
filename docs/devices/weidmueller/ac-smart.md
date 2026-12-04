@@ -114,3 +114,4 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
   "all rights reserved": nothing taken from it).
 - EKD datasheets "AMPERE.Charge" (2023-04 and 2023-12).
 - Research comment in [#523](https://github.com/Gr33ndev/OpenAmpere/issues/523).
+- Diagnostics report of an EKD unit in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) (idle, car plugged in).
