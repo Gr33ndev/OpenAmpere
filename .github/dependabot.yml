@@ -27,6 +27,11 @@ updates:
     commit-message:
       prefix: "ci"
     labels: ["dependencies"]  # only this one, not one label per ecosystem
+    groups:
+      # init, analyze and upload-sarif must run the same version, or CodeQL and Scorecard fail
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"
   - package-ecosystem: docker
     directory: /
     schedule:
