@@ -48,6 +48,13 @@ def test_the_values_with_the_low_word_first():
     assert (charging.session_kwh, charging.session_s, charging.set_current_a) == (2.5, 1800, 16)
 
 
+def test_texts_come_with_the_first_character_in_the_low_byte():
+    """#703: with the high byte first an EKD unit's firmware came out swapped in pairs plus a stray character."""
+    from openampere.wallbox.weidmueller import text
+    values = {846: 0x3130, 847: 0x302E, 848: 0x2E35, 849: 0x3030, 850: 0x2200, 851: 0}  # "01.05.00", then 0x22 0x00
+    assert text(values, 846, 6) == "01.05.00"
+
+
 @pytest.mark.parametrize(("car", "evse", "state"), [("B", 3, "waiting"), ("B", 5, "plugged_in"), ("C", 12, "paused"),
                                                     ("B", 15, "fault"), ("E", 0, "fault"), ("Z", 0, "unknown")])
 def test_states(car, evse, state):
@@ -81,6 +88,8 @@ async def test_the_check_reads_only_and_keeps_the_energy_counter_out(runtime):
     assert {b["start"] for b in result["blocks"]} >= {300, 317, 400, 700, 704}  # no undocumented address in a block
     energy = next(b for b in result["blocks"] if b["start"] == 457)
     assert energy["words"] == [None] * 4  # private: only whether it is plausible
+    firmware = next(b for b in result["blocks"] if b["start"] == 846)
+    assert [t["text"] for t in firmware["text"]] == ["01.05.00"]  # in the wallbox's byte order, as in findings (#703)
 
 
 async def test_shown_as_a_wallbox_and_never_written(tmp_path, monkeypatch):

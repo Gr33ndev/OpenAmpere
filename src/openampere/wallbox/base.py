@@ -75,6 +75,7 @@ class Wallbox:
     private: frozenset[int] = frozenset()
     # addresses with harmless readable text (e.g. the model code) that is not shortened in the report
     public_text: frozenset[int] = frozenset()
+    text_low_byte_first = False  # the first character of each register in the low byte (Weidmüller, #703)
 
     @classmethod
     def interpret(cls, values: dict[int, int]) -> dict:

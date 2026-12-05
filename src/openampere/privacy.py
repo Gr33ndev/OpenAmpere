@@ -296,10 +296,11 @@ def ago(seconds: float) -> str:
     return "vor weniger als einer Minute" if seconds < 60 else f"vor {duration(seconds)}"
 
 
-def text_runs(words: list[int]) -> list[tuple[int, int, str]]:
-    """Readable ASCII in register values (two characters per register, high byte first): (first index, index after
-    the last, text) of every run of at least TEXT_MIN characters, e.g. a model name or a serial number."""
-    data = b"".join(struct.pack(">H", w & 0xFFFF) for w in words)
+def text_runs(words: list[int], low_byte_first: bool = False) -> list[tuple[int, int, str]]:
+    """Readable ASCII in register values (two characters per register, high byte first unless the device puts the
+    first one in the low byte, #703): (first index, index after the last, text) of every run of at least TEXT_MIN
+    characters, e.g. a model name or a serial number."""
+    data = b"".join(struct.pack("<H" if low_byte_first else ">H", w & 0xFFFF) for w in words)
     runs = []
     for match in re.finditer(rb"[\x20-\x7e]{%d,}" % TEXT_MIN, data):
         text = match.group(0).decode("ascii").strip()
@@ -309,7 +310,7 @@ def text_runs(words: list[int]) -> list[tuple[int, int, str]]:
 
 
 def masked_block(block: dict, include_text: bool, private: frozenset[int] = frozenset(),
-                 public_text: frozenset[int] = frozenset()) -> dict:
+                 public_text: frozenset[int] = frozenset(), low_byte_first: bool = False) -> dict:
     """A block of register values ({"start", "words", …}) for the report or the owner's screen: values at `private`
     addresses (e.g. an RFID card number, exact energy counters) are always removed; readable text is shortened
     unless the owner includes it or it lies within `public_text` (addresses known to hold harmless text such as a
@@ -319,7 +320,7 @@ def masked_block(block: dict, include_text: bool, private: frozenset[int] = froz
         return block
     words = [None if block["start"] + i in private else w for i, w in enumerate(words)]
     texts = []
-    for first, after, text in text_runs([w or 0 for w in words]):
+    for first, after, text in text_runs([w or 0 for w in words], low_byte_first):
         address = block["start"] + first
         keep = include_text or all(a in public_text for a in range(address, block["start"] + after))
         texts.append({"address": address, "text": text if keep else shorten(text)})

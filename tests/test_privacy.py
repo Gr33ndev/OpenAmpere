@@ -23,6 +23,10 @@ def test_readable_text_in_registers():
     words = [0x4142, 0x4344, 0x4546, 0x4700, 0x0001, 0x3132]  # "ABCDEFG", then numbers
     assert text_runs(words) == [(0, 4, "ABCDEFG")]
     assert text_runs([0x4142, 0x0000, 0x4344]) == []  # too short to be a name or a serial number
+    # #703: a device with the first character in the low byte (Weidmüller) reads the same with the flag
+    assert text_runs([0x4241, 0x4443, 0x4645, 0x0047, 0x0100, 0x3231], low_byte_first=True) == [(0, 4, "ABCDEFG")]
+    assert masked_block({"start": 0, "words": [0x4241, 0x4443, 0x4645, 0x0047]}, include_text=True,
+                        low_byte_first=True)["text"] == [{"address": 0, "text": "ABCDEFG"}]
 
 
 def test_shorten_and_durations():

@@ -87,8 +87,8 @@ class WallboxCheck:
         if self._last is None:
             return None
         wallbox = WALLBOXES[self._last["model"]]
-        return {**self._last, "blocks": [masked_block(b, include_text, wallbox.private, wallbox.public_text)
-                                         for b in self._last["blocks"]]}
+        return {**self._last, "blocks": [masked_block(b, include_text, wallbox.private, wallbox.public_text,
+                                                      wallbox.text_low_byte_first) for b in self._last["blocks"]]}
 
 
 OUTCOME = {

@@ -1044,6 +1044,12 @@ class SimulatedWeidmueller(SimulatedInverter):
     def _u32(self, address: int, value: int) -> None:
         self.regs[address], self.regs[address + 1] = value & 0xFFFF, value >> 16
 
+    def _write_string(self, address: int, text: str, length: int) -> None:
+        """Two characters per register, the first in the low byte, as the real wallbox (#703)."""
+        data = text.encode("ascii")[: length * 2].ljust(length * 2, b"\0")
+        for i in range(length):
+            self.regs[address + i] = data[2 * i] | (data[2 * i + 1] << 8)
+
     def handle(self, pdu: bytes) -> bytes:
         self.functions.append(pdu[0])
         if pdu[0] != 3:
