@@ -136,10 +136,12 @@ export function PvInputsCard({ snap }: { snap: Snapshot | null }) {
 
 /** What each sensor is called. SAJ's "inverter" value is the heat sink and its "ambient" one is measured inside the
  *  housing, well above the room (SAJ protocol, an owner's observation, #704); RCT's inverter value is the heat sink. */
+export const inverterTemperatureLabel = (driver: string | null | undefined) =>
+  driver === "saj" || driver === "rct" ? t("overview.temperatureLabels.heatSink") : t("common.inverter");
+
 function temperatureLabels(driver: string | null | undefined): [keyof Snapshot["temperatures"], string][] {
-  const sink = driver === "saj" || driver === "rct";
   return [
-    ["inverter", sink ? t("overview.temperatureLabels.heatSink") : t("common.inverter")],
+    ["inverter", inverterTemperatureLabel(driver)],
     ["ambient", driver === "saj" ? t("overview.temperatureLabels.insideHousing") : t("overview.temperatureLabels.ambient")],
     ["battery", t("overview.temperatureLabels.battery")], ["battery2", t("overview.temperatureLabels.battery2")],
   ];

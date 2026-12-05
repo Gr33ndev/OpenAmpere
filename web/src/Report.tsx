@@ -14,6 +14,7 @@ import { BillingSection } from "./BillingPage";
 import { OutagesSection } from "./Outages";
 import { VehicleStats } from "./VehicleStats";
 import { EvccSessions } from "./WallboxPage";
+import { inverterTemperatureLabel } from "./Dashboard";
 import { periodBuckets } from "./zoned";
 
 const PERIOD_LABEL: Record<Period, string> = { day: t("common.day"), week: t("report.periodLabel.week"), month: t("common.month"), year: t("report.periodLabel.year") };
@@ -382,7 +383,9 @@ function PvInputsSection({ period, day, showPower, resolution, xFormat, refresh,
   );
 }
 
-export function TemperatureSection({ day, refresh, heading = t("common.temperatures") }: { day: string; refresh: number; heading?: string | null }) {
+export function TemperatureSection({ day, refresh, heading = t("common.temperatures"), driver }: { day: string; refresh: number;
+  heading?: string | null; driver?: string | null }) {
+  const inverter = inverterTemperatureLabel(driver); // the same name as in the tiles above (#704)
   const { data } = useResource<{ entries: { ts: number; inverter: number | null; battery: number | null;
     cell_max?: number | null; cell_min?: number | null }[] }>(
     `/api/temperatures/timeline?date=${day}`, refresh);
@@ -391,7 +394,7 @@ export function TemperatureSection({ day, refresh, heading = t("common.temperatu
     return {
       x: rows.map((r) => r.ts),
       series: [
-        { label: t("common.inverter"), color: "var(--coral)", values: rows.map((r) => r.inverter), unit: "°C" },
+        { label: inverter, color: "var(--coral)", values: rows.map((r) => r.inverter), unit: "°C" },
         { label: rows.some((r) => r.cell_max != null) ? t("report.temperatureSection.bms") : t("overview.temperatureLabels.battery"), color: "var(--battery)",
           values: rows.map((r) => r.battery), unit: "°C" },
         ...(rows.some((r) => r.cell_max != null) ? [
@@ -400,14 +403,14 @@ export function TemperatureSection({ day, refresh, heading = t("common.temperatu
         ] : []),
       ] as Series[],
     };
-  }, [data]);
+  }, [data, inverter]);
   if (!chart.x.length || chart.series.every((s) => s.values.every((v) => v == null))) return null;
   return (
     <>
       {heading && <div className="section-title">{heading}</div>}
       <Chart x={chart.x} series={chart.series} xFormat={fmtHour} height={180} />
       <div className="legend">
-        <span><span className="dot" style={{ background: "var(--coral)" }} />{t("common.inverter")}</span>
+        <span><span className="dot" style={{ background: "var(--coral)" }} />{inverter}</span>
         <span><span className="dot" style={{ background: "var(--battery)" }} />{chart.series.length > 2 ? t("report.temperatureSection.bms") : t("overview.temperatureLabels.battery")}</span>
         {chart.series.length > 2 && <span><span className="dot" style={{ background: "var(--pv)" }} />{t("report.temperatureSection.warmestCell")}</span>}
         {chart.series.length > 2 && <span><span className="dot" style={{ background: "var(--sky)" }} />{t("report.temperatureSection.coolestCell")}</span>}

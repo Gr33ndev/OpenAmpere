@@ -17,6 +17,8 @@ test("a SAJ's temperatures say where they are measured", async ({ page, api }) =
   const labels = tiles(page).locator(".tile-label");
   await expect(labels).toHaveText(["Kühlkörper", "Im Gehäuse", "Batterie"]);
   await expect(page.locator("dt", { hasText: "Batterietemperatur" })).toBeVisible();
+  // the chart below the tiles uses the same names
+  await expect(page.locator(".legend").filter({ hasText: "Kühlkörper" })).toBeVisible();
   expect(await layoutProblems(page)).toEqual([]);
 });
 
