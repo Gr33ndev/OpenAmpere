@@ -4,7 +4,8 @@
 
 A plant can have several tariffs over time (each valid from a date): a fixed price per kWh, or a dynamic
 tariff that follows the day-ahead exchange price plus a surcharge (grid fees, levies, margin). Exchange
-prices come from the free aWATTar API (Germany/Luxembourg and Austria) and are stored per quarter hour.
+prices per quarter hour come from the free Energy-Charts API (Germany/Luxembourg and Austria), with aWATTar's hourly
+prices when it does not answer, and are stored per quarter hour (#701).
 """
 
 from __future__ import annotations
@@ -23,10 +24,12 @@ from .storage import QUARTER, Storage
 
 log = logging.getLogger(__name__)
 
+# quarter-hour prices (#701); aWATTar's hourly ones when Energy-Charts does not answer
+QUARTER_SOURCES = {"DE": "https://api.energy-charts.info/price?bzn=DE-LU", "AT": "https://api.energy-charts.info/price?bzn=AT"}
 PRICE_SOURCES = {"DE": "https://api.awattar.de/v1/marketdata", "AT": "https://api.awattar.at/v1/marketdata"}
 FETCH_EVERY_S = 3600
 # after a failed fetch try again soon, e.g. once a VPN or router is fixed (#654), then less often (5, 10, 20, 40
-# minutes, then hourly): aWATTar asks for a fair use of its free API
+# minutes, then hourly): both services are free and ask for a fair use
 RETRY_AFTER_ERROR_S = 300
 MAX_ANSWER_BYTES = 1024 ** 2  # prices of a few days are some kB
 DEADLINE_S = 60
@@ -274,14 +277,49 @@ class Tariffs:
         return {key: entry.get(key) for key in ("last_ok", "last_error", "failing_since", "error")}
 
 
-def fetch_prices(area: str, start: float, end: float) -> list[tuple[int, float]]:
-    """aWATTar market data -> [(quarter-hour timestamp, EUR/MWh)], hourly values spread over their quarters."""
-    url = f"{PRICE_SOURCES[area]}?start={int(start * 1000)}&end={int(end * 1000)}"
+def _read(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "OpenAmpere"})
     _, raw = read_within(request, timeout=20, deadline=DEADLINE_S, limit=MAX_ANSWER_BYTES + 1)
     if len(raw) > MAX_ANSWER_BYTES:
         raise ValueError("answer too large")
-    data = json.loads(raw)["data"]
+    return raw
+
+
+def fetch_prices(area: str, start: float, end: float) -> list[tuple[int, float]]:
+    """Exchange prices -> [(quarter-hour timestamp, EUR/MWh)]: per quarter hour from Energy-Charts; when that fails,
+    aWATTar's hourly values spread over their quarters, as before (#701)."""
+    try:
+        return fetch_quarter_prices(area, start, end)
+    except Exception as err:  # noqa: BLE001 - any failure of the first source: the second one
+        log.info("quarter-hour prices from Energy-Charts failed (%s), using aWATTar's hourly prices: %s", area, err)
+        return fetch_hourly_prices(area, start, end)
+
+
+def fetch_quarter_prices(area: str, start: float, end: float) -> list[tuple[int, float]]:
+    """Energy-Charts (Fraunhofer ISE; data: Bundesnetzagentur | SMARD.de, CC BY 4.0): the day-ahead price of each
+    quarter hour, since 1 October 2025 the auction's own resolution. Each value holds until the next one (at most an
+    hour), so hourly values of older days are spread over their quarters as well."""
+    data = json.loads(_read(f"{QUARTER_SOURCES[area]}&start={int(start)}&end={int(end)}"))
+    times, prices = data["unix_seconds"], data["price"]
+    if not isinstance(times, list) or not isinstance(prices, list) or len(times) != len(prices):
+        raise ValueError("unexpected answer")
+    rows = []
+    for i, (t, price) in enumerate(zip(times, prices, strict=True)):
+        if price is None:  # not known yet
+            continue
+        step = times[i + 1] - t if i + 1 < len(times) else (t - times[i - 1] if i else QUARTER)
+        # only the requested time: a wrong or huge step must not make countless rows
+        t0, t1 = max(int(t), int(start)), min(int(t) + min(max(int(step), QUARTER), 3600), int(end))
+        for ts in range(t0 // QUARTER * QUARTER, t1, QUARTER):
+            rows.append((ts, float(price)))
+    if not rows:
+        raise ValueError("no prices")
+    return rows
+
+
+def fetch_hourly_prices(area: str, start: float, end: float) -> list[tuple[int, float]]:
+    """aWATTar market data -> [(quarter-hour timestamp, EUR/MWh)], hourly values spread over their quarters."""
+    data = json.loads(_read(f"{PRICE_SOURCES[area]}?start={int(start * 1000)}&end={int(end * 1000)}"))["data"]
     rows = []
     for item in data:
         # only the requested time: an entry with a wrong or huge time span must not make countless rows

@@ -15,6 +15,10 @@ Register definitions for Solarmax MAX.STORAGE inverters are based on facts from 
 MAX.STORAGE Ultimate ModbusTCP Datenpunktliste" (2024-09-11), checked against the evcc solarmax-maxstorage template
 (https://github.com/evcc-io/evcc, MIT License).
 
+Day-ahead exchange prices per quarter hour come from the Energy-Charts API of Fraunhofer ISE
+(https://api.energy-charts.info), data: Bundesnetzagentur | SMARD.de (https://www.smard.de), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/); hourly prices as a fallback from aWATTar (https://www.awattar.de).
+
 Wallboxes are controlled by evcc (https://evcc.io, https://github.com/evcc-io/evcc, MIT License for the
 core, some device modules are proprietary). OpenAmpere only talks to evcc's documented REST API and
 contains no evcc code. Thanks to the evcc community.

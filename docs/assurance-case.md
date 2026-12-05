@@ -41,7 +41,7 @@ does not make this worse and cannot prevent it.
 
 ```
  internet ─────────────┬────────────────────────────────────────────────────────────────
-                       │ VPN (Tailscale)        outbound HTTPS: grid operator, aWATTar,
+                       │ VPN (Tailscale)        outbound HTTPS: grid operator, prices,
                        │                        ntfy, cloud import, update check,
                        │                        car manufacturer (EU Data Act portal),
                        │                        SMTP to the owner's mail server

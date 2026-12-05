@@ -186,12 +186,42 @@ def test_exchange_prices_stay_within_the_requested_time(serve, monkeypatch):
               "marketprice": 80.0}]  # one entry over two months, e.g. a broken answer
     server = serve(lambda h: send(h, json.dumps({"data": items}).encode()))
     monkeypatch.setitem(tariffs.PRICE_SOURCES, "DE", server.url + "/marketdata")
-    rows = tariffs.fetch_prices("DE", start, end)
+    rows = tariffs.fetch_hourly_prices("DE", start, end)
     assert len(rows) == 96 and rows[0] == (start, 80.0) and rows[-1][0] == end - 900
+
+
+def test_quarter_hour_prices_stay_within_the_requested_time(serve, monkeypatch):
+    """#701: one value per quarter hour; a value without a price stays empty, a huge step holds at most an hour."""
+    start, end = 1_767_225_600, 1_767_225_600 + 3600
+    answer = {"unix_seconds": [start - 900, start, start + 900, start + 1800, start + 2700 + 30 * 86400],
+              "price": [70.0, 80.0, None, 60.0, 50.0]}
+    server = serve(lambda h: send(h, json.dumps(answer).encode()))
+    monkeypatch.setitem(tariffs.QUARTER_SOURCES, "DE", server.url + "/price?bzn=DE-LU")
+    assert tariffs.fetch_quarter_prices("DE", start, end) == [(start, 80.0), (start + 1800, 60.0), (start + 2700, 60.0)]
+
+
+def test_hourly_values_from_the_quarter_hour_source_are_spread(serve, monkeypatch):
+    start = 1_767_225_600
+    answer = {"unix_seconds": [start, start + 3600], "price": [80.0, 60.0]}
+    server = serve(lambda h: send(h, json.dumps(answer).encode()))
+    monkeypatch.setitem(tariffs.QUARTER_SOURCES, "DE", server.url + "/price?bzn=DE-LU")
+    rows = tariffs.fetch_quarter_prices("DE", start, start + 7200)
+    assert rows == [(start + i * 900, 80.0) for i in range(4)] + [(start + 3600 + i * 900, 60.0) for i in range(4)]
+
+
+def test_aWATTar_steps_in_when_the_quarter_hour_source_fails(serve, monkeypatch):
+    start = 1_767_225_600
+    broken = serve(lambda h: send(h, b"<html>maintenance</html>"))
+    monkeypatch.setitem(tariffs.QUARTER_SOURCES, "DE", broken.url + "/price?bzn=DE-LU")
+    items = [{"start_timestamp": start * 1000, "end_timestamp": (start + 3600) * 1000, "marketprice": 80.0}]
+    hourly = serve(lambda h: send(h, json.dumps({"data": items}).encode()))
+    monkeypatch.setitem(tariffs.PRICE_SOURCES, "DE", hourly.url + "/marketdata")
+    assert tariffs.fetch_prices("DE", start, start + 3600) == [(start + i * 900, 80.0) for i in range(4)]
 
 
 def test_exchange_prices_refuse_a_huge_answer(serve, monkeypatch):
     server = serve(lambda h: send(h, json.dumps({"data": [], "pad": "x" * 5000}).encode()))
+    monkeypatch.setitem(tariffs.QUARTER_SOURCES, "DE", server.url + "/price?bzn=DE-LU")
     monkeypatch.setitem(tariffs.PRICE_SOURCES, "DE", server.url + "/marketdata")
     monkeypatch.setattr(tariffs, "MAX_ANSWER_BYTES", 1000)
     with pytest.raises(ValueError):
