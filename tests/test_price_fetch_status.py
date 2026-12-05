@@ -95,3 +95,23 @@ def test_prices_answer_says_whether_the_next_day_is_known(tmp_path, authed):
     runtime.tariffs.save([{**DYNAMIC, "kind": "fixed", "price_ct": 30}])
     fixed = client.get("/api/prices?date=2026-06-01").json()
     assert fixed["next_day"] is None and fixed["fetch"] is None
+
+
+def test_hourly_prices_do_not_overwrite_quarter_hour_prices(tmp_path, monkeypatch):
+    """#701: when Energy-Charts fails once, aWATTar's hourly means only fill quarters without a price."""
+    storage = Storage(tmp_path / "t.db")
+    t = tariffs_module.Tariffs(storage, lambda: (35.0, 8.0))
+    t.save([DYNAMIC])
+    now = 1_780_000_000 // 3600 * 3600
+    quarters = {"unix_seconds": [now + i * QUARTER for i in range(4)], "price": [40.0, 80.0, 120.0, 160.0]}
+    monkeypatch.setattr(tariffs_module, "read_within", lambda *a, **k: ({}, json.dumps(quarters).encode()))
+    asyncio.run(t.refresh_prices(now=now))
+    assert storage.prices(now, now + 3600) == {now + i * QUARTER: p for i, p in enumerate((40.0, 80.0, 120.0, 160.0))}
+
+    hourly = {"data": [{"start_timestamp": now * 1000, "end_timestamp": (now + 7200) * 1000, "marketprice": 100.0}]}
+    monkeypatch.setattr(tariffs_module, "fetch_quarter_prices", offline)
+    monkeypatch.setattr(tariffs_module, "read_within", lambda *a, **k: ({}, json.dumps(hourly).encode()))
+    asyncio.run(t.refresh_prices(now=now + FETCH_EVERY_S))
+    assert storage.prices(now, now + 3600) == {now + i * QUARTER: p for i, p in enumerate((40.0, 80.0, 120.0, 160.0))}
+    assert storage.prices(now + 3600, now + 7200) == {now + 3600 + i * QUARTER: 100.0 for i in range(4)}  # gap filled
+    assert t.fetch_status("DE")["last_error"] is None

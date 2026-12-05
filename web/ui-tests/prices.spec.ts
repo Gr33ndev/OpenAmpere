@@ -27,7 +27,7 @@ test("prices that cannot be fetched are explained", async ({ page, api }) => {
   api.override("/api/prices", { kind: "dynamic", feed_in_ct: 8, fixed_ct: null, entries: [], next_day: false,
     fetch: { last_ok: failed - 3600, last_error: failed + 600, failing_since: failed, error: "timed out" } });
   await open(page, "more/tariff");
-  await expect(page.getByText("OpenAmpere erreicht den Börsenpreis-Dienst (aWATTar) nicht", { exact: false })).toBeVisible();
+  await expect(page.getByText("OpenAmpere erreicht die Börsenpreis-Dienste (Energy-Charts und aWATTar) nicht", { exact: false })).toBeVisible();
   await expect(page.getByText("Meldung: timed out")).toBeVisible();
   await expect(page.getByRole("button", { name: "Morgen" })).toHaveCount(0);
   expect(await layoutProblems(page)).toEqual([]);

@@ -242,13 +242,14 @@ class Tariffs:
         failed = False
         for area in sorted(areas):
             try:
-                rows = await asyncio.to_thread(fetch_prices, area, start, start + 3 * 86400)
+                rows, per_quarter = await asyncio.to_thread(fetch_prices, area, start, start + 3 * 86400)
             except Exception as err:  # noqa: BLE001 - no internet: keep the prices we have
                 log.warning("could not fetch exchange prices (%s): %s", area, err)
                 failed = True
                 self._note_fetch(area, now, err)
                 continue
-            self.storage.save_prices(rows)
+            # hourly means only fill gaps: quarter-hour prices fetched before stay (#701)
+            self.storage.save_prices(rows, replace=per_quarter)
             count += len(rows)
             self._note_fetch(area, now)
         self._failures = self._failures + 1 if failed else 0
@@ -285,14 +286,14 @@ def _read(url: str) -> bytes:
     return raw
 
 
-def fetch_prices(area: str, start: float, end: float) -> list[tuple[int, float]]:
-    """Exchange prices -> [(quarter-hour timestamp, EUR/MWh)]: per quarter hour from Energy-Charts; when that fails,
-    aWATTar's hourly values spread over their quarters, as before (#701)."""
+def fetch_prices(area: str, start: float, end: float) -> tuple[list[tuple[int, float]], bool]:
+    """Exchange prices -> ([(quarter-hour timestamp, EUR/MWh)], per quarter hour): from Energy-Charts; when that
+    fails, aWATTar's hourly values spread over their quarters, as before (#701)."""
     try:
-        return fetch_quarter_prices(area, start, end)
+        return fetch_quarter_prices(area, start, end), True
     except Exception as err:  # noqa: BLE001 - any failure of the first source: the second one
-        log.info("quarter-hour prices from Energy-Charts failed (%s), using aWATTar's hourly prices: %s", area, err)
-        return fetch_hourly_prices(area, start, end)
+        log.warning("quarter-hour prices from Energy-Charts failed (%s), using aWATTar's hourly prices: %s", area, err)
+        return fetch_hourly_prices(area, start, end), False
 
 
 def fetch_quarter_prices(area: str, start: float, end: float) -> list[tuple[int, float]]:

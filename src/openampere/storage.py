@@ -1232,9 +1232,12 @@ class Storage:
         return self._fetchall("SELECT ts, input, wh FROM pv_input_15m WHERE ts >= ? AND ts < ? ORDER BY ts, input",
                               (start, end))
 
-    def save_prices(self, rows: list[tuple[int, float]]) -> None:
+    def save_prices(self, rows: list[tuple[int, float]], *, replace: bool = True) -> None:
+        """replace=False: only quarter hours without a stored price (hourly means must not overwrite real quarter-hour
+        prices, #701)."""
+        verb = "INSERT OR REPLACE" if replace else "INSERT OR IGNORE"
         with self._lock, self._db:
-            self._db.executemany("INSERT OR REPLACE INTO prices(ts, eur_mwh) VALUES (?, ?)", rows)
+            self._db.executemany(f"{verb} INTO prices(ts, eur_mwh) VALUES (?, ?)", rows)
 
     def prices(self, start: float, end: float) -> dict[int, float]:
         """Exchange price (EUR/MWh) per quarter hour."""

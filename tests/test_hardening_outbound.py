@@ -216,7 +216,7 @@ def test_aWATTar_steps_in_when_the_quarter_hour_source_fails(serve, monkeypatch)
     items = [{"start_timestamp": start * 1000, "end_timestamp": (start + 3600) * 1000, "marketprice": 80.0}]
     hourly = serve(lambda h: send(h, json.dumps({"data": items}).encode()))
     monkeypatch.setitem(tariffs.PRICE_SOURCES, "DE", hourly.url + "/marketdata")
-    assert tariffs.fetch_prices("DE", start, start + 3600) == [(start + i * 900, 80.0) for i in range(4)]
+    assert tariffs.fetch_prices("DE", start, start + 3600) == ([(start + i * 900, 80.0) for i in range(4)], False)
 
 
 def test_exchange_prices_refuse_a_huge_answer(serve, monkeypatch):
