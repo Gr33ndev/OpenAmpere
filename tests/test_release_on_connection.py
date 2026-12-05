@@ -124,3 +124,48 @@ async def test_a_failed_switch_off_is_tried_again_with_the_next_reading(tmp_path
             assert runtime.storage.get_meta(REMOTE_COMMAND)["released"] and not sim.energy.remote_enabled
         finally:
             await collector.stop()
+
+
+async def test_a_started_job_is_waited_for_after_the_deadline(tmp_path, monkeypatch):
+    """The caller never lets go of its locks while the job still writes to the inverter."""
+    monkeypatch.setattr(collector_module, "JOB_MARGIN_S", 3)  # long enough for the next reading to start it
+    sim = SajSimulatedInverter(max_connections=1)
+    server, runtime = await per_poll_runtime(tmp_path, sim)
+    async with server:
+        collector = runtime.collector
+        try:
+            async def slow():
+                await asyncio.sleep(collector.poll_interval() + 4)  # past the deadline
+                return "done"
+            assert await collector.on_connection(slow) == "done"
+        finally:
+            await collector.stop()
+
+
+async def test_a_pending_release_is_switched_off_at_once_when_openampere_stops(tmp_path):
+    sim = SajSimulatedInverter(max_connections=1)
+    sim.clock = lambda: MONDAY_10
+    server, runtime = await per_poll_runtime(tmp_path, sim)
+    async with server:
+        collector = runtime.collector
+        try:
+            charging = GridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 0,
+                           "window_end": 0, "target_soc": 100, "power_w": 3000})
+            await charging.tick()
+            driver = collector.driver._driver
+            release, calls = driver.release_remote_power, []
+
+            async def failing_once(*args, **kwargs):
+                calls.append(asyncio.current_task() is collector._task)
+                if len(calls) == 1:
+                    raise ConnectionError("closed the connection right after connecting")
+                return await release(*args, **kwargs)
+            driver.release_remote_power = failing_once
+            charging.save({**charging.view()["settings"], "enabled": False})
+            await charging.tick()  # fails: pending
+            await charging.stop("OpenAmpere wird beendet", at_once=True)
+            assert calls == [False, False]  # not waiting for a reading
+            assert runtime.storage.get_meta(REMOTE_COMMAND)["released"] and not sim.energy.remote_enabled
+        finally:
+            await collector.stop()

@@ -155,10 +155,15 @@ class Collector:
         try:
             return await asyncio.wait_for(asyncio.shield(entry[1]), self.poll_interval() + JOB_MARGIN_S)
         except asyncio.TimeoutError:
-            raise ConnectionError("no reading from the inverter in time") from None
-        finally:
+            if entry in self._jobs:  # not started: dropped
+                self._jobs.remove(entry)
+                raise ConnectionError("no reading from the inverter in time") from None
+        except BaseException:  # the caller was cancelled: a job not started yet is dropped
             if entry in self._jobs:
                 self._jobs.remove(entry)
+            raise
+        # started already: it is waited for, so it never writes on after the caller gave up and let go of its locks
+        return await asyncio.shield(entry[1])
 
     async def _run_jobs(self) -> None:
         """The jobs waiting for this connection (on_connection); an error goes to the one who waits, not here."""
@@ -169,12 +174,15 @@ class Collector:
             try:
                 result = await job()
             except asyncio.CancelledError:
-                future.set_exception(ConnectionError("the reading of the inverter was stopped"))
+                if not future.done():
+                    future.set_exception(ConnectionError("the reading of the inverter was stopped"))
                 raise
             except Exception as err:  # noqa: BLE001 - handed to the one who waits
-                future.set_exception(err)
+                if not future.done():
+                    future.set_exception(err)
             else:
-                future.set_result(result)
+                if not future.done():
+                    future.set_result(result)
 
     async def stop(self) -> None:
         for extra in self.extras:
