@@ -38,6 +38,13 @@ def try_bind(sock: socket.socket, address: tuple[str, int]) -> bool:
     return True
 
 
+def port_free(address: tuple[str, int]) -> bool:
+    """Whether the local port of the lost connection can be bound again (asyncio closes its socket a little later,
+    on a slow CI runner later than the driver waits for)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        return try_bind(probe, address)
+
+
 async def driver_on(port, *, reclaim=True):
     driver = registry.create("saj", "127.0.0.1", port, 1, timeout=3)
     driver.reclaim_slot = reclaim
@@ -53,6 +60,8 @@ async def test_connects_again_from_the_port_of_the_lost_connection():
         try:
             await driver.read()
             await driver.close_lost()
+            lost = driver._lost_address
+            await wait_for(lambda: port_free(lost), "the port of the lost connection free")
             await driver.read()  # connects again
             assert len(ports) == 2 and ports[0] == ports[1]
             await driver.read()  # the device answered: nothing kept for a later connect
