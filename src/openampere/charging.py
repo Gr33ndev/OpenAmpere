@@ -175,6 +175,7 @@ class GridCharging:
         self._dry_logged_quarter: int | None = None
         self._lock = asyncio.Lock()
         self._owner: asyncio.Task | None = None
+        self._wait_for_reading = False  # see tick()
         self._refused_quarter: int | None = None  # a refused command is not tried again in the same quarter
         self._target_logged: tuple | None = None  # remote control target and fallback last logged this charge (#509)
         self._restore_failed = False  # setting a reserve raised by 0.23.1 back failed: logged once, tried on every tick
@@ -350,15 +351,19 @@ class GridCharging:
             finally:
                 self._owner = None
 
-    async def tick(self, now: float | None = None) -> None:
+    async def tick(self, now: float | None = None, *, wait_for_reading: bool = False) -> None:
+        """wait_for_reading: only the background job. A later attempt to switch the remote control off may then wait
+        for the next reading in the per-poll mode (#711); a request of the app or another app never waits for it."""
         async with self._exclusive():
-            await self._tick(now)
+            self._wait_for_reading = wait_for_reading
+            try:
+                await self._tick(now)
+            finally:
+                self._wait_for_reading = False
 
-    async def stop(self, reason: str, *, error: bool = False, at_once: bool = False) -> None:
-        """at_once: switch off now also when it would otherwise wait for the next reading (#711), e.g. when OpenAmpere
-        stops and nothing may wait."""
+    async def stop(self, reason: str, *, error: bool = False) -> None:
         async with self._exclusive():
-            await self._stop(reason, error=error, at_once=at_once)
+            await self._stop(reason, error=error)
 
     async def _tick(self, now: float | None = None) -> None:
         now = time.time() if now is None else now
@@ -456,12 +461,12 @@ class GridCharging:
                                         False, f"Laden gestartet ({plan['reason']})")
         self._log_target(collector.driver)
 
-    async def _stop(self, reason: str, *, error: bool = False, at_once: bool = False) -> None:
+    async def _stop(self, reason: str, *, error: bool = False) -> None:
         """Ends charging: switches the remote control off, then sets a reserve raised by 0.23.1 back (#320)."""
-        await self._release(reason, error=error, at_once=at_once)
+        await self._release(reason, error=error)
         await self._restore_reserve()
 
-    async def _release(self, reason: str, *, error: bool = False, at_once: bool = False) -> None:
+    async def _release(self, reason: str, *, error: bool = False) -> None:
         """Ends charging and switches the remote control off. Called on every tick without charging, so a switch-off
         that failed or was skipped (restart, new driver object after an IP change) is done later (#141), and
         OpenAmpere's values that come back after a new connection are switched off again (#143)."""
@@ -487,12 +492,14 @@ class GridCharging:
                 return collector.driver.release_remote_power(command.get("timeout_s", REMOTE_TIMEOUT_S),
                                                              restore=command.get("restore"))
             async with control_lock(self.runtime):  # not while a work mode for the end of charging is being kept
-                # charging that just ended is switched off at once, as everything when OpenAmpere stops; a later
-                # attempt (one that failed, a check after a new connection) goes with the next reading in the per-poll
-                # mode instead of opening a connection of its own next to it (#711). Both locks stay held meanwhile
-                # (at most a poll interval and a half minute): no other write may start charging while the release
-                # waits, and a write that opened its own connection then would be dropped by such a device as well.
-                switched_off = await (release() if was_active or at_once else collector.on_connection(release))
+                # charging that just ended is switched off at once, as on every stop and every request; a later
+                # attempt of the background job (one that failed, a check after a new connection) goes with the next
+                # reading in the per-poll mode instead of opening a connection of its own next to it (#711). Both
+                # locks stay held meanwhile (at most a poll interval and a half minute): no other write may start
+                # charging while the release waits, and a write that opened its own connection then would be dropped
+                # by such a device as well.
+                later = self._wait_for_reading and not was_active
+                switched_off = await (collector.on_connection(release) if later else release())
         except ModbusIllegalError as err:  # cannot write at all (read-only proxy): trying again does not help
             switched_off, failed = False, err
         except Exception as err:  # noqa: BLE001 - tried again on the next tick
@@ -716,15 +723,15 @@ class AllGridCharging:
     def last_error(self) -> str | None:
         return next((c.last_error for c in self.chargers() if c.last_error), None)
 
-    async def tick(self, now: float | None = None) -> None:
+    async def tick(self, now: float | None = None, *, wait_for_reading: bool = False) -> None:
         for charger in self.chargers():
-            await charger.tick(now)
+            await charger.tick(now, wait_for_reading=wait_for_reading)
         await self.release_dropped()
 
-    async def stop(self, reason: str, *, error: bool = False, at_once: bool = False) -> None:
+    async def stop(self, reason: str, *, error: bool = False) -> None:
         for charger in [*self.chargers(), *self._dropped]:
             try:
-                await charger.stop(reason, error=error, at_once=at_once)
+                await charger.stop(reason, error=error)
             except Exception:  # noqa: BLE001 - every battery is released, one error must not skip the others
                 log.exception("could not stop grid charging")
 

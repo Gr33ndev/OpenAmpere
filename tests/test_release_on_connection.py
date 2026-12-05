@@ -119,7 +119,7 @@ async def test_a_failed_switch_off_is_tried_again_with_the_next_reading(tmp_path
             charging.save({**charging.view()["settings"], "enabled": False})
             await charging.tick()  # charging ended: switched off at once, which fails here
             assert not charging.active and not runtime.storage.get_meta(REMOTE_COMMAND).get("released")
-            await charging.tick()  # tried again with the next reading
+            await charging.tick(wait_for_reading=True)  # the background job: tried again with the next reading
             assert calls == [False, True]
             assert runtime.storage.get_meta(REMOTE_COMMAND)["released"] and not sim.energy.remote_enabled
         finally:
@@ -142,7 +142,10 @@ async def test_a_started_job_is_waited_for_after_the_deadline(tmp_path, monkeypa
             await collector.stop()
 
 
-async def test_a_pending_release_is_switched_off_at_once_when_openampere_stops(tmp_path):
+@pytest.mark.parametrize("how", ["stop", "request"])
+async def test_a_stop_or_a_request_switches_a_pending_release_off_at_once(tmp_path, how):
+    """When OpenAmpere stops, and in a request of the app or another app (PUT /api/charging, /v1/grid-charging),
+    nothing waits for a reading."""
     sim = SajSimulatedInverter(max_connections=1)
     sim.clock = lambda: MONDAY_10
     server, runtime = await per_poll_runtime(tmp_path, sim)
@@ -164,7 +167,10 @@ async def test_a_pending_release_is_switched_off_at_once_when_openampere_stops(t
             driver.release_remote_power = failing_once
             charging.save({**charging.view()["settings"], "enabled": False})
             await charging.tick()  # fails: pending
-            await charging.stop("OpenAmpere wird beendet", at_once=True)
+            if how == "stop":
+                await charging.stop("OpenAmpere wird beendet")
+            else:
+                await charging.tick()
             assert calls == [False, False]  # not waiting for a reading
             assert runtime.storage.get_meta(REMOTE_COMMAND)["released"] and not sim.energy.remote_enabled
         finally:

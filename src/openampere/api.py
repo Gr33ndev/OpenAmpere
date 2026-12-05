@@ -299,7 +299,8 @@ def create_app(runtime: Runtime) -> FastAPI:
         """Background jobs: find the inverter after an IP change, exchange prices, grid charging."""
         while True:
             await asyncio.sleep(30)
-            for job in (lambda: rediscovery.check(time.time()), runtime.tariffs.refresh_prices, charging.tick,
+            for job in (lambda: rediscovery.check(time.time()), runtime.tariffs.refresh_prices,
+                        lambda: charging.tick(wait_for_reading=True),  # the per-poll mode: with a reading (#711)
                         notifier.check, updates.tick, gridmeter.tick,
                         diagnostics.watch_remote, home_assistant.refresh):
                 try:
@@ -345,7 +346,7 @@ def create_app(runtime: Runtime) -> FastAPI:
         # each step on its own, the remote control of the inverter first: an error in one must not skip the others;
         # a wallbox keeps charging as it is (it has no watchdog, and a restart for an update should not stop the car),
         # except one whose watchdog would charge on with its fallback current: let go of, a charge started stopped (#465)
-        steps = (lambda: charging.stop("OpenAmpere wird beendet", at_once=True), surplus.stop, wallboxes.wait,
+        steps = (lambda: charging.stop("OpenAmpere wird beendet"), surplus.stop, wallboxes.wait,
                  lambda: wallboxes.release_real("OpenAmpere wird beendet"),
                  lambda: runtime.cloud_import.stop(status="running"),  # keeps running after the next start
                  collector.stop,
