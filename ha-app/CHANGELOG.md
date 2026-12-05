@@ -4,6 +4,28 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.44.1 (2026-12-05)
+
+### Behoben
+
+- **wallbox:** Show the firmware version of the Weidmüller AC SMART correctly (#707)
+- **web:** Name the temperatures after what they measure (#708)
+- **tariffs:** Fetch exchange prices per quarter hour (#706)
+- **charging:** Charge again only 5 % below a reached target (#705)
+
+### Weitere Änderungen
+
+- Do not mistake the simulator's port for the export limit in the report (#709)
+- **deps-web:** Bump the vite group across 1 directory with 2 updates (#699)
+- **deps-web:** Bump @types/react from 19.3.1 to 19.3.3 in /web (#693)
+- Bump anthropics/claude-code-action from 1.0.264 to 1.0.292 (#694)
+- **deps-web:** Bump @playwright/test from 1.65.1 to 1.65.2 in /web (#695)
+- Bump ossf/scorecard-action from 2.5.0 to 2.6.0 (#696)
+- Bump astral-sh/setup-uv from 10.4.0 to 10.4.1 (#697)
+- Bump docker/login-action from 4.7.0 to 4.8.0 (#698)
+- Make the reclaim test and the android wheel downloads robust (#691)
+- Bump github/codeql-action to 4.39.5 in every step and group its updates (#690)
+
 ## 0.44.0 (2026-12-05)
 
 ### Neu
@@ -194,17 +216,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
 - **wallbox:** Describe real control in the FoxESS charger's limit, start and setup texts (#506)
 - **wallbox:** Offer the FoxESS charger as controllable as a test in the setup (#504)
-
-## 0.36.1 (2026-10-29)
-
-### Behoben
-
-- **saj:** Change the export limit only with a rated power that fits the type (#502)
-- **saj:** Show the owner's work mode right after a restart while charging (#501)
-- **saj:** Keep a work mode chosen right after a restart while charging still runs (#499)
-- **saj:** Keep a work mode chosen while grid charging across a restart (#495)
-- **saj:** Switch off OpenAmpere's charge slot also when the inverter's answer timed out (#494)
-
-### Weitere Änderungen
-
-- **agents:** A pull request is done when the ai review finds nothing more (#496)

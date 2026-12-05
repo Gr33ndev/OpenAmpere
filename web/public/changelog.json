@@ -1,6 +1,76 @@
 {
   "versions": [
     {
+      "version": "0.44.1",
+      "date": "2026-12-05",
+      "first": false,
+      "groups": {
+        "feat": [],
+        "fix": [
+          {
+            "scope": "wallbox",
+            "text": "Show the firmware version of the Weidmüller AC SMART correctly (#707)"
+          },
+          {
+            "scope": "web",
+            "text": "Name the temperatures after what they measure (#708)"
+          },
+          {
+            "scope": "tariffs",
+            "text": "Fetch exchange prices per quarter hour (#706)"
+          },
+          {
+            "scope": "charging",
+            "text": "Charge again only 5 % below a reached target (#705)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": null,
+            "text": "Do not mistake the simulator's port for the export limit in the report (#709)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump the vite group across 1 directory with 2 updates (#699)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @types/react from 19.3.1 to 19.3.3 in /web (#693)"
+          },
+          {
+            "scope": null,
+            "text": "Bump anthropics/claude-code-action from 1.0.264 to 1.0.292 (#694)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @playwright/test from 1.65.1 to 1.65.2 in /web (#695)"
+          },
+          {
+            "scope": null,
+            "text": "Bump ossf/scorecard-action from 2.5.0 to 2.6.0 (#696)"
+          },
+          {
+            "scope": null,
+            "text": "Bump astral-sh/setup-uv from 10.4.0 to 10.4.1 (#697)"
+          },
+          {
+            "scope": null,
+            "text": "Bump docker/login-action from 4.7.0 to 4.8.0 (#698)"
+          },
+          {
+            "scope": null,
+            "text": "Make the reclaim test and the android wheel downloads robust (#691)"
+          },
+          {
+            "scope": null,
+            "text": "Bump github/codeql-action to 4.39.5 in every step and group its updates (#690)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.44.0",
       "date": "2026-12-05",
       "first": false,
