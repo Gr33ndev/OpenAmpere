@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -31,6 +32,7 @@ KNOWN_DEVICE = "known_device"  # meta: serial number and address of the owner's 
 RETRY_FIRST_S = 5.0
 RETRY_MAX_S = 60.0
 JOB_MARGIN_S = 30.0  # on_connection waits a poll interval plus this long for the next reading
+CANCEL_WAIT_S = 10.0  # a cancelled on_connection waits at most this long for a job that already started
 
 
 def storage_problem(err: BaseException) -> str:
@@ -158,9 +160,12 @@ class Collector:
             if entry in self._jobs:  # not started: dropped
                 self._jobs.remove(entry)
                 raise ConnectionError("no reading from the inverter in time") from None
-        except BaseException:  # the caller was cancelled: a job not started yet is dropped
-            if entry in self._jobs:
+        except BaseException:  # the caller was cancelled (e.g. when OpenAmpere stops)
+            if entry in self._jobs:  # not started: dropped
                 self._jobs.remove(entry)
+            elif not entry[1].done():  # started: its end is awaited for a while, so the caller keeps its locks
+                with contextlib.suppress(BaseException):
+                    await asyncio.wait_for(asyncio.shield(entry[1]), CANCEL_WAIT_S)
             raise
         # started already: it is waited for, so it never writes on after the caller gave up and let go of its locks
         return await asyncio.shield(entry[1])

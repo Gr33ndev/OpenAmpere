@@ -175,3 +175,53 @@ async def test_a_stop_or_a_request_switches_a_pending_release_off_at_once(tmp_pa
             assert runtime.storage.get_meta(REMOTE_COMMAND)["released"] and not sim.energy.remote_enabled
         finally:
             await collector.stop()
+
+
+async def test_a_cancelled_caller_waits_for_a_started_job(tmp_path):
+    """E.g. the background job cancelled when OpenAmpere stops: its locks are kept until the job wrote its last
+    value, so the stop that follows never writes next to it."""
+    sim = SajSimulatedInverter(max_connections=1)
+    server, runtime = await per_poll_runtime(tmp_path, sim)
+    async with server:
+        collector = runtime.collector
+        try:
+            started, ended = asyncio.Event(), []
+
+            async def slow():
+                started.set()
+                await asyncio.sleep(0.5)
+                ended.append(True)
+            caller = asyncio.ensure_future(collector.on_connection(slow))
+            await asyncio.wait_for(started.wait(), 10)
+            caller.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await caller
+            assert ended == [True]
+        finally:
+            await collector.stop()
+
+
+async def test_a_refused_first_command_is_switched_off_at_once_in_the_background_job(tmp_path):
+    sim = SajSimulatedInverter(max_connections=1)
+    sim.clock = lambda: MONDAY_10
+    server, runtime = await per_poll_runtime(tmp_path, sim)
+    async with server:
+        collector = runtime.collector
+        try:
+            driver = collector.driver._driver
+            release, calls = driver.release_remote_power, []
+
+            async def refused(*args, **kwargs):
+                raise ConnectionError("power refused")
+
+            async def recording(*args, **kwargs):
+                calls.append(asyncio.current_task() is collector._task)
+                return await release(*args, **kwargs)
+            driver.set_remote_power, driver.release_remote_power = refused, recording
+            charging = GridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 0,
+                           "window_end": 0, "target_soc": 100, "power_w": 3000})
+            await charging.tick(wait_for_reading=True)
+            assert not charging.active and calls == [False]  # not waiting for a reading
+        finally:
+            await collector.stop()

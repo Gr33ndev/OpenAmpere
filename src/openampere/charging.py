@@ -450,6 +450,7 @@ class GridCharging:
             if not self.active:
                 runtime.storage.log_control("grid_charging", {"from": {}, "to": {"power_w": power_w}, **self._who()},
                                             False, f"Befehl abgelehnt: {err}")
+            self._wait_for_reading = False  # at once, also in the background job's per-poll mode (#711)
             await self.stop(f"Befehl abgelehnt: {err}", error=True)
             return
         if not self.active:
