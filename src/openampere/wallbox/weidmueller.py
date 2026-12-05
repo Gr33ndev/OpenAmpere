@@ -103,6 +103,7 @@ class WeidmuellerAcSmart(Wallbox):
               (11000, 2), (11050, 6))
     private = frozenset(range(LIFETIME_ENERGY, LIFETIME_ENERGY + 4))
     public_text = frozenset(range(FIRMWARE, FIRMWARE + 6))
+    text_low_byte_first = True  # #703
 
     @classmethod
     def interpret(cls, values: dict[int, int]) -> dict:
