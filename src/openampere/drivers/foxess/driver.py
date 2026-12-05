@@ -36,6 +36,7 @@ class FoxessDriver(ModbusDevice):
 
     KEY = "foxess"
     DEFAULT_UNITS = (247,)
+    remote_comes_back = True  # brings OpenAmpere's remote control values back after its own restart (#143)
 
     def __init__(self, host: str, port: int = 502, unit: int = 247, *,
                  register_map: str = "auto", read_function: str = "auto", timeout: float = 3.0,

@@ -230,6 +230,8 @@ class InverterDriver(Protocol):
         """End remote control if OpenAmpere started it (or it still shows OpenAmpere's timeout_s); True if ended."""
         ...
 
+    # optional: remote_comes_back -> bool, True when the device may bring OpenAmpere's remote control values back after
+    # its own restart (FoxESS, #143); grid charging then looks for them for a while after every new connection (#711)
     # only a driver whose set_remote_power returns something: def remote_restore(self) -> dict | None, what a release
     # needs now, also after a command that failed half way; async def adopt_remote_restore(self, restore: dict), takes
     # over what was kept after a restart while OpenAmpere still controls the device

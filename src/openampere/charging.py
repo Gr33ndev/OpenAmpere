@@ -473,8 +473,11 @@ class GridCharging:
             if was_active:
                 self._log_stop(f"Laden beendet: {reason}")
             return
-        reconnected = (bool(command) and collector.connected_at is not None
-                       and time.time() - collector.connected_at <= AFTER_CONNECT_S)
+        # only a device that brings OpenAmpere's values back after its own restart (FoxESS, #143); a SAJ's slot never
+        # comes back by itself, and every check would take its single connection again (#711)
+        reconnected = (bool(command) and collector.connected and collector.connected_at is not None
+                       and time.time() - collector.connected_at <= AFTER_CONNECT_S
+                       and getattr(collector.driver, "remote_comes_back", False))
         if not was_active and not ((pending or reconnected) and collector.connected):
             return
         try:
