@@ -134,14 +134,22 @@ export function PvInputsCard({ snap }: { snap: Snapshot | null }) {
   );
 }
 
-const TEMPERATURE_LABELS: [keyof Snapshot["temperatures"], string][] = [
-  ["inverter", t("common.inverter")], ["ambient", t("overview.temperatureLabels.ambient")], ["battery", t("common.battery")],
-  ["battery2", t("overview.temperatureLabels.battery2")],
-];
+/** What each sensor is called. SAJ's "inverter" value is the heat sink and its "ambient" one is measured inside the
+ *  housing, well above the room (SAJ protocol, an owner's observation, #704); RCT's inverter value is the heat sink. */
+export const inverterTemperatureLabel = (driver: string | null | undefined) =>
+  driver === "saj" || driver === "rct" ? t("overview.temperatureLabels.heatSink") : t("common.inverter");
 
-export function TemperaturesCard({ snap }: { snap: Snapshot | null }) {
+function temperatureLabels(driver: string | null | undefined): [keyof Snapshot["temperatures"], string][] {
+  return [
+    ["inverter", inverterTemperatureLabel(driver)],
+    ["ambient", driver === "saj" ? t("overview.temperatureLabels.insideHousing") : t("overview.temperatureLabels.ambient")],
+    ["battery", t("overview.temperatureLabels.battery")], ["battery2", t("overview.temperatureLabels.battery2")],
+  ];
+}
+
+export function TemperaturesCard({ snap, driver }: { snap: Snapshot | null; driver?: string | null }) {
   const temps = snap?.temperatures ?? {};
-  const rows = TEMPERATURE_LABELS.filter(([key]) => temps[key] != null);
+  const rows = temperatureLabels(driver).filter(([key]) => temps[key] != null);
   if (!rows.length) return null;
   // with cell temperatures, the battery's own sensor is the electronics (BMS), not the cells (#16)
   const cells = (prefix: "battery" | "battery2") => {

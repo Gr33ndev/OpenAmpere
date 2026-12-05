@@ -52,8 +52,8 @@ All reads use FC03, all writes FC06 (one register at a time). Device address (un
 | 0x4005–0x4006 | Fault word 1 | U32 | R | derived | community |
 | 0x4007–0x4008 | Fault word 2 | U32 | R | derived | community |
 | 0x4009–0x400A | Fault word 3 | U32 | R | derived | community |
-| 0x4010 | Inverter (heat sink) temperature | I16, ×0.1 °C | R | derived | community |
-| 0x4011 | Ambient temperature | I16, ×0.1 °C | R | derived | community |
+| 0x4010 | Heat sink temperature ("SinkTempC"); the app calls it "Kühlkörper" | I16, ×0.1 °C | R | documented | H2 protocol (2022-12 edition, as an owner quoted it); community; [#704](https://github.com/Gr33ndev/OpenAmpere/issues/704) |
+| 0x4011 | "Environment" temperature ("AmbTempC"), in practice measured inside the housing: an owner saw about 40 °C with the inverter in a cool cellar, well above the heat sink; the app calls it "Im Gehäuse" | I16, ×0.1 °C | R | documented (register), derived (inside the housing, one owner) | H2 protocol (2022-12 edition, as an owner quoted it); community; owner's report by e-mail, summarised in [#703](https://github.com/Gr33ndev/OpenAmpere/issues/703) |
 
 ### Read-back of the battery settings
 

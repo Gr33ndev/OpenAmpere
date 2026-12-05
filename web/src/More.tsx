@@ -133,8 +133,9 @@ function InstallationPage({ snap, onBack, onNavigate }: { snap: Snapshot | null;
         </>
       )}
 
-      <TemperaturesCard snap={snap} />
-      <TemperatureSection day={todayIso()} refresh={60_000} heading={null} /* the tiles above have the heading */ />
+      <TemperaturesCard snap={snap} driver={device?.driver} />
+      <TemperatureSection day={todayIso()} refresh={60_000} heading={null} /* the tiles above have the heading */
+        driver={device?.driver} />
 
       <div className="section-title">{t("settings.installationPage.meterTotals")}</div>
       <div className="card">
