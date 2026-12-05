@@ -419,6 +419,38 @@ async def test_grid_charging_keeps_what_to_put_back(tmp_path):
             await runtime.collector.stop()
 
 
+async def test_a_released_slot_is_not_checked_again_after_a_new_connection(tmp_path):
+    """#711: the SAJ never brings OpenAmpere's slot back by itself; checking it after every new connection took the
+    inverter's single connection again and again (the FoxESS case is in test_charging, #143)."""
+    import time
+
+    sim = SajSimulatedInverter(max_connections=3)
+    sim.clock = lambda: MONDAY_10
+    server, runtime = await connected_runtime(tmp_path, sim)
+    async with server:
+        try:
+            charging = GridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 0,
+                           "window_end": 0, "target_soc": 100, "power_w": 3000})
+            await charging.tick()
+            charging.save({**charging.view()["settings"], "enabled": False})
+            await charging.tick()
+            assert runtime.storage.get_meta(REMOTE_COMMAND)["released"]
+            calls = []
+            driver = runtime.collector.driver
+            release = driver.release_remote_power
+
+            async def counting(*args, **kwargs):
+                calls.append(args)
+                return await release(*args, **kwargs)
+            driver.release_remote_power = counting
+            runtime.collector.connected_at = time.time()  # a new connection
+            await charging.tick()
+            assert calls == []
+        finally:
+            await runtime.collector.stop()
+
+
 async def test_a_work_mode_chosen_while_charging_survives_a_restart(tmp_path):
     """#493: the new mode is kept for the end of charging; stored right away, a release after a restart puts it back."""
     sim = SajSimulatedInverter(max_connections=3)
@@ -567,3 +599,11 @@ async def test_the_reserve_of_the_backup_mode(tmp_path):
         finally:
             battery._verify_task and battery._verify_task.cancel()
             await runtime.collector.stop()
+
+
+def test_only_a_foxess_brings_its_values_back():
+    from openampere.charging import _comes_back
+    assert _comes_back(registry.create("foxess", "127.0.0.1", 502, 247, timeout=3)) is True
+    assert _comes_back(registry.create("saj", "127.0.0.1", 502, 1, timeout=3)) is False
+    # the automatic driver while it detects the device (again): ConnectionError, not AttributeError
+    assert _comes_back(registry.AutoDriver("127.0.0.1", 502)) is False
