@@ -656,7 +656,7 @@
     "serialNumber": "Seriennr.",
     "stringNamesAndSecondHint": "z. B. Süddach, Garage; zweiter Wechselrichter an Meter B",
     "stringNamesHint": "z. B. Süddach, Garage",
-    "temperature": "Temperatur",
+    "temperature": "Batterietemperatur",
     "token": "Zugangs-Token (Enphase)",
     "tokenDaysLeft": {
       "one": "Noch {count} Tag gültig",

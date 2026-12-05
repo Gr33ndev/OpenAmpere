@@ -71,7 +71,10 @@
   },
   "temperatureLabels": {
     "ambient": "Ambient",
-    "battery2": "Battery 2"
+    "battery": "Battery",
+    "battery2": "Battery 2",
+    "heatSink": "Heat sink",
+    "insideHousing": "Inside the housing"
   },
   "temperaturesCard": {
     "cellsElectronics": "Cells · electronics {temperature}"

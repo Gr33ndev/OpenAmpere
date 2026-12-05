@@ -656,7 +656,7 @@
     "serialNumber": "Serial no.",
     "stringNamesAndSecondHint": "e.g. south roof, garage; second inverter on Meter B",
     "stringNamesHint": "e.g. south roof, garage",
-    "temperature": "Temperature",
+    "temperature": "Battery temperature",
     "token": "Access token (Enphase)",
     "tokenDaysLeft": {
       "one": "Valid for {count} more day",

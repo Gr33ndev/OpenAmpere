@@ -392,7 +392,7 @@ export function TemperatureSection({ day, refresh, heading = t("common.temperatu
       x: rows.map((r) => r.ts),
       series: [
         { label: t("common.inverter"), color: "var(--coral)", values: rows.map((r) => r.inverter), unit: "°C" },
-        { label: rows.some((r) => r.cell_max != null) ? t("report.temperatureSection.bms") : t("common.battery"), color: "var(--battery)",
+        { label: rows.some((r) => r.cell_max != null) ? t("report.temperatureSection.bms") : t("overview.temperatureLabels.battery"), color: "var(--battery)",
           values: rows.map((r) => r.battery), unit: "°C" },
         ...(rows.some((r) => r.cell_max != null) ? [
           { label: t("report.temperatureSection.warmestCell"), color: "var(--pv)", values: rows.map((r) => r.cell_max ?? null), unit: "°C", dash: true },
@@ -408,7 +408,7 @@ export function TemperatureSection({ day, refresh, heading = t("common.temperatu
       <Chart x={chart.x} series={chart.series} xFormat={fmtHour} height={180} />
       <div className="legend">
         <span><span className="dot" style={{ background: "var(--coral)" }} />{t("common.inverter")}</span>
-        <span><span className="dot" style={{ background: "var(--battery)" }} />{chart.series.length > 2 ? t("report.temperatureSection.bms") : t("common.battery")}</span>
+        <span><span className="dot" style={{ background: "var(--battery)" }} />{chart.series.length > 2 ? t("report.temperatureSection.bms") : t("overview.temperatureLabels.battery")}</span>
         {chart.series.length > 2 && <span><span className="dot" style={{ background: "var(--pv)" }} />{t("report.temperatureSection.warmestCell")}</span>}
         {chart.series.length > 2 && <span><span className="dot" style={{ background: "var(--sky)" }} />{t("report.temperatureSection.coolestCell")}</span>}
       </div>

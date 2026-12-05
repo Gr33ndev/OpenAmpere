@@ -71,7 +71,10 @@
   },
   "temperatureLabels": {
     "ambient": "Umgebung",
-    "battery2": "Speicher 2"
+    "battery": "Batterie",
+    "battery2": "Batterie 2",
+    "heatSink": "Kühlkörper",
+    "insideHousing": "Im Gehäuse"
   },
   "temperaturesCard": {
     "cellsElectronics": "Zellen · Elektronik {temperature}"
