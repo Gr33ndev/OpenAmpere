@@ -120,7 +120,7 @@
     "remoteControlHint": "OpenAmpere nutzt dafür die Fernsteuerung des Wechselrichters mit Zeitbegrenzung: Stoppt OpenAmpere, kehrt der Wechselrichter nach 3 Minuten von selbst in den Normalbetrieb zurück. Für „Günstigste Zeit“ brauchst du einen dynamischen oder zeitvariablen Stromtarif.",
     "section14aHint": "Über 4,2 kW Ladeleistung aus dem Netz kann der Speicher unter § 14a EnWG (steuerbare Verbraucher) fallen. Kläre das mit deinem Netzbetreiber.",
     "slotControlHint": "{manufacturer}-Wechselrichter haben keine Fernsteuerung, die von selbst aufhört. OpenAmpere lädt deshalb über ein kurzes Ladezeitfenster im Wechselrichter und verlängert es, solange geladen werden soll. Fällt OpenAmpere aus (z. B. Absturz, Stromausfall am Rechner, Update), lädt der Speicher noch bis zu {minutes} Minuten weiter. Bleibt OpenAmpere länger aus, wiederholt der Wechselrichter dieses kurze Fenster jede Woche am selben Tag zur selben Uhrzeit, bis OpenAmpere wieder läuft oder du es in der App des Herstellers löschst. Für „Günstigste Zeit“ brauchst du einen dynamischen oder zeitvariablen Stromtarif.",
-    "targetHint": "Ladestand, bei dem das Laden aus dem Netz endet.",
+    "targetHint": "Ladestand, bei dem das Laden aus dem Netz endet. Danach lädt OpenAmpere erst wieder, wenn der Speicher 5 % darunter liegt.",
     "title": "Laden aus dem Netz",
     "turnOn": "Einschalten",
     "turnOnTitle": "Laden aus dem Netz einschalten?",

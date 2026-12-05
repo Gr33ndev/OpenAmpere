@@ -170,6 +170,7 @@ class GridCharging:
         self.verified = False  # the battery charged after the start of this session
         self._at_reserve: bool | None = None  # at the reserve at the first check: waits longer (#666)
         self.full_at_soc: float | None = None  # state of charge at which the battery took no more
+        self._reached_target: float | None = None  # the target (%) the battery reached; see plan() (#700)
         self._limit: tuple[float, float] | None = None  # (read at, the inverter's charge limit in %)
         self._dry_logged_quarter: int | None = None
         self._lock = asyncio.Lock()
@@ -196,7 +197,7 @@ class GridCharging:
     def take_over(self, old: GridCharging) -> None:
         """Goes on with the charge of the same battery whose collector was made again: not stopped and started."""
         for name in ("active", "started_at", "start_soc", "last_error", "verified", "full_at_soc", "_limit",
-                     "_refused_quarter", "_target_logged", "_at_reserve"):
+                     "_refused_quarter", "_target_logged", "_at_reserve", "_reached_target"):
             setattr(self, name, getattr(old, name))
 
     def pending(self) -> bool:
@@ -295,11 +296,15 @@ class GridCharging:
         if soc is None:
             return {"quarters": [], "reason": "Ladestand unbekannt"}
         target = s.target_soc if limit is None else min(s.target_soc, limit)
-        if soc >= target:
+        # once reached, the target counts as reached until the battery is RESTART_BELOW under it: otherwise every
+        # percent the house takes starts charging again, and on SAJ every start writes the stored time slot (#700)
+        if soc >= target or (self._reached_target == target and soc > target - RESTART_BELOW):
+            self._reached_target = target
             if target < s.target_soc:
                 reason = f"Ladegrenze des Wechselrichters ({round(target)} %) erreicht"
                 return {"quarters": [], "reason": reason}
             return {"quarters": [], "reason": f"Ladeziel {s.target_soc} % erreicht"}
+        self._reached_target = None
         power_w, battery_kwh = self._mine(s)
         needed_wh = (target - soc) / 100 * battery_kwh * 1000 / EFFICIENCY
         count = math.ceil(needed_wh / (power_w * QUARTER / 3600))

@@ -74,6 +74,28 @@ async def test_cheapest_quarters_are_chosen(tmp_path):
     assert charging.plan(now, 50)["reason"] == "Kein Zeitraum unter deinem Höchstpreis"
 
 
+@pytest.mark.parametrize("mode", ["window", "cheapest"])
+async def test_a_reached_target_starts_charging_again_only_well_below_it(tmp_path, mode):
+    """#700: one percent the house takes after the target must not start charging again; on SAJ each start writes the
+    stored time slot."""
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    runtime.tariffs.save([{"valid_from": "2020-01-01", "kind": "dynamic", "surcharge_ct": 20, "feed_in_ct": 8}])
+    now = datetime(2026, 6, 1, 20, 0, tzinfo=runtime.tz).timestamp()
+    runtime.storage.save_prices([(int(now) + i * QUARTER, 100.0) for i in range(40)])
+    charging = GridCharging(runtime)
+    charging.save({"enabled": False, "mode": mode, "window_start": 0, "window_end": 0, "ready_by": 6,
+                   "target_soc": 80, "battery_kwh": 10, "power_w": 4000})
+    assert charging.plan(now, 79)["quarters"]  # not reached yet: one percent missing is charged
+    assert charging.plan(now, 80)["reason"] == "Ladeziel 80 % erreicht"
+    for soc in (79, 76):
+        assert charging.plan(now, soc) == {"quarters": [], "reason": "Ladeziel 80 % erreicht"}, soc
+    assert charging.plan(now, 75)["quarters"]
+    assert charging.plan(now, 79)["quarters"]  # charging again: on up to the target
+    assert charging.plan(now, 80)["quarters"] == []
+    charging.save({**charging.view(now)["settings"], "target_soc": 90})
+    assert charging.plan(now, 80)["quarters"]  # a new target is not reached yet
+
+
 async def test_charging_power_is_limited_by_the_battery(tmp_path):
     """A 6.6 kWh battery allows 5.5 kW even on a 12 kW inverter (datasheet, #23)."""
     from openampere.charging import validate
