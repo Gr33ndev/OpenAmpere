@@ -56,10 +56,12 @@ def scaled32(values: dict[int, int], address: int, factor: float) -> float | Non
 
 
 def text(values: dict[int, int], start: int, count: int) -> str | None:
-    """ASCII, two characters per register, the first in the high byte; stops at the first NUL."""
+    """ASCII, two characters per register, the first in the low byte (#703: with the high byte first a firmware version
+    came out with its characters swapped in pairs, and an owner read "19" of an address as 0x3931); stops at the first
+    NUL."""
     if not all(a in values for a in range(start, start + count)):
         return None
-    raw = b"".join(values[a].to_bytes(2, "big") for a in range(start, start + count))
+    raw = b"".join(values[a].to_bytes(2, "little") for a in range(start, start + count))
     return raw.split(b"\0")[0].decode("ascii", "replace").strip() or None
 
 
