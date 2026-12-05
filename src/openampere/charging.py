@@ -494,12 +494,14 @@ class GridCharging:
                                                              restore=command.get("restore"))
             async with control_lock(self.runtime):  # not while a work mode for the end of charging is being kept
                 # charging that just ended is switched off at once, as on every stop and every request; a later
-                # attempt of the background job (one that failed, a check after a new connection) goes with the next
+                # attempt of the background job after one that failed goes with the next
                 # reading in the per-poll mode instead of opening a connection of its own next to it (#711). Both
                 # locks stay held meanwhile (at most a poll interval and a half minute): no other write may start
                 # charging while the release waits, and a write that opened its own connection then would be dropped
                 # by such a device as well.
-                later = self._wait_for_reading and not was_active
+                # only a release that failed: the check after a new connection (a FoxESS, #143) does not hold the
+                # locks for a reading; such a device takes more than one connection
+                later = self._wait_for_reading and not was_active and pending
                 switched_off = await (collector.on_connection(release) if later else release())
         except ModbusIllegalError as err:  # cannot write at all (read-only proxy): trying again does not help
             switched_off, failed = False, err

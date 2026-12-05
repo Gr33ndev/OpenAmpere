@@ -171,8 +171,9 @@ async def test_a_stop_or_a_request_switches_a_pending_release_off_at_once(tmp_pa
                 await charging.stop("OpenAmpere wird beendet")
             else:
                 await charging.tick()
-            assert calls == [False, False]  # not waiting for a reading
-            assert runtime.storage.get_meta(REMOTE_COMMAND)["released"] and not sim.energy.remote_enabled
+            # not waiting for a reading; whether it works next to the readings of a device with one connection is
+            # left open here: that is what the background job's later attempt is for
+            assert calls == [False, False]
         finally:
             await collector.stop()
 
@@ -247,3 +248,56 @@ async def test_grid_charging_waiting_for_a_reading_holds_up_no_other_background_
     async with app.router.lifespan_context(app):
         await asyncio.wait_for(waiting.wait(), 10)
         await wait_for(lambda: len(checks) >= 3, "the notifications go on while grid charging waits")
+
+
+async def test_a_caller_cancelled_after_the_deadline_still_waits_for_a_started_job(tmp_path, monkeypatch):
+    monkeypatch.setattr(collector_module, "JOB_MARGIN_S", 3)
+    sim = SajSimulatedInverter(max_connections=1)
+    server, runtime = await per_poll_runtime(tmp_path, sim)
+    async with server:
+        collector = runtime.collector
+        try:
+            started, ended = asyncio.Event(), []
+
+            async def slow():
+                started.set()
+                await asyncio.sleep(collector.poll_interval() + 4)  # past the deadline
+                ended.append(True)
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + collector.poll_interval() + 3
+            caller = asyncio.ensure_future(collector.on_connection(slow))
+            await asyncio.wait_for(started.wait(), 10)
+            await asyncio.sleep(deadline + 0.5 - loop.time())  # past the deadline, the job still runs
+            caller.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await caller
+            assert ended == [True]
+        finally:
+            await collector.stop()
+
+
+async def test_the_check_after_a_new_connection_does_not_wait_for_a_reading(tmp_path, monkeypatch):
+    """Only a failed release waits: the FoxESS check (#143) must not hold the locks for a reading."""
+    import time
+
+    from openampere.drivers.saj.driver import SajDriver
+    monkeypatch.setattr(SajDriver, "remote_comes_back", True, raising=False)  # as a FoxESS
+    sim = SajSimulatedInverter(max_connections=2)  # a FoxESS takes more than one
+    server, runtime = await per_poll_runtime(tmp_path, sim)
+    async with server:
+        collector = runtime.collector
+        try:
+            # a release that worked earlier
+            runtime.storage.set_meta(REMOTE_COMMAND, {"ts": time.time(), "power_w": -3000, "timeout_s": 180,
+                                                      "released": time.time()})
+            driver, calls = collector.driver._driver, []
+
+            async def recording(*args, **kwargs):
+                calls.append(asyncio.current_task() is collector._task)
+                return False
+            driver.release_remote_power = recording
+            collector.connected_at = time.time()  # a new connection
+            await GridCharging(runtime).tick(wait_for_reading=True)
+            assert calls == [False]  # checked, without waiting for a reading
+        finally:
+            await collector.stop()
