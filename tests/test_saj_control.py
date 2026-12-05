@@ -599,3 +599,11 @@ async def test_the_reserve_of_the_backup_mode(tmp_path):
         finally:
             battery._verify_task and battery._verify_task.cancel()
             await runtime.collector.stop()
+
+
+def test_only_a_foxess_brings_its_values_back():
+    from openampere.charging import _comes_back
+    assert _comes_back(registry.create("foxess", "127.0.0.1", 502, 247, timeout=3)) is True
+    assert _comes_back(registry.create("saj", "127.0.0.1", 502, 1, timeout=3)) is False
+    # the automatic driver while it detects the device (again): ConnectionError, not AttributeError
+    assert _comes_back(registry.AutoDriver("127.0.0.1", 502)) is False

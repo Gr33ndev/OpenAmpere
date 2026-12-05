@@ -477,7 +477,7 @@ class GridCharging:
         # comes back by itself, and every check would take its single connection again (#711)
         reconnected = (bool(command) and collector.connected and collector.connected_at is not None
                        and time.time() - collector.connected_at <= AFTER_CONNECT_S
-                       and getattr(collector.driver, "remote_comes_back", False))
+                       and _comes_back(collector.driver))
         if not was_active and not ((pending or reconnected) and collector.connected):
             return
         try:
@@ -731,6 +731,15 @@ class AllGridCharging:
                                   "active": c.active, "last_error": c.last_error, "reason": c.view(now)["plan"]["reason"]}
                                  for c in chargers]
         return view
+
+
+def _comes_back(driver) -> bool:
+    """Whether the device may bring OpenAmpere's remote control values back after its own restart (#143, #711).
+    The automatic driver raises ConnectionError instead of AttributeError while it detects the device again."""
+    try:
+        return bool(getattr(driver, "remote_comes_back", False))
+    except ConnectionError:
+        return False
 
 
 def _reserve_pair(raised) -> bool:
