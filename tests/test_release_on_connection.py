@@ -1,0 +1,126 @@
+# SPDX-FileCopyrightText: Copyright the OpenAmpere contributors
+# SPDX-License-Identifier: MIT
+"""In the per-poll mode a later attempt to switch the remote control off goes with the next reading instead of
+opening a connection of its own: a device with a single connection (SAJ) drops one opened right after another
+(#711)."""
+
+import asyncio
+from datetime import datetime
+
+import pytest
+
+from openampere import collector as collector_module
+from openampere.charging import REMOTE_COMMAND, GridCharging
+from openampere.collector import Collector
+from openampere.runtime import Runtime
+from openampere.simulator import SajSimulatedInverter
+from openampere.storage import Storage
+
+from test_detection import serve
+from waiting import wait_for
+
+MONDAY_10 = datetime(2026, 10, 12, 10, 0)  # a Monday
+
+
+async def per_poll_runtime(tmp_path, sim):
+    server, port = await serve(sim)
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    await runtime.update_settings({"inverter.host": "127.0.0.1", "inverter.port": port, "inverter.poll_interval": 2,
+                                   "inverter.connection_mode": "per_poll", "control.enabled": True,
+                                   "control.dry_run": False})
+
+    async def cleanup():
+        await runtime.collector.stop()
+        server.close()
+    await wait_for(lambda: runtime.collector.connected and runtime.collector.latest, "no connection to the simulator",
+                   cleanup=cleanup)
+    return server, runtime
+
+
+async def test_a_job_runs_on_the_connection_of_the_next_reading(tmp_path):
+    sim = SajSimulatedInverter(max_connections=1)
+    server, runtime = await per_poll_runtime(tmp_path, sim)
+    async with server:
+        collector = runtime.collector
+        try:
+            assert collector.release_connection
+            driver = collector.driver._driver  # the automatic driver's SAJ driver
+
+            async def job():
+                return driver._client is not None  # the reading's connection is still open
+            assert await collector.on_connection(job) is True
+            assert driver._client is None  # closed after the job, as after every reading
+
+            async def failing():
+                raise ValueError("refused")
+            with pytest.raises(ValueError, match="refused"):  # the error goes to the one who waits
+                await collector.on_connection(failing)
+            assert await collector.on_connection(job) is True  # and the reading goes on
+        finally:
+            await collector.stop()
+
+
+async def test_without_the_per_poll_mode_or_a_running_collector_the_job_runs_at_once(tmp_path):
+    collector = Collector(None, Storage(tmp_path / "t.db"), 10, 30, release_connection=True)  # not started
+
+    async def job():
+        return "done"
+    assert await collector.on_connection(job) == "done"
+    collector.release_connection = False
+    assert await collector.on_connection(job) == "done"
+
+
+class Unreachable:
+    async def connect(self):
+        raise ConnectionError("gone")
+
+    async def close(self):
+        pass
+
+
+async def test_without_a_reading_in_time_the_job_is_not_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(collector_module, "JOB_MARGIN_S", 0.2)
+    collector = Collector(Unreachable(), Storage(tmp_path / "t.db"), 0.1, 30, release_connection=True)
+    collector.start()
+    ran = []
+
+    async def job():
+        ran.append(True)
+    try:
+        with pytest.raises(ConnectionError, match="in time"):
+            await collector.on_connection(job)
+        assert ran == [] and collector._jobs == []
+    finally:
+        await collector.stop()
+
+
+async def test_a_failed_switch_off_is_tried_again_with_the_next_reading(tmp_path):
+    sim = SajSimulatedInverter(max_connections=1)
+    sim.clock = lambda: MONDAY_10
+    server, runtime = await per_poll_runtime(tmp_path, sim)
+    async with server:
+        collector = runtime.collector
+        try:
+            charging = GridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 0,
+                           "window_end": 0, "target_soc": 100, "power_w": 3000})
+            await charging.tick()
+            assert charging.active and sim.energy.remote_enabled
+
+            driver = collector.driver._driver
+            release, calls = driver.release_remote_power, []
+
+            async def failing_once(*args, **kwargs):
+                calls.append(asyncio.current_task() is collector._task)  # with a reading of the collector?
+                if len(calls) == 1:
+                    raise ConnectionError("closed the connection right after connecting")
+                return await release(*args, **kwargs)
+            driver.release_remote_power = failing_once
+            charging.save({**charging.view()["settings"], "enabled": False})
+            await charging.tick()  # charging ended: switched off at once, which fails here
+            assert not charging.active and not runtime.storage.get_meta(REMOTE_COMMAND).get("released")
+            await charging.tick()  # tried again with the next reading
+            assert calls == [False, True]
+            assert runtime.storage.get_meta(REMOTE_COMMAND)["released"] and not sim.energy.remote_enabled
+        finally:
+            await collector.stop()

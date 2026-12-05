@@ -481,9 +481,14 @@ class GridCharging:
         if not was_active and not ((pending or reconnected) and collector.connected):
             return
         try:
+            def release():
+                return collector.driver.release_remote_power(command.get("timeout_s", REMOTE_TIMEOUT_S),
+                                                             restore=command.get("restore"))
             async with control_lock(self.runtime):  # not while a work mode for the end of charging is being kept
-                switched_off = await collector.driver.release_remote_power(command.get("timeout_s", REMOTE_TIMEOUT_S),
-                                                                           restore=command.get("restore"))
+                # charging that just ended is switched off at once; a later attempt (one that failed, a check after
+                # a new connection) goes with the next reading in the per-poll mode instead of opening a connection
+                # of its own next to it (#711)
+                switched_off = await (release() if was_active else collector.on_connection(release))
         except ModbusIllegalError as err:  # cannot write at all (read-only proxy): trying again does not help
             switched_off, failed = False, err
         except Exception as err:  # noqa: BLE001 - tried again on the next tick

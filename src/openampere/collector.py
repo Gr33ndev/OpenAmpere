@@ -7,6 +7,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Awaitable, Callable
+from typing import TypeVar
 
 from .drivers.base import DeviceInfo, InverterDriver, Snapshot, raise_if_cancelled
 from .drivers.modbus import WrongDevice, friendly_error
@@ -17,6 +19,7 @@ from .storage import Storage
 
 log = logging.getLogger(__name__)
 
+T = TypeVar("T")
 MAX_TRANSIENT = 3  # consecutive temporary errors tolerated before the inverter counts as disconnected
 # below this, the owner is warned: SQLite needs room for its journal, and a full disk stops the history (#170)
 LOW_DISK_BYTES = 200 * 1024 * 1024
@@ -27,6 +30,7 @@ KNOWN_DEVICE = "known_device"  # meta: serial number and address of the owner's 
 # (e.g. after its network cable was unplugged for a while) is read again within about a minute (#640)
 RETRY_FIRST_S = 5.0
 RETRY_MAX_S = 60.0
+JOB_MARGIN_S = 30.0  # on_connection waits a poll interval plus this long for the next reading
 
 
 def storage_problem(err: BaseException) -> str:
@@ -88,6 +92,8 @@ class Collector:
         self._task: asyncio.Task | None = None
         self._retry_now = asyncio.Event()  # set by retry_now(): ends the waiting time before the next attempt (#640)
         self._retry_noted = float("-inf")  # when a press was last written to the connection history
+        # jobs for the connection of the next reading in the per-poll mode, with the future of their result (#711)
+        self._jobs: list[tuple[Callable[[], Awaitable], asyncio.Future]] = []
 
     @property
     def own(self) -> Snapshot | None:
@@ -134,6 +140,41 @@ class Collector:
         if self._task is not None:  # running: start() started the others
             for extra in extras:
                 extra.start()
+
+    async def on_connection(self, job: Callable[[], Awaitable[T]]) -> T:
+        """Runs job with the driver. In the per-poll mode it runs right after the next good reading, before the
+        connection is closed, so it takes no connection of its own: a device with a single connection (SAJ) drops one
+        opened right after another (#711). Waits at most a poll interval plus JOB_MARGIN_S; raises ConnectionError
+        when no reading came in that time (the job is then not run). Without the per-poll mode, or while the
+        collector does not run, the job runs at once."""
+        if not self.release_connection or self._task is None or self._task.done():
+            return await job()
+        entry = (job, asyncio.get_running_loop().create_future())
+        entry[1].add_done_callback(lambda f: f.cancelled() or f.exception())  # retrieved also when nobody waits
+        self._jobs.append(entry)
+        try:
+            return await asyncio.wait_for(asyncio.shield(entry[1]), self.poll_interval() + JOB_MARGIN_S)
+        except asyncio.TimeoutError:
+            raise ConnectionError("no reading from the inverter in time") from None
+        finally:
+            if entry in self._jobs:
+                self._jobs.remove(entry)
+
+    async def _run_jobs(self) -> None:
+        """The jobs waiting for this connection (on_connection); an error goes to the one who waits, not here."""
+        while self._jobs:
+            job, future = self._jobs.pop(0)
+            if future.done():
+                continue
+            try:
+                result = await job()
+            except asyncio.CancelledError:
+                future.set_exception(ConnectionError("the reading of the inverter was stopped"))
+                raise
+            except Exception as err:  # noqa: BLE001 - handed to the one who waits
+                future.set_exception(err)
+            else:
+                future.set_result(result)
 
     async def stop(self) -> None:
         for extra in self.extras:
@@ -439,8 +480,10 @@ class Collector:
                 self.last_error = None
                 backoff = RETRY_FIRST_S
                 transient_failures = 0
-                if self.release_connection and hasattr(self.driver, "disconnect"):
-                    await self.driver.disconnect()
+                if self.release_connection:
+                    await self._run_jobs()
+                    if hasattr(self.driver, "disconnect"):
+                        await self.driver.disconnect()
                 await self._reading(snap)
                 if time.time() - last_prune > 3600 and self.prunes:
                     try:
