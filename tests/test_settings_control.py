@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright the OpenAmpere contributors
 # SPDX-License-Identifier: MIT
 import asyncio
+import re
 import time
 from datetime import datetime
 
@@ -423,8 +424,10 @@ async def test_diagnostics_report_hides_addresses_and_times(tmp_path):
 
             report = await Diagnostics(runtime).run()
             text = report_markdown(report)
-            for secret in ("127.0.0.1", "192.168.178.20", "AA:BB:CC:DD:EE:FF", "nas.fritz.box", "7209", str(int(now))[:6]):
+            for secret in ("127.0.0.1", "192.168.178.20", "AA:BB:CC:DD:EE:FF", "nas.fritz.box", str(int(now))[:6]):
                 assert secret not in text, secret
+            # the exact export limit as a number of its own: the simulator's random port may contain it (e.g. 37209)
+            assert not re.search(r"(?<!\d)7209(?!\d)", text)
             checks = {c["id"]: c for c in report["checks"]}
             assert checks["night"]["details"]["last_errors"] == [
                 f"Not connected[AsyncModbusTcpClient <Wechselrichter>:{port}]", "proxy <IP-1> (<MAC-1>) unreachable",
