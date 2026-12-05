@@ -225,3 +225,25 @@ async def test_a_refused_first_command_is_switched_off_at_once_in_the_background
             assert not charging.active and calls == [False]  # not waiting for a reading
         finally:
             await collector.stop()
+
+
+async def test_grid_charging_waiting_for_a_reading_holds_up_no_other_background_job(tmp_path, monkeypatch):
+    from openampere import api as api_module
+    from openampere import charging as charging_module
+    from openampere.notify import Notifier
+    monkeypatch.setattr(api_module, "BACKGROUND_EVERY_S", 0.05)
+    waiting, checks = asyncio.Event(), []
+
+    async def tick(self, now=None, *, wait_for_reading=False):
+        assert wait_for_reading  # the background loop lets it wait for the next reading
+        waiting.set()
+        await asyncio.Event().wait()  # waits for a reading that does not come
+
+    async def check(self):
+        checks.append(True)
+    monkeypatch.setattr(charging_module.AllGridCharging, "tick", tick)
+    monkeypatch.setattr(Notifier, "check", check)
+    app = api_module.create_app(Runtime({}, Storage(tmp_path / "t.db")))
+    async with app.router.lifespan_context(app):
+        await asyncio.wait_for(waiting.wait(), 10)
+        await wait_for(lambda: len(checks) >= 3, "the notifications go on while grid charging waits")
