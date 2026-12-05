@@ -175,6 +175,7 @@ class GridCharging:
         self._dry_logged_quarter: int | None = None
         self._lock = asyncio.Lock()
         self._owner: asyncio.Task | None = None
+        self._wait_for_reading = False  # see tick()
         self._refused_quarter: int | None = None  # a refused command is not tried again in the same quarter
         self._target_logged: tuple | None = None  # remote control target and fallback last logged this charge (#509)
         self._restore_failed = False  # setting a reserve raised by 0.23.1 back failed: logged once, tried on every tick
@@ -350,9 +351,15 @@ class GridCharging:
             finally:
                 self._owner = None
 
-    async def tick(self, now: float | None = None) -> None:
+    async def tick(self, now: float | None = None, *, wait_for_reading: bool = False) -> None:
+        """wait_for_reading: only the background job. A later attempt to switch the remote control off may then wait
+        for the next reading in the per-poll mode (#711); a request of the app or another app never waits for it."""
         async with self._exclusive():
-            await self._tick(now)
+            self._wait_for_reading = wait_for_reading
+            try:
+                await self._tick(now)
+            finally:
+                self._wait_for_reading = False
 
     async def stop(self, reason: str, *, error: bool = False) -> None:
         async with self._exclusive():
@@ -443,6 +450,7 @@ class GridCharging:
             if not self.active:
                 runtime.storage.log_control("grid_charging", {"from": {}, "to": {"power_w": power_w}, **self._who()},
                                             False, f"Befehl abgelehnt: {err}")
+            self._wait_for_reading = False  # at once, also in the background job's per-poll mode (#711)
             await self.stop(f"Befehl abgelehnt: {err}", error=True)
             return
         if not self.active:
@@ -481,9 +489,20 @@ class GridCharging:
         if not was_active and not ((pending or reconnected) and collector.connected):
             return
         try:
+            def release():
+                return collector.driver.release_remote_power(command.get("timeout_s", REMOTE_TIMEOUT_S),
+                                                             restore=command.get("restore"))
             async with control_lock(self.runtime):  # not while a work mode for the end of charging is being kept
-                switched_off = await collector.driver.release_remote_power(command.get("timeout_s", REMOTE_TIMEOUT_S),
-                                                                           restore=command.get("restore"))
+                # charging that just ended is switched off at once, as on every stop and every request; a later
+                # attempt of the background job after one that failed goes with the next
+                # reading in the per-poll mode instead of opening a connection of its own next to it (#711). Both
+                # locks stay held meanwhile (at most a poll interval and a half minute): no other write may start
+                # charging while the release waits, and a write that opened its own connection then would be dropped
+                # by such a device as well.
+                # only a release that failed: the check after a new connection (a FoxESS, #143) does not hold the
+                # locks for a reading; such a device takes more than one connection
+                later = self._wait_for_reading and not was_active and pending
+                switched_off = await (collector.on_connection(release) if later else release())
         except ModbusIllegalError as err:  # cannot write at all (read-only proxy): trying again does not help
             switched_off, failed = False, err
         except Exception as err:  # noqa: BLE001 - tried again on the next tick
@@ -707,9 +726,9 @@ class AllGridCharging:
     def last_error(self) -> str | None:
         return next((c.last_error for c in self.chargers() if c.last_error), None)
 
-    async def tick(self, now: float | None = None) -> None:
+    async def tick(self, now: float | None = None, *, wait_for_reading: bool = False) -> None:
         for charger in self.chargers():
-            await charger.tick(now)
+            await charger.tick(now, wait_for_reading=wait_for_reading)
         await self.release_dropped()
 
     async def stop(self, reason: str, *, error: bool = False) -> None:

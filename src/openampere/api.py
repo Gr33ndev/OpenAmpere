@@ -229,6 +229,9 @@ def remove_stale_uploads(folder: Path) -> None:
                 log.info("removed a left-over upload: %s", path.name)
             except OSError as err:
                 log.warning("could not remove the left-over upload %s: %s", path.name, err)
+BACKGROUND_EVERY_S = 30.0  # the background jobs and grid charging run this often
+
+
 def create_app(runtime: Runtime) -> FastAPI:
     storage, collector = runtime.storage, runtime.collector
     installation_id = storage_installation_id(storage)
@@ -296,11 +299,10 @@ def create_app(runtime: Runtime) -> FastAPI:
     admins = ha_app.Admins()
 
     async def watchdog() -> None:
-        """Background jobs: find the inverter after an IP change, exchange prices, grid charging."""
+        """Background jobs: find the inverter after an IP change, exchange prices, notifications."""
         while True:
-            await asyncio.sleep(30)
-            for job in (lambda: rediscovery.check(time.time()), runtime.tariffs.refresh_prices, charging.tick,
-                        notifier.check, updates.tick, gridmeter.tick,
+            await asyncio.sleep(BACKGROUND_EVERY_S)
+            for job in (lambda: rediscovery.check(time.time()), runtime.tariffs.refresh_prices, notifier.check, updates.tick, gridmeter.tick,
                         diagnostics.watch_remote, home_assistant.refresh):
                 try:
                     await job()
@@ -308,6 +310,18 @@ def create_app(runtime: Runtime) -> FastAPI:
                     raise
                 except Exception as err:  # noqa: BLE001 - never stop the watchdog
                     log.warning("background job failed: %s", err)
+
+    async def charging_loop() -> None:
+        """Grid charging, in a task of its own: in the per-poll mode a later switch-off waits for the next reading
+        (#711), which must not hold up the notifications and the other background jobs."""
+        while True:
+            await asyncio.sleep(BACKGROUND_EVERY_S)
+            try:
+                await charging.tick(wait_for_reading=True)
+            except asyncio.CancelledError:
+                raise
+            except Exception as err:  # noqa: BLE001 - never stop the loop
+                log.warning("grid charging failed: %s", err)
 
     async def refresh_wallboxes() -> None:
         wallboxes.refresh()  # in the background: an unplugged wallbox must not hold up the loop
@@ -339,9 +353,11 @@ def create_app(runtime: Runtime) -> FastAPI:
         await home_assistant.notify_integration(Path(storage.path).resolve().parent)
         watchdog_task = asyncio.create_task(watchdog())
         fast_task = asyncio.create_task(fast_loop())
+        charging_task = asyncio.create_task(charging_loop())
         yield
         watchdog_task.cancel()
         fast_task.cancel()
+        charging_task.cancel()
         # each step on its own, the remote control of the inverter first: an error in one must not skip the others;
         # a wallbox keeps charging as it is (it has no watchdog, and a restart for an update should not stop the car),
         # except one whose watchdog would charge on with its fallback current: let go of, a charge started stopped (#465)
