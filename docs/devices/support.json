@@ -264,8 +264,8 @@
         "en": "monitoring only"
       },
       "confirmed": {
-        "de": "Anzeige an einer „AMPERE.Charge“ im Stillstand bestätigt, beim Laden noch nicht",
-        "en": "Monitoring confirmed on an \"AMPERE.Charge\" while idle, not yet while charging"
+        "de": "Anzeige an einer „AMPERE.Charge“ im Stillstand und beim dreiphasigen Laden bestätigt",
+        "en": "Monitoring confirmed on an \"AMPERE.Charge\" while idle and charging on three phases"
       },
       "check": true,
       "state": "read",

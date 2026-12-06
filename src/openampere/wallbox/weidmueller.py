@@ -85,6 +85,11 @@ def currents(values: dict[int, int]) -> list[float | None]:
     return [plausible(scaled32(values, a, 0.001), MAX_PLAUSIBLE_A) for a in (406, 408, 410)]  # mA
 
 
+def session_kwh(values: dict[int, int]) -> float | None:
+    """Energy of the current charge: mWh on a real unit, not Wh as the register document says (#715)."""
+    return plausible(scaled32(values, 430, 0.000_001), MAX_PLAUSIBLE_KWH)
+
+
 def power_w(values: dict[int, int]) -> float | None:
     return plausible(scaled32(values, 418, 0.001), MAX_PLAUSIBLE_W)  # mW
 
@@ -117,7 +122,7 @@ class WeidmuellerAcSmart(Wallbox):
             "voltage_v": voltages(values),
             "current_a": currents(values),
             "power_kw": None if power is None else round(power / 1000, 2),
-            "session_kwh": plausible(scaled32(values, 430, 0.001), MAX_PLAUSIBLE_KWH),
+            "session_kwh": session_kwh(values),
             "phases_setting": {0: 1, 1: 3}.get(values.get(317)),
             "phases_load_management": {0: 1, 1: 3}.get(values.get(318)),
             "installed_phases": {0: 1, 1: 3}.get(values.get(319)),
@@ -176,7 +181,7 @@ class WeidmuellerAcSmartLive:
             r.active_phases = sum((a or 0) >= PHASE_ACTIVE_A for a in r.current_a)
         else:
             r.current_a = [0.0 if a is not None else None for a in r.current_a]
-        session = plausible(scaled32(values, 430, 0.001), MAX_PLAUSIBLE_KWH)  # Wh -> kWh
+        session = session_kwh(values)
         duration = u32le(values, 305)  # s since the authorisation
         r.session_kwh = session if r.connected else None
         r.session_s = duration if r.connected and duration is not None and duration <= MAX_PLAUSIBLE_S else None
