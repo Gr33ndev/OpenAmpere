@@ -575,7 +575,8 @@ class NativeWallboxes:
         off under load. It cannot be read back; the wallbox is away for a while and then read as usual."""
         wb, live, reading = self._setting_target(wallbox_id, "restart_register")
         if reading.charging:
-            raise ValueError("Die Wallbox lädt gerade. Beende zuerst die Ladung, dann kannst du sie neu starten.")
+            raise ValueError("Die Wallbox lädt gerade. Beende die Ladung im Auto oder ziehe den Stecker, dann kannst du sie "
+                             "neu starten.")
         if self.runtime.config.control.dry_run:
             self._log(wb, "restart", True, True, "nicht gesendet (Testmodus)", source=source)
             return {"dry_run": True}

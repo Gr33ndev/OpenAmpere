@@ -343,7 +343,7 @@
     "userLimitOtherApp": "If the Ampere.IQ app of EKD still controls the wallbox, it sets this value itself when charging and overwrites your choice.",
     "userLimitSaved": "The charging current of the wallbox is changed.",
     "restart": "Restart wallbox",
-    "restartWhileCharging": "The wallbox cannot be restarted while it charges. End the charge first.",
+    "restartWhileCharging": "The wallbox cannot be restarted while it charges. End the charge in the car or pull the plug.",
     "restartQuestion": "Restart the wallbox?",
     "restartConfirm": "Restart",
     "restartExplain": "The wallbox restarts and cannot be reached for a short while. Then OpenAmpere reads it again by itself, and it charges as it is set.",

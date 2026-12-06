@@ -343,7 +343,7 @@
     "userLimitOtherApp": "Steuert noch die App Ampere.IQ von EKD die Wallbox, stellt sie diesen Wert beim Laden selbst ein und überschreibt deine Wahl.",
     "userLimitSaved": "Der Ladestrom der Wallbox ist geändert.",
     "restart": "Wallbox neu starten",
-    "restartWhileCharging": "Während einer Ladung lässt sich die Wallbox nicht neu starten. Beende zuerst die Ladung.",
+    "restartWhileCharging": "Während einer Ladung lässt sich die Wallbox nicht neu starten. Beende die Ladung im Auto oder ziehe den Stecker.",
     "restartQuestion": "Wallbox neu starten?",
     "restartConfirm": "Neu starten",
     "restartExplain": "Die Wallbox startet neu und ist dabei kurz nicht erreichbar. Danach liest OpenAmpere sie wieder von selbst, und sie lädt so, wie sie eingestellt ist.",

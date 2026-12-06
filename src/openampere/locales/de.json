@@ -503,7 +503,7 @@
     "settingNotAnswering": "Die Wallbox antwortet gerade nicht. Einstellen kann OpenAmpere sie erst, wenn sie wieder erreichbar ist.",
     "userLimitUnknown": "Die Wallbox nennt gerade keine Grenzen für den Ladestrom. Versuche es nach der nächsten Abfrage noch einmal.",
     "userLimitNotTaken": "Die Wallbox hat den Ladestrom nicht übernommen.",
-    "restartWhileCharging": "Die Wallbox lädt gerade. Beende zuerst die Ladung, dann kannst du sie neu starten.",
+    "restartWhileCharging": "Die Wallbox lädt gerade. Beende die Ladung im Auto oder ziehe den Stecker, dann kannst du sie neu starten.",
     "goeNotAnswering": "Die Wallbox unter {host} antwortet nicht. Prüfe die Adresse und ob sie im WLAN oder per Kabel mit dem Heimnetz verbunden ist.",
     "notGoe": "Unter {host} antwortet ein Gerät, aber nicht wie ein go-e Charger. Prüfe die Adresse. Ist es dein go-e Charger, schalte in der go-e App die lokale HTTP API ein (v2, bei älteren Geräten v1)."
   },
