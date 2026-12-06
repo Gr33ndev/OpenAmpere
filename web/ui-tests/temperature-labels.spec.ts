@@ -13,6 +13,10 @@ test("a SAJ's temperatures say where they are measured", async ({ page, api }) =
   const status = await demoRequest<Status>("GET", "/api/status");
   api.override("/api/status", { ...status, device: { ...status.device!, driver: "saj" } });
   api.live({ temperatures: { inverter: 28.3, ambient: 40, battery: 21 }, battery_temperature: 21 }); // no cell values
+  // the demo's chart of today is empty just after midnight: fixed values, so the test does not depend on the hour
+  const start = Math.floor(Date.now() / 1000) - 3600;
+  api.override("/api/temperatures/timeline", { entries: [0, 900, 1800].map((s) => ({ ts: start + s, inverter: 28,
+    battery: 21 })) });
   await open(page, "more/installation");
   const labels = tiles(page).locator(".tile-label");
   await expect(labels).toHaveText(["Kühlkörper", "Im Gehäuse", "Batterie"]);
