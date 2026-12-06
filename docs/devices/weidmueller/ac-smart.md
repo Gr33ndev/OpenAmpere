@@ -105,7 +105,9 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 - Whether the wallbox's own connection to the inverter (seen on one EKD unit, [#703](https://github.com/Gr33ndev/OpenAmpere/issues/703)) takes one of the inverter's
   Modbus connections, and how often it reads.
 - Whether the voltages on L2 and L3 follow the phase setting (317 or 318): an idle EKD unit showed one phase first and
-  three after it was set to three phases ([#672](https://github.com/Gr33ndev/OpenAmpere/issues/672)). The read-only
+  three after it was set to three phases ([#672](https://github.com/Gr33ndev/OpenAmpere/issues/672)). The live view
+  counts the installed phases from the voltages (`wallbox/weidmueller.py`); if they follow the setting, it shows the
+  setting, and 319 would be the better source (derived). The read-only
   check of the setup reads 317, 318 and 319, so a check report would settle it.
 
 ## Sources
