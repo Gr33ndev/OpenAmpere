@@ -1,6 +1,40 @@
 {
   "versions": [
     {
+      "version": "0.44.2",
+      "date": "2026-12-06",
+      "first": false,
+      "groups": {
+        "feat": [],
+        "fix": [
+          {
+            "scope": "wallbox",
+            "text": "Show the energy of a weidmüller charge (#716)"
+          },
+          {
+            "scope": "connection",
+            "text": "Switch the remote control off with the next reading in per-poll mode (#713)"
+          },
+          {
+            "scope": "saj",
+            "text": "Stop checking a released charge slot after every new connection (#712)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": "weidmueller",
+            "text": "Record three voltages on an idle unit set to three phases (#714)"
+          },
+          {
+            "scope": null,
+            "text": "Wait for the lost connection's port before connecting again (#710)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.44.1",
       "date": "2026-12-05",
       "first": false,

@@ -4,6 +4,19 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.44.2 (2026-12-06)
+
+### Behoben
+
+- **wallbox:** Show the energy of a weidmüller charge (#716)
+- **connection:** Switch the remote control off with the next reading in per-poll mode (#713)
+- **saj:** Stop checking a released charge slot after every new connection (#712)
+
+### Weitere Änderungen
+
+- **weidmueller:** Record three voltages on an idle unit set to three phases (#714)
+- Wait for the lost connection's port before connecting again (#710)
+
 ## 0.44.1 (2026-12-05)
 
 ### Behoben
@@ -209,10 +222,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 - **devices:** Record the hardware EKD sold since 2018 (#515)
 - **devices:** Record what happens when the previous smartbox is switched off (#511)
 - **report:** Wait for the chart to redraw after a click on the legend (#508)
-
-## 0.36.2 (2026-10-30)
-
-### Behoben
-
-- **wallbox:** Describe real control in the FoxESS charger's limit, start and setup texts (#506)
-- **wallbox:** Offer the FoxESS charger as controllable as a test in the setup (#504)
