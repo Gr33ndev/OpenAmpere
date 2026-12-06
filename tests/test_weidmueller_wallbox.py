@@ -48,6 +48,15 @@ def test_the_values_with_the_low_word_first():
     assert (charging.session_kwh, charging.session_s, charging.set_current_a) == (2.5, 1800, 16)
 
 
+def test_the_energy_of_the_charge_comes_in_mwh():
+    """#715: an EKD unit read about 2 kWh after about 13 minutes at about 10.5 kW; as Wh it was dropped as
+    implausible and never shown."""
+    from openampere.wallbox.weidmueller import WeidmuellerAcSmart
+    regs = {**SimulatedWeidmueller(charging=True).regs, 430: 33_920, 431: 30}  # 2 000 000 mWh
+    assert WeidmuellerAcSmartLive.interpret(regs).session_kwh == 2.0
+    assert WeidmuellerAcSmart.interpret(regs)["session_kwh"] == 2.0
+
+
 def test_texts_come_with_the_first_character_in_the_low_byte():
     """#703: with the high byte first an EKD unit's firmware came out swapped in pairs plus a stray character."""
     from openampere.wallbox.weidmueller import text

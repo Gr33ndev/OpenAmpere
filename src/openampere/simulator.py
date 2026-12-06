@@ -1038,7 +1038,7 @@ class SimulatedWeidmueller(SimulatedInverter):
             for address in (406, 408, 410):
                 self._u32(address, 16_000)  # mA
             self._u32(418, 11_040_000)  # mW
-            self._u32(430, 2_500)  # Wh of this charge
+            self._u32(430, 2_500_000)  # mWh of this charge (#715)
             self._u32(305, 1_800)  # s
 
     def _u32(self, address: int, value: int) -> None:
