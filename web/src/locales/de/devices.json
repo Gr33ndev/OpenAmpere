@@ -347,6 +347,7 @@
     "restartQuestion": "Wallbox neu starten?",
     "restartConfirm": "Neu starten",
     "restartExplain": "Die Wallbox startet neu und ist dabei kurz nicht erreichbar. Danach liest OpenAmpere sie wieder von selbst, und sie lädt so, wie sie eingestellt ist.",
+    "restartSmartbox": "Die bisherige Smartbox von EKD muss dafür vom Netzwerk (LAN-Kabel gezogen) oder vom Strom getrennt sein.",
     "restartSent": "Die Wallbox startet neu. OpenAmpere liest sie wieder, sobald sie erreichbar ist.",
     "realControlStart": "Echte Steuerung einschalten (Test)",
     "realControlQuestion": "Soll OpenAmpere diese Wallbox wirklich steuern?",

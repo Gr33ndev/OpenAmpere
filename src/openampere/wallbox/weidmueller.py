@@ -163,6 +163,7 @@ class WeidmuellerAcSmartLive:
     ranges = ((300, 12), (400, 20), (430, 2), (700, 3))
     optional = ((FIRMWARE, 6),)
     user_limit_register, restart_register = USER_LIMIT, RESTART
+    maker = "weidmueller"  # for the text of a refused write (modbus.py)
 
     @classmethod
     def interpret(cls, values: dict[int, int]) -> Reading:

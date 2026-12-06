@@ -235,11 +235,11 @@ async def test_a_refused_write_or_another_value_read_back(tmp_path, monkeypatch)
     async with server:
         wb_id = wallboxes.wallboxes[0].id
         try:
-            wallbox.settable = False  # e.g. another firmware refuses the write
-            with pytest.raises(ValueError, match="nicht angenommen"):
-                await wallboxes.set_user_limit(wb_id, 10)
-            with pytest.raises(ValueError, match="nicht angenommen"):
-                await wallboxes.restart(wb_id)
+            wallbox.settable = False  # e.g. another firmware refuses the write (920 with function code 6)
+            for write in (wallboxes.set_user_limit(wb_id, 10), wallboxes.restart(wb_id)):
+                with pytest.raises(ValueError, match="nicht angenommen") as refused:
+                    await write
+                assert "Weidmüller" in str(refused.value) and "Fox" not in str(refused.value)
 
             async def other(self, address, value):
                 return 12

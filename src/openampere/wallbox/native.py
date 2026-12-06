@@ -530,7 +530,7 @@ class NativeWallboxes:
     def _setting_writer(self, wb: NativeWallbox, address: int) -> ModbusWallbox:
         model = MODELS[wb.model]
         return ModbusWallbox(wb.host, wb.port or model.port, wb.unit or model.unit, model.ranges, model.optional,
-                             writable=frozenset({address}))
+                             writable=frozenset({address}), maker=getattr(model, "maker", "foxess"))
 
     async def set_user_limit(self, wallbox_id: str, current_a, source: str | None = None) -> dict:
         """The stored current limit of the user (Weidmüller 702, #671): written once on request, like the work mode

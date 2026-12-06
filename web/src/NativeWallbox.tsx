@@ -334,7 +334,7 @@ function RestartWallbox({ wb, onChange }: { wb: NativeWallbox; onChange: (view: 
         <Dialog title={t("devices.nativeWallbox.restartQuestion")} confirm={t("devices.nativeWallbox.restartConfirm")}
           disabled={busy} onCancel={() => setAsking(false)} onConfirm={() => void restart()}>
           <p>{t("devices.nativeWallbox.restartExplain")}</p>
-          <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>
+          <p>{t("devices.nativeWallbox.restartSmartbox")}</p>
         </Dialog>
       )}
     </>
