@@ -1667,8 +1667,12 @@ function ExternalPvCard({ settings, save }: { settings: Settings["values"]; save
 
 type ChargingSettings = { enabled: boolean; mode: "cheapest" | "window"; target_soc: number; ready_by: number;
   window_start: number; window_end: number; max_price_ct: number | null; power_w: number; battery_kwh: number;
-  legal_confirmed: boolean };
+  legal_confirmed: boolean;
+  /** window: after the target, hold the battery until the window ends (#702) */
+  hold_in_window?: boolean };
 export type ChargingView = { settings: ChargingSettings; active: boolean; last_error: string | null;
+  /** the battery is held until the end of the window (#702); the inverter can do that (FoxESS) */
+  holding?: boolean; hold_possible?: boolean;
   plan: { quarters: number[]; reason: string; needed_wh?: number; prices?: Record<string, number> };
   /** with several batteries (#619): a battery size is missing, so the one of these settings counts for all */
   sizes_missing?: boolean;
@@ -1795,6 +1799,11 @@ export function ChargingPage({ onBack }: PageProps) {
                   </select>
                 </Field>
               </div>
+            )}
+            {form.mode === "window" && (data.hold_possible || form.hold_in_window) && (
+              <SwitchRow label={t("settings.chargingPage.holdInWindow")} hint={data.hold_possible
+                ? t("settings.chargingPage.holdInWindowHint") : t("settings.chargingPage.holdNotPossible")}
+                checked={!!form.hold_in_window} onChange={(v) => set({ hold_in_window: v })} />
             )}
             <Field label={t("settings.chargingPage.maxChargingPower")}
               hint={t("settings.chargingPage.maxPowerHint")}>

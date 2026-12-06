@@ -93,6 +93,9 @@
     "version": "Version {version}"
   },
   "chargingPage": {
+    "holdInWindow": "Hold the battery until the end of the window",
+    "holdInWindowHint": "If the target is reached before the window ends, the battery does not discharge into the house until then. The house then takes its power from the grid, at the low price of the window.",
+    "holdNotPossible": "Your inverter cannot hold the battery this way (so far only FoxESS). Switch it off, then charging ends at the target as usual.",
     "acceptRegistration": "I have read this and will take care of the registration myself.",
     "capacityHint": "From the datasheet, used to calculate the charging time.",
     "chargeUntil": "Charge up to",
@@ -222,6 +225,9 @@
     "turnedOff": "turned off"
   },
   "controlLog": {
+    "holdOn": "Holding the battery until the end of the window switched on",
+    "holdOff": "Holding the battery until the end of the window switched off",
+    "gridChargingHold": "Battery held until the end of the charging window (0 W).",
     "agoDays": {
       "one": "{count} day ago",
       "other": "{count} days ago"

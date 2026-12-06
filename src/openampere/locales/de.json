@@ -157,7 +157,13 @@
     "unknownChargingType": "Unbekannte Lade-Art.",
     "reserveNotSetBack": "nicht zurückgestellt: die Notstrom-Reserve wurde inzwischen auf {current} % geändert",
     "chargingNoLongerCharged": "Speicher wird nicht mehr aus dem Netz geladen",
-    "chargingInverterRemoved": "Wechselrichter entfernt oder als Teil des ersten markiert"
+    "chargingInverterRemoved": "Wechselrichter entfernt oder als Teil des ersten markiert",
+    "logHoldRefused": "Halten abgelehnt: {err}",
+    "logHoldEnded": "Halten des Speichers beendet: {reason}",
+    "logHolding": "Speicher wird bis zum Ende des Ladefensters gehalten ({reason})",
+    "logHoldingReason": "Ladeziel erreicht, der Speicher wird bis zum Ende des Ladefensters gehalten",
+    "logWindowOver": "Ladefenster {window_start}–{window_end} Uhr zu Ende",
+    "logWouldHold": "würde den Speicher bis zum Ende des Ladefensters halten ({reason}) – Testmodus"
   },
   "cli": {
     "noDatabaseFound": "Keine Datenbank unter {path} gefunden.",

@@ -611,3 +611,124 @@ async def test_changes_of_grid_charging_are_logged_with_the_state_of_charge(tmp_
             assert len(runtime.storage.control_log()) == count
         finally:
             await runtime.collector.stop()
+
+
+def grid_results(runtime) -> list[str]:
+    return [e["result"] for e in reversed(runtime.storage.control_log(0)) if e["action"] == "grid_charging"]
+
+
+async def test_the_battery_is_held_after_the_target_until_the_window_ends(tmp_path):
+    """#702: in the window the battery does not discharge into the house after the target; the remote control goes on
+    with 0 W and the watchdog, and is switched off when the window ends."""
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            await runtime.update_settings({"control.dry_run": False})
+            charging = GridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 2,
+                           "window_end": 5, "target_soc": 80, "power_w": 3000, "hold_in_window": True})
+            at = lambda hour, minute=0: datetime(2026, 12, 7, hour, minute, tzinfo=runtime.tz).timestamp()  # noqa: E731
+            assert charging.view(at(3))["hold_possible"]
+            await battery(runtime, sim, 70, 0)
+            await charging.tick(now=at(2))
+            assert charging.active and sim.energy.remote_power_w == -3000
+            await battery(runtime, sim, 80, -3000)
+            await charging.tick(now=at(3))  # target reached: held, not released
+            assert not charging.active and charging.holding and sim.energy.remote_enabled
+            assert sim.energy.remote_power_w == 0
+            assert runtime.storage.get_meta("remote_command")["hold"] and charging.pending()
+            assert charging.view(at(3))["plan"]["reason"].startswith("Ladeziel erreicht, der Speicher wird")
+            await charging.tick(now=at(3, 15))  # renewed for the watchdog, logged once
+            await battery(runtime, sim, 76, 0)  # a little taken meanwhile (the PV of the morning, a measurement)
+            await charging.tick(now=at(4))
+            assert charging.holding and sim.energy.remote_power_w == 0
+            await charging.tick(now=at(5))  # the window ends
+            assert not charging.holding and not sim.energy.remote_enabled
+            assert runtime.storage.get_meta("remote_command")["released"]
+            results = grid_results(runtime)
+            assert results[0].startswith("Laden gestartet") and results[1].startswith("Laden beendet: Ladeziel 80 %")
+            assert results[2].startswith("Speicher wird bis zum Ende des Ladefensters gehalten")
+            assert results[3].startswith("Halten des Speichers beendet: Ladefenster 2–5 Uhr zu Ende") and len(results) == 4
+        finally:
+            await runtime.collector.stop()
+
+
+async def test_holding_only_when_asked_in_the_window_and_logged_in_test_mode(tmp_path):
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            charging = GridCharging(runtime)
+            settings = {"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 2,
+                        "window_end": 5, "target_soc": 80, "power_w": 3000, "hold_in_window": True}
+            charging.save(settings)
+            at = lambda hour: datetime(2026, 12, 7, hour, 0, tzinfo=runtime.tz).timestamp()  # noqa: E731
+            await battery(runtime, sim, 85, 0)
+            await charging.tick(now=at(3))  # test mode: only logged
+            assert not sim.energy.remote_enabled and not charging.holding
+            entry = runtime.storage.control_log(1)[0]
+            assert entry["dry_run"] and entry["result"].startswith("würde den Speicher bis zum Ende")
+            await runtime.update_settings({"control.dry_run": False})
+            await charging.tick(now=at(6))  # outside the window: nothing
+            assert not sim.energy.remote_enabled and not charging.holding
+            charging.save({**settings, "hold_in_window": False})
+            await charging.tick(now=at(3))  # not asked for: as before
+            assert not sim.energy.remote_enabled and not charging.holding
+            charging.save({**settings, "mode": "cheapest"})
+            await charging.tick(now=at(3))
+            assert not sim.energy.remote_enabled
+            with pytest.raises(ValueError):
+                charging.save({**settings, "hold_in_window": "true"})
+        finally:
+            await runtime.collector.stop()
+
+
+async def test_a_device_that_cannot_hold_and_a_switched_off_hold(tmp_path, monkeypatch):
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            await runtime.update_settings({"control.dry_run": False})
+            charging = GridCharging(runtime)
+            settings = {"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 2,
+                        "window_end": 5, "target_soc": 80, "power_w": 3000, "hold_in_window": True}
+            charging.save(settings)
+            at = lambda hour: datetime(2026, 12, 7, hour, 0, tzinfo=runtime.tz).timestamp()  # noqa: E731
+            await battery(runtime, sim, 85, 0)
+            driver = runtime.collector.driver._driver
+            monkeypatch.setattr(type(driver), "holds_battery", False)  # e.g. a SAJ
+            assert not charging.view(at(3))["hold_possible"]
+            await charging.tick(now=at(3))
+            assert not sim.energy.remote_enabled and not charging.holding
+            monkeypatch.undo()
+            await charging.tick(now=at(3))
+            assert charging.holding and sim.energy.remote_enabled
+            charging.save({**settings, "hold_in_window": False})  # the owner switches it off in the window
+            await charging.tick(now=at(4))
+            assert not charging.holding and not sim.energy.remote_enabled
+            assert grid_results(runtime)[-1].startswith("Halten des Speichers beendet: Ladeziel 80 %")
+        finally:
+            await runtime.collector.stop()
+
+
+async def test_a_refused_hold_is_switched_off_and_not_tried_again_this_quarter(tmp_path):
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            await runtime.update_settings({"control.dry_run": False})
+            charging = GridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 2,
+                           "window_end": 5, "target_soc": 80, "power_w": 3000, "hold_in_window": True})
+            at = lambda hour, minute=0: datetime(2026, 12, 7, hour, minute, tzinfo=runtime.tz).timestamp()  # noqa: E731
+            await battery(runtime, sim, 85, 0)
+            driver = runtime.collector.driver._driver
+            calls = []
+
+            async def refused(watts, timeout_s, restore=None):
+                calls.append(watts)
+                raise ConnectionError("refused")
+            driver.set_remote_power = refused
+            await charging.tick(now=at(3))
+            await charging.tick(now=at(3, 5))
+            assert calls == [0] and not charging.holding and charging.last_error.startswith("Halten abgelehnt")
+            assert not sim.energy.remote_enabled
+        finally:
+            await runtime.collector.stop()

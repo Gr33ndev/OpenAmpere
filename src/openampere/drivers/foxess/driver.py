@@ -37,6 +37,9 @@ class FoxessDriver(ModbusDevice):
     KEY = "foxess"
     DEFAULT_UNITS = (247,)
     remote_comes_back = True  # brings OpenAmpere's remote control values back after its own restart (#143)
+    # remote control with 0 W holds the battery (#702): target battery 0 W; with target AC (older layout) the inverter
+    # gives 0 W to the house, the battery is not discharged
+    holds_battery = True
 
     def __init__(self, host: str, port: int = 502, unit: int = 247, *,
                  register_map: str = "auto", read_function: str = "auto", timeout: float = 3.0,
