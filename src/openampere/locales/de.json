@@ -497,6 +497,12 @@
     "realControlOn": "echte Steuerung eingeschaltet",
     "fallbackNotTaken": "Die Wallbox hat den Ersatzstrom von 6 A nicht übernommen. OpenAmpere steuert sie deshalb nicht.",
     "workModeKeepControlled": "Unter echter Steuerung muss der Betriebsmodus „Gesteuert“ bleiben. Schalte zuerst die echte Steuerung aus, dann kannst du ihn ändern.",
+    "settingNotSettable": "Bei dieser Wallbox kann OpenAmpere das nicht einstellen.",
+    "settingControlOff": "Änderungen an Geräten sind ausgeschaltet. Stelle sie unter Geräte auf „Aktiv“, dann kann OpenAmpere die Wallbox einstellen.",
+    "settingNotAnswering": "Die Wallbox antwortet gerade nicht. Einstellen kann OpenAmpere sie erst, wenn sie wieder erreichbar ist.",
+    "userLimitUnknown": "Die Wallbox nennt gerade keine Grenzen für den Ladestrom. Versuche es nach der nächsten Abfrage noch einmal.",
+    "userLimitNotTaken": "Die Wallbox hat den Ladestrom nicht übernommen.",
+    "restartWhileCharging": "Die Wallbox lädt gerade. Beende zuerst die Ladung, dann kannst du sie neu starten.",
     "goeNotAnswering": "Die Wallbox unter {host} antwortet nicht. Prüfe die Adresse und ob sie im WLAN oder per Kabel mit dem Heimnetz verbunden ist.",
     "notGoe": "Unter {host} antwortet ein Gerät, aber nicht wie ein go-e Charger. Prüfe die Adresse. Ist es dein go-e Charger, schalte in der go-e App die lokale HTTP API ein (v2, bei älteren Geräten v1)."
   },

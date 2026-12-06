@@ -144,6 +144,21 @@ test("work mode entries say the old and the new mode", async ({ page, api }) => 
   await expect(page.getByText("Einstellung geändert")).toHaveCount(0);
 });
 
+// #671: the current limit of a Weidmüller wallbox with the one before, and its restart
+test("current limit and restart entries of a wallbox say what changed", async ({ page, api }) => {
+  const entry = (action: string, value: unknown, before?: number) => ({ action: "wallbox", dry_run: false, result: "ok",
+    details: { from: { loadpoint: "Einfahrt", id: "abcd1234", ...(before ? { value: before } : {}) }, to: { action, value } } });
+  api.override("/api/control/log", { entries: [
+    { ts: NOW, ...entry("user_limit", 10, 16) }, { ts: NOW - 60, ...entry("user_limit", 13) },
+    { ts: NOW - 120, ...entry("restart", true) },
+  ] });
+  await open(page, "more/control");
+  await expect(page.getByText("Einfahrt: Ladestrom der Wallbox von 16 A auf 10 A gestellt.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Einfahrt: Ladestrom der Wallbox auf 13 A gestellt.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Einfahrt: Wallbox neu gestartet.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Einstellung geändert")).toHaveCount(0);
+});
+
 // #465: real control switched on and the fallback current set, as sentences
 test("real control entries say what changed", async ({ page, api }) => {
   const entry = (action: string, value: unknown) => ({ action: "wallbox", dry_run: false, result: "ok",

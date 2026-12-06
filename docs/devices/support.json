@@ -631,7 +631,7 @@
         "sold": "\"AMPERE.Charge\"",
         "model": "Weidmüller AC Smart Value, 11 kW",
         "interface": "Modbus TCP 502, Modbus RTU, OCPP 1.6J",
-        "openampere": "wallbox module `weidmueller_ac_smart`, display only ([weidmueller/ac-smart.md](../weidmueller/ac-smart.md)); control through evcc (needs an evcc sponsor token)",
+        "openampere": "wallbox module `weidmueller_ac_smart`, display only, on request the stored current limit and a restart ([weidmueller/ac-smart.md](../weidmueller/ac-smart.md)); control through evcc (needs an evcc sponsor token)",
         "status": "documented (product, interfaces, start), derived (evcc, sponsor token, end of the period)",
         "source": "see [Sales names](#sales-names); evcc-io/evcc template `templates/definition/charger/weidmüller.yaml` (requirement `sponsorship`)"
       }

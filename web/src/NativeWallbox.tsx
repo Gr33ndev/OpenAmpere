@@ -27,6 +27,8 @@ export type WallboxReading = {
   work_mode?: "controlled" | "plug_and_charge" | "locked" | null; phase_switching?: boolean | null;
   /** FoxESS: the shortest time between two phase switches in minutes. */
   phase_switch_min?: number | null;
+  /** Weidmüller (#671): the stored current limit the owner can set, and the highest value it may take. */
+  user_limit_a?: number | null; user_limit_max_a?: number | null;
 };
 export type NativeWallbox = {
   id: string; name: string; model: string; label: string; host: string; device_id: string | null;
@@ -42,6 +44,8 @@ export type NativeWallbox = {
   simulated?: boolean; simulation?: WallboxSimulation | null;
   /** The work modes OpenAmpere can set on the wallbox itself (#464), e.g. to unlock a FoxESS charger. */
   work_modes?: WorkMode[];
+  /** A stored current limit and a restart OpenAmpere writes once on request (#671, Weidmüller). */
+  user_limit?: boolean; restart?: boolean;
   /** FoxESS: real control can be switched on by the owner (#465); `control`: it is on. */
   controllable?: boolean; control?: boolean;
   /** Real control held back: the charger did not take the fallback current of 6 A (#465). */
@@ -261,6 +265,82 @@ const WORK_MODE_EXPLAIN: Record<WorkMode, string> = {
   locked: t("devices.nativeWallbox.workModeExplainLocked"),
 };
 
+/** The stored current limit of the wallbox itself (#671): written once after the owner confirms, never by a control. */
+function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: WallboxesView) => void }) {
+  const [asked, setAsked] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const r = wb.online ? wb.reading : null;
+  if (!wb.user_limit || r?.user_limit_a == null || r.user_limit_max_a == null) return null;
+  const current = r.user_limit_a;
+  const steps = Array.from({ length: Math.max(0, r.user_limit_max_a - 5) }, (_, i) => 6 + i);
+  const options = [...new Set([...steps, current])].sort((a, b) => a - b);
+  const write = async (current_a: number) => {
+    setBusy(true);
+    try {
+      const result = await postJson<WallboxesView & { dry_run: boolean }>(`/api/wallboxes/${wb.id}/limit`, { current_a });
+      onChange(result);
+      toast(result.dry_run ? t("devices.nativeWallbox.workModeTestMode") : t("devices.nativeWallbox.userLimitSaved"));
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+      setAsked(null);
+    }
+  };
+  return (
+    <>
+      <Field label={t("devices.nativeWallbox.userLimitTitle")} hint={t("devices.nativeWallbox.userLimitHint")}>
+        <select className="input" value={current} disabled={busy} onChange={(e) => setAsked(Number(e.target.value))}>
+          {options.map((a) => <option key={a} value={a}>{t("devices.nativeWallbox.amps", { current: a })}</option>)}
+        </select>
+      </Field>
+      {asked != null && (
+        <Dialog title={t("devices.nativeWallbox.userLimitQuestion", { current: asked })}
+          confirm={t("devices.nativeWallbox.workModeConfirm")} disabled={busy}
+          onCancel={() => setAsked(null)} onConfirm={() => void write(asked)}>
+          <p>{t("devices.nativeWallbox.userLimitStored")}</p>
+          <p>{t("devices.nativeWallbox.userLimitOtherApp")}</p>
+          <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+/** A restart of the wallbox (#671), on request and not while it charges. */
+function RestartWallbox({ wb, onChange }: { wb: NativeWallbox; onChange: (view: WallboxesView) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const r = wb.online ? wb.reading : null;
+  if (!wb.restart || !r) return null;
+  const restart = async () => {
+    setBusy(true);
+    try {
+      const result = await postJson<WallboxesView & { dry_run: boolean }>(`/api/wallboxes/${wb.id}/restart`, {});
+      onChange(result);
+      toast(result.dry_run ? t("devices.nativeWallbox.workModeTestMode") : t("devices.nativeWallbox.restartSent"));
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+      setAsking(false);
+    }
+  };
+  return (
+    <>
+      <Button variant="secondary" disabled={busy || r.charging} onClick={() => setAsking(true)}>{t("devices.nativeWallbox.restart")}</Button>
+      {r.charging && <p className="hint">{t("devices.nativeWallbox.restartWhileCharging")}</p>}
+      {asking && (
+        <Dialog title={t("devices.nativeWallbox.restartQuestion")} confirm={t("devices.nativeWallbox.restartConfirm")}
+          disabled={busy} onCancel={() => setAsking(false)} onConfirm={() => void restart()}>
+          <p>{t("devices.nativeWallbox.restartExplain")}</p>
+          <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 /** A wallbox OpenAmpere only shows (#439): what it does by itself, no charging mode. */
 function ReadOnlyCard({ wb, onChange }: { wb: NativeWallbox; onChange: (view: WallboxesView) => void }) {
   const r = wb.online ? wb.reading : null; // no old values of a wallbox that is away
@@ -273,7 +353,8 @@ function ReadOnlyCard({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
         </div>
       </div>
       {wb.online === false && <p className="hint">{t("devices.nativeWallbox.awayHintModbus")}</p>}
-      <p className="hint">{t("devices.nativeWallbox.hintReadOnly")}</p>
+      <p className="hint">{wb.user_limit || wb.restart ? t("devices.nativeWallbox.hintReadOnlySettable")
+        : t("devices.nativeWallbox.hintReadOnly")}</p>
       {r && (
         <dl className="facts">
           {r.charging && <><dt>{t("devices.nativeWallbox.phaseCurrents")}</dt><dd>{amps(r.current_a)} A</dd></>}
@@ -282,6 +363,8 @@ function ReadOnlyCard({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
         </dl>
       )}
       <WorkModeSetting wb={wb} onChange={onChange} />
+      <UserLimitSetting wb={wb} onChange={onChange} />
+      <RestartWallbox wb={wb} onChange={onChange} />
     </div>
   );
 }

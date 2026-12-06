@@ -223,7 +223,7 @@ disconnected from the network or from power, and a wallbox that answers right no
 ## Setting up the Weidmüller AC SMART
 
 EKD sold the Weidmüller AC SMART VALUE as "AMPERE.Charge". OpenAmpere **only shows** it (#523): whether a car is
-plugged in, the charging power, current and voltage per phase, and the energy of the charge. It never writes to it;
+plugged in, the charging power, current and voltage per phase, and the energy of the charge. It does not control it;
 the only charging mode is **Von Hand** (manual). Its power counts in the house load like any wallbox. To control it,
 evcc is still the way (with an evcc sponsor token).
 
@@ -239,8 +239,13 @@ evcc is still the way (with an evcc sponsor token).
   that evcc already reads.
 - OpenAmpere asks it every few seconds over a short connection it closes right afterwards, so the wallbox's own app can
   still connect in between.
-- Nothing is confirmed on a real wallbox yet. A check with **Nur prüfen (Bericht)** (check only, report) and a report
-  under **Mehr → Diagnose** helps to confirm the values.
+- **Charging current and restart** (#671): on the card under **Geräte** (devices) you can set the wallbox's own
+  charging current (**Ladestrom der Wallbox**) and restart it (**Wallbox neu starten**, not while it charges). Each is
+  written once after a question, only with **Änderungen an Geräten** (changes to devices) set to active, and appears in
+  the control log. The wallbox stores the current permanently: change it when needed, not all the time. If the
+  Ampere.IQ app of EKD still controls the wallbox, it overwrites the current when charging.
+- The values are confirmed on one EKD unit, idle and charging on three phases (#672). A check with **Nur prüfen
+  (Bericht)** (check only, report) and a report under **Mehr → Diagnose** help with other units.
 
 Technical details: [devices/weidmueller/ac-smart.md](devices/weidmueller/ac-smart.md).
 

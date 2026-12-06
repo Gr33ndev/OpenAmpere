@@ -391,3 +391,48 @@ test("real control in plug and charge says why OpenAmpere does not control the c
   await expect(card).not.toContainText("OpenAmpere startet, stoppt und regelt diese Wallbox");
   expect(await layoutProblems(page)).toEqual([]);
 });
+
+// #671: the stored current limit of a Weidmüller wallbox is set after a question, a restart only while it does not charge
+test("a Weidmüller wallbox gets its current limit after a question and can be restarted", async ({ page, api }) => {
+  const base = await view();
+  const reading = { ...READING, state: "plugged_in", charging: false, power_w: 0, current_a: [0, 0, 0], active_phases: 0,
+    set_current_a: 16, max_current_a: 16, steps_a: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], temperature_c: null,
+    user_limit_a: 16, user_limit_max_a: 16 } as NativeWallbox["reading"];
+  const carport: NativeWallbox = { id: "demo0004", name: "Einfahrt", model: "weidmueller_ac_smart", label: "Weidmüller AC SMART",
+    host: "192.168.178.62", device_id: "", local_key_set: true, max_current_a: 16, mode: "manual", enabled: true,
+    mode_current_a: {}, stop_after_min: 10, port: 502, unit: 255, read_only: true, simulated: false, modes: ["manual"],
+    online: true, offline_since: null, updated: Math.floor(Date.now() / 1000), error: null, controlled: false,
+    user_limit: true, restart: true, reading };
+  api.override("/api/wallboxes", { ...base, wallboxes: [carport] });
+  const changed = { ...carport, reading: { ...reading, user_limit_a: 10, max_current_a: 10 } as NativeWallbox["reading"] };
+  api.override("/api/wallboxes/demo0004/limit", { dry_run: false, ...base, wallboxes: [changed] });
+  api.override("/api/wallboxes/demo0004/restart", { dry_run: false, ...base, wallboxes: [changed] });
+  await open(page, "devices");
+  const card = page.locator(".card.wallbox", { hasText: "Einfahrt" });
+  await expect(card).toContainText("Ihren Ladestrom kannst du hier einstellen");
+  const limit = card.getByLabel("Ladestrom der Wallbox");
+  await expect(limit).toHaveValue("16");
+  await limit.selectOption("10");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Ladestrom auf 10 A stellen?");
+  await expect(dialog).toContainText("nicht ständig");
+  expect(await layoutProblems(page)).toEqual([]);
+  const sent = page.waitForRequest((r) => r.url().endsWith("/api/wallboxes/demo0004/limit"));
+  await dialog.getByRole("button", { name: "Umstellen" }).click();
+  expect((await sent).postDataJSON()).toEqual({ current_a: 10 });
+  await expect(page.getByText("Der Ladestrom der Wallbox ist geändert.")).toBeVisible();
+  await expect(limit).toHaveValue("10");
+
+  await card.getByRole("button", { name: "Wallbox neu starten" }).click();
+  await expect(dialog).toContainText("kurz nicht erreichbar");
+  const restart = page.waitForRequest((r) => r.url().endsWith("/api/wallboxes/demo0004/restart"));
+  await dialog.getByRole("button", { name: "Neu starten" }).click();
+  await restart;
+  await expect(page.getByText("Die Wallbox startet neu.")).toBeVisible();
+
+  // while it charges a restart is not offered
+  api.override("/api/wallboxes", { ...base, wallboxes: [{ ...carport, reading: READING as NativeWallbox["reading"] }] });
+  await page.reload();
+  await expect(card.getByRole("button", { name: "Wallbox neu starten" })).toBeDisabled();
+  await expect(card).toContainText("Während einer Ladung lässt sich die Wallbox nicht neu starten.");
+});

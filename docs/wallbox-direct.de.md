@@ -227,8 +227,8 @@ Steuerungsprotokoll.
 ## Weidmüller AC SMART einrichten
 
 EKD hat die Weidmüller AC SMART VALUE als „AMPERE.Charge“ verkauft. OpenAmpere **zeigt sie nur an** (#523): ob ein
-Auto angesteckt ist, die Ladeleistung, Strom und Spannung je Phase und die Energie des Ladevorgangs. Es schreibt nie
-etwas auf die Wallbox; der einzige Lademodus ist **Von Hand**. Ihre Leistung zählt wie bei jeder Wallbox zum
+Auto angesteckt ist, die Ladeleistung, Strom und Spannung je Phase und die Energie des Ladevorgangs. Es steuert sie
+nicht; der einzige Lademodus ist **Von Hand**. Ihre Leistung zählt wie bei jeder Wallbox zum
 Hausverbrauch. Steuern lässt sie sich weiter über evcc (mit einem Sponsortoken von evcc).
 
 1. Unter **direkt → Wallbox hinzufügen oder prüfen** bei **Welche Wallbox hast du?** die Weidmüller AC SMART wählen.
@@ -242,8 +242,13 @@ Hausverbrauch. Steuern lässt sie sich weiter über evcc (mit einem Sponsortoken
   (LAN-Kabel ziehen) oder vom Strom trennen; eine Wallbox, die schon evcc liest, hier nicht zusätzlich einrichten.
 - OpenAmpere fragt sie alle paar Sekunden über eine kurze Verbindung ab und schließt sie gleich wieder, damit die
   eigene App der Wallbox zwischendurch auch verbinden kann.
-- An einer echten Wallbox ist noch nichts bestätigt. Eine Prüfung mit **Nur prüfen (Bericht)** und ein Bericht unter
-  **Mehr → Diagnose** helfen, die Werte zu bestätigen.
+- **Ladestrom und Neustart** (#671): Auf der Karte unter **Geräte** kannst du den Ladestrom der Wallbox selbst einstellen
+  (**Ladestrom der Wallbox**) und sie neu starten (**Wallbox neu starten**, nicht während einer Ladung). OpenAmpere
+  schreibt das jeweils einmal nach einer Rückfrage, nur wenn **Änderungen an Geräten** auf „Aktiv“ steht, und trägt es
+  ins Steuerungsprotokoll ein. Die Wallbox speichert den Ladestrom dauerhaft: Stelle ihn bei Bedarf um, nicht ständig.
+  Steuert noch die App Ampere.IQ von EKD die Wallbox, überschreibt sie den Ladestrom beim Laden.
+- Die Werte sind an einer Wallbox von EKD bestätigt, im Stillstand und beim dreiphasigen Laden (#672). Eine Prüfung mit
+  **Nur prüfen (Bericht)** und ein Bericht unter **Mehr → Diagnose** helfen bei anderen Geräten.
 
 Technische Einzelheiten (Englisch): [devices/weidmueller/ac-smart.md](devices/weidmueller/ac-smart.md).
 
