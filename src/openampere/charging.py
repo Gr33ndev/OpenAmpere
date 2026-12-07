@@ -484,7 +484,8 @@ class GridCharging:
             return
         if not self._holds(now):
             s = self.settings
-            if self.holding and not self._in_window(now, s.window_start, s.window_end):
+            held = self.holding or bool((self._command() or {}).get("hold"))  # also a hold from before a restart
+            if held and not self._in_window(now, s.window_start, s.window_end):
                 reason = f"Ladefenster {s.window_start}–{s.window_end} Uhr zu Ende"
             await self.stop(reason)
             return
@@ -605,7 +606,8 @@ class GridCharging:
                                f"Grund für das Ende: {reason}")
         elif was_active:
             self._log_stop(f"Laden beendet: {reason}")
-        elif was_holding:
+        elif was_holding or (switched_off and pending and command.get("hold") and not logged):
+            # also a hold no longer in memory (a restart, a lost connection in the window): its end, not a charge's
             self._log_stop(f"Halten des Speichers beendet: {reason}", held=True)
         elif switched_off and not logged:
             reason = ("Sie war vom Laden aus dem Netz noch an" if pending else "Der Wechselrichter hatte die Werte von "

@@ -800,3 +800,28 @@ async def test_a_fallback_to_the_target_ac_is_logged_as_a_refused_hold(tmp_path)
             assert not charging.view(at(3, 15))["hold_possible"]
         finally:
             await runtime.collector.stop()
+
+
+async def test_a_hold_from_before_a_restart_ends_as_a_hold(tmp_path):
+    """#702: after a restart in the window the hold is only in the stored command; its end is logged as the end of a
+    hold, not as a remote control left on by a charge."""
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            await runtime.update_settings({"control.dry_run": False})
+            settings = {"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 2,
+                        "window_end": 5, "target_soc": 80, "power_w": 3000, "hold_in_window": True}
+            charging = GridCharging(runtime)
+            charging.save(settings)
+            at = lambda hour, minute=0: datetime(2026, 12, 7, hour, minute, tzinfo=runtime.tz).timestamp()  # noqa: E731
+            await battery(runtime, sim, 85, 0)
+            await charging.tick(now=at(4, 55))
+            assert charging.holding and sim.energy.remote_enabled
+            restarted = GridCharging(runtime)  # nothing in memory, the command stored
+            await restarted.tick(now=at(5, 10))
+            assert not sim.energy.remote_enabled
+            results = grid_results(runtime)
+            assert results[-1] == "Halten des Speichers beendet: Ladefenster 2–5 Uhr zu Ende"
+            assert not any(r.startswith("Fernsteuerung") for r in results)
+        finally:
+            await runtime.collector.stop()
