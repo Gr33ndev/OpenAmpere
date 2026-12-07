@@ -158,7 +158,7 @@
     "reserveNotSetBack": "nicht zurückgestellt: die Notstrom-Reserve wurde inzwischen auf {current} % geändert",
     "chargingNoLongerCharged": "Speicher wird nicht mehr aus dem Netz geladen",
     "chargingInverterRemoved": "Wechselrichter entfernt oder als Teil des ersten markiert",
-    "logHoldRefused": "Halten abgelehnt: {err}",
+    "logHoldRefused": "Halten abgelehnt: {result}",
     "logHoldNeedsBatteryTarget": "Der Wechselrichter hält den Speicher nur mit dem Ziel Speicher, das er nicht übernommen hat",
     "logHoldEnded": "Halten des Speichers beendet: {reason}",
     "logHolding": "Speicher wird bis zum Ende des Ladefensters gehalten ({reason})",

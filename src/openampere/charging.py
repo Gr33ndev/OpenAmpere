@@ -509,19 +509,20 @@ class GridCharging:
                 await self.collector.driver.set_remote_power(0, REMOTE_TIMEOUT_S)
             except Exception as exc:  # noqa: BLE001
                 failed = exc
+        result: str | None = None
         if failed is None and getattr(self.collector.driver, "remote_target", None) == "ac":
             # the inverter fell back to the target AC: 0 W there curtails PV once the battery is full (#509)
-            await self.stop("Der Wechselrichter hält den Speicher nur mit dem Ziel Speicher, das er nicht übernommen hat")
-            return
-        if failed is not None:
-            err = friendly_error(failed)
+            result = "Der Wechselrichter hält den Speicher nur mit dem Ziel Speicher, das er nicht übernommen hat"
+        elif failed is not None:
+            result = friendly_error(failed)
             log.warning("holding the battery failed: %s", failed)
+        if result is not None:
             if not self.holding:  # as a refused charge: the reason in the log, not only in the app
                 runtime.storage.log_control("grid_charging", {"from": {}, "to": {"power_w": 0, "hold": True},
-                                                              **self._who()}, False, f"Halten abgelehnt: {err}")
+                                                              **self._who()}, False, f"Halten abgelehnt: {result}")
             self._refused_quarter = quarter
             self._wait_for_reading = False  # switched off at once (#711)
-            await self.stop(f"Halten abgelehnt: {err}", error=True)
+            await self.stop(f"Halten abgelehnt: {result}", error=True)
             return
         if not self.holding:
             self.holding = True
