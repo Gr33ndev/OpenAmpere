@@ -86,6 +86,12 @@ device knowledge (`docs/devices/`, #512) stay English; their frame comes from `d
 **New texts in the app:** add the German text under a fitting key and, if you can, the English one. A text missing in a
 language falls back to German.
 
+## Labels on issues
+
+An issue labelled `waiting for reply` waits for an answer from the reporter or another owner, for example a
+diagnostics report or a test with the next version. Maintainers set it when they ask; a workflow removes it as soon as
+someone else answers or the issue is closed, so the issue is back with the maintainers.
+
 ## Workflow for code contributions
 
 Looking for a first task? Issues labelled

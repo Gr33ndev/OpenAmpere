@@ -1,0 +1,30 @@
+name: Waiting label
+
+# The label "waiting for reply" marks issues where we asked the reporter or an owner for something (#720). It goes
+# away by itself when someone answers who is not a maintainer, and when the issue is closed, so the issue shows up as
+# ours again. Comments by owners, members and collaborators of the repository and by bots keep it.
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+
+jobs:
+  remove:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'waiting for reply') && (
+        github.event_name == 'issues' || (
+          !github.event.issue.pull_request &&
+          github.event.comment.user.type != 'Bot' &&
+          !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: gh issue edit "$NUMBER" --remove-label "waiting for reply"
