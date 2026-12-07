@@ -1,6 +1,49 @@
 {
   "versions": [
     {
+      "version": "0.45.0",
+      "date": "2026-12-07",
+      "first": false,
+      "groups": {
+        "feat": [
+          {
+            "scope": "charging",
+            "text": "Keep the battery from discharging while electricity is cheap (#726)"
+          },
+          {
+            "scope": "charging",
+            "text": "Hold the battery until the end of the charging window (#719)"
+          },
+          {
+            "scope": "wallbox",
+            "text": "Set the current limit of a weidmüller wallbox and restart it (#717)"
+          }
+        ],
+        "fix": [
+          {
+            "scope": "charging",
+            "text": "No pause of a quarter hour when the connection was renewed right before a command (#724)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": null,
+            "text": "Point to the device page for which devices hold the battery (#722)"
+          },
+          {
+            "scope": null,
+            "text": "Remove the label waiting for reply when someone else answers (#721)"
+          },
+          {
+            "scope": null,
+            "text": "Give the temperature chart fixed values so it shows at any hour (#718)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.44.2",
       "date": "2026-12-06",
       "first": false,
