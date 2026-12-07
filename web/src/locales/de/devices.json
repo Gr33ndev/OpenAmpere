@@ -344,7 +344,7 @@
     "userLimitPause": "0 A – Ladepause",
     "userLimitPaused": "Ladepause: Die Wallbox lädt nicht, bis du hier wieder einen Ladestrom wählst.",
     "userLimitPauseQuestion": "Ladepause einstellen?",
-    "userLimitPauseExplain": "Die Wallbox lädt dann gar nicht mehr, auch nicht nach einem Neustart und auch nicht, wenn OpenAmpere aus ist. Erst wenn du hier wieder einen Ladestrom wählst, lädt sie wieder. Eine laufende Ladung hört auf.",
+    "userLimitPauseExplain": "Die Wallbox lädt dann gar nicht mehr, auch nicht nach einem Neustart und auch nicht, wenn OpenAmpere aus ist. Erst wenn du hier wieder einen Ladestrom wählst, lädt sie wieder. Eine laufende Ladung sollte dann aufhören. Schalte die Ladepause nicht ständig um: Die Wallbox speichert den Wert, und ihr Speicher verträgt nicht beliebig viele Änderungen.",
     "userLimitSaved": "Der Ladestrom der Wallbox ist geändert.",
     "restart": "Wallbox neu starten",
     "restartWhileCharging": "Während einer Ladung lässt sich die Wallbox nicht neu starten. Beende die Ladung im Auto oder ziehe den Stecker.",

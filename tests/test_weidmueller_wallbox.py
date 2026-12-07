@@ -162,7 +162,7 @@ async def test_the_owner_sets_the_current_limit(tmp_path, monkeypatch):
             assert wallboxes.view()["wallboxes"][0]["user_limit"] and wallboxes.view()["wallboxes"][0]["restart"]
             assert await wallboxes.set_user_limit(wb_id, 10, source="test") == {"dry_run": False}
             assert wallbox.regs[702] == 10 and wallboxes.fresh(wallboxes.wallboxes[0]).user_limit_a == 10
-            for wrong in (5, 1, -1, 17, "zehn", None):
+            for wrong in (5, 1, -1, 17, 0.5, 6.5, False, True, "zehn", "0", None):
                 with pytest.raises(ValueError):
                     await wallboxes.set_user_limit(wb_id, wrong)
             assert wallbox.regs[702] == 10

@@ -539,6 +539,8 @@ class NativeWallboxes:
         wb, live, reading = self._setting_target(wallbox_id, "user_limit_register")
         try:
             current = int(current_a)
+            if isinstance(current_a, bool) or current != current_a:  # 0.5 or false must not become a stored pause
+                raise ValueError
         except (TypeError, ValueError, OverflowError):  # e.g. a text or Infinity in the JSON
             raise ValueError("Ungültiger Ladestrom.") from None
         max_current_a = reading.user_limit_max_a

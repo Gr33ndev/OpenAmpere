@@ -344,7 +344,7 @@
     "userLimitPause": "0 A – charging paused",
     "userLimitPaused": "Charging paused: the wallbox does not charge until you choose a charging current here again.",
     "userLimitPauseQuestion": "Pause charging?",
-    "userLimitPauseExplain": "The wallbox then does not charge at all, not after a restart either and not while OpenAmpere is off. It charges again only once you choose a charging current here. A running charge stops.",
+    "userLimitPauseExplain": "The wallbox then does not charge at all, not after a restart either and not while OpenAmpere is off. It charges again only once you choose a charging current here. A running charge should stop. Do not switch the pause on and off all the time: the wallbox stores the value, and its memory does not take any number of changes.",
     "userLimitSaved": "The charging current of the wallbox is changed.",
     "restart": "Restart wallbox",
     "restartWhileCharging": "The wallbox cannot be restarted while it charges. End the charge in the car or pull the plug.",

@@ -301,8 +301,7 @@ function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view
           : t("devices.nativeWallbox.userLimitQuestion", { current: asked })}
           confirm={t("devices.nativeWallbox.workModeConfirm")} disabled={busy}
           onCancel={() => setAsked(null)} onConfirm={() => void write(asked)}>
-          {asked === 0 && <p>{t("devices.nativeWallbox.userLimitPauseExplain")}</p>}
-          <p>{t("devices.nativeWallbox.userLimitStored")}</p>
+          <p>{asked === 0 ? t("devices.nativeWallbox.userLimitPauseExplain") : t("devices.nativeWallbox.userLimitStored")}</p>
           <p>{t("devices.nativeWallbox.userLimitOtherApp")}</p>
           <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>
         </Dialog>
