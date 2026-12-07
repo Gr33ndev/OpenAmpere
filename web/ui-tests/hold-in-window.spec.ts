@@ -27,5 +27,5 @@ test("holding the battery is offered for the time window where the inverter can 
   api.override("/api/charging", { ...window, hold_possible: false,
     settings: { ...window.settings, hold_in_window: true } });
   await page.reload();
-  await expect(page.locator(".switch-row", { hasText: "bis zum Ende des Fensters" })).toContainText("bisher nur FoxESS");
+  await expect(page.locator(".switch-row", { hasText: "bis zum Ende des Fensters" })).toContainText("bisher nur ein FoxESS, dessen Firmware");
 });

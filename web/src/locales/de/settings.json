@@ -95,7 +95,7 @@
   "chargingPage": {
     "holdInWindow": "Speicher bis zum Ende des Fensters halten",
     "holdInWindowHint": "Ist das Ladeziel vor dem Ende des Fensters erreicht, entlädt sich der Speicher bis dahin nicht ins Haus. Das Haus bezieht den Strom dann aus dem Netz, zum günstigen Preis im Fenster. Bis zum Ende des Fensters nimmt der Speicher auch keinen Solarstrom auf.",
-    "holdNotPossible": "Dein Wechselrichter kann den Speicher so nicht halten (bisher nur FoxESS). Schalte es aus, dann endet das Laden wie gewohnt am Ladeziel.",
+    "holdNotPossible": "Dein Wechselrichter kann den Speicher so nicht halten (bisher nur ein FoxESS, dessen Firmware das Ziel Speicher der Fernsteuerung annimmt). Schalte es aus, dann endet das Laden wie gewohnt am Ladeziel.",
     "acceptRegistration": "Ich habe das gelesen und kläre die Anmeldung selbst.",
     "capacityHint": "Aus dem Datenblatt, für die Berechnung der Ladedauer.",
     "chargeUntil": "Laden bis",
