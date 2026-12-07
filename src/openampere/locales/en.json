@@ -165,6 +165,13 @@
     "logHoldEnded": "Holding the battery ended: {reason}",
     "logHolding": "The battery is held until the end of the charging window ({reason})",
     "logHoldingReason": "Charging target reached, the battery is held until the end of the charging window",
+    "rangeHoldPrice": "Please enter the price for holding the battery between -50 and 100 ct.",
+    "logNoPriceNow": "No electricity price is known for now",
+    "logPriceAbove": "Electricity now costs more than {limit} ct",
+    "logHoldingCheap": "Battery held while electricity costs at most {limit} ct (now {price} ct)",
+    "logWouldHoldCheap": "would hold the battery while electricity costs at most {limit} ct – test mode",
+    "logPvSurplus": "The solar system delivers more than the house needs: the battery charges again",
+    "logHoldingCheapReason": "Electricity is cheap right now, the battery is held",
     "logWindowOver": "Charging window {window_start}–{window_end} o'clock over",
     "logWouldHold": "would hold the battery until the end of the charging window ({reason}) – test mode"
   },

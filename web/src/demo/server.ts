@@ -387,7 +387,8 @@ function prices(q: URLSearchParams) {
 function charging() {
   return {
     settings: { enabled: false, mode: "cheapest", target_soc: 80, ready_by: 6, window_start: 22, window_end: 6,
-      max_price_ct: null, power_w: 3000, battery_kwh: BATTERY_WH / 1000, legal_confirmed: false, hold_in_window: false },
+      max_price_ct: null, power_w: 3000, battery_kwh: BATTERY_WH / 1000, legal_confirmed: false, hold_in_window: false,
+      hold_below_ct: null },
     holding: false, hold_possible: true,
     active: false, last_error: null, plan: { quarters: [], reason: "Laden aus dem Netz ist aus" },
   };

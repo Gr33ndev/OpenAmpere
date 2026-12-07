@@ -223,7 +223,8 @@ Everything at once: the same content as a [live message](#live-values-ws), plus 
 - `battery_settings` is `null` while they could not be read. OpenAmpere waits at most 5 seconds for a fresh reading
   and otherwise answers with the last one.
 - `grid_charging.active` is `true` only while the battery charges from the grid. While it is held after the target
-  until the end of the charging window (#702) it is `false`; the API does not report the hold yet.
+  until the end of the charging window (#702), or while electricity is cheap (#725), it is `false`; the API does not
+  report the hold yet.
 - `price_ct`: the electricity price now in cent per kWh from the owner's tariff (fixed or dynamic), `null` without a
   tariff.
 
@@ -262,7 +263,7 @@ more than the house used; prefer `consumption`) and, only in `totals`, `pv_exter
 | `stale` | No new reading for more than 60 seconds: show the values as outdated |
 | `last_update` | Time of the latest reading |
 | `off_grid` | A power outage OpenAmpere has confirmed |
-| `grid_charging` | Grid charging is running right now; `false` while the battery is only held after the target until the end of the window (#702) |
+| `grid_charging` | Grid charging is running right now; `false` while the battery is only held (until the end of the window, #702, or while electricity is cheap, #725) |
 | `control` | `{"enabled", "dry_run"}`: the master switch for control and the test mode |
 | `firmware` | Firmware of the inverter (changes with an update) |
 | `token_days_left` | Days until the token of an Enphase gateway runs out, `null` for other devices |

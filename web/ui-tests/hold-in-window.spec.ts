@@ -29,3 +29,26 @@ test("holding the battery is offered for the time window where the inverter can 
   await page.reload();
   await expect(page.locator(".switch-row", { hasText: "bis zum Ende des Fensters" })).toContainText("bisher nur ein FoxESS, dessen Firmware");
 });
+
+// #725: with a dynamic tariff the battery can be kept from discharging up to a price, where the inverter can do it
+test("holding the battery up to a price is offered for the cheapest quarter hours", async ({ page, api }) => {
+  const view = await demoRequest<ChargingView>("GET", "/api/charging");
+  await open(page, "devices/charging");
+  const field = page.locator(".field", { hasText: "Speicher nicht entladen bis zu einem Preis" });
+  await expect(field).toContainText("der Speicher bleibt für die teuren Stunden voll");
+  expect(await layoutProblems(page)).toEqual([]);
+  await field.getByRole("textbox").fill("12,5");
+  await expect(page.locator(".unsaved")).toBeVisible();
+
+  // not in the time window, and not on an inverter that cannot hold the battery
+  api.override("/api/charging", { ...view, settings: { ...view.settings, mode: "window" as const } });
+  await page.reload();
+  await expect(page.locator(".field", { hasText: "bis zu einem Preis" })).toHaveCount(0);
+  api.override("/api/charging", { ...view, hold_possible: false });
+  await page.reload();
+  await expect(page.locator(".field", { hasText: "bis zu einem Preis" })).toHaveCount(0);
+  // set before, e.g. with another inverter: shown with what to do
+  api.override("/api/charging", { ...view, hold_possible: false, settings: { ...view.settings, hold_below_ct: 10 } });
+  await page.reload();
+  await expect(page.locator(".field", { hasText: "bis zu einem Preis" })).toContainText("Lösche den Preis");
+});
