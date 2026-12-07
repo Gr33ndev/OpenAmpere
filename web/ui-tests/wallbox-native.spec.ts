@@ -455,6 +455,7 @@ test("a Weidmüller wallbox can be paused with 0 A", async ({ page, api }) => {
   const card = page.locator(".card.wallbox", { hasText: "Einfahrt" });
   const limit = card.getByLabel("Ladestrom der Wallbox");
   await expect(card).toContainText("Mit 0 A lädt die Wallbox gar nicht (Ladepause).");
+  await expect(card).toContainText("Höchster Ladestrom der Wallbox");
   await limit.selectOption("0");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Ladepause einstellen?");
@@ -466,4 +467,5 @@ test("a Weidmüller wallbox can be paused with 0 A", async ({ page, api }) => {
   await expect(limit).toHaveValue("0");
   await expect(limit.locator("option:checked")).toHaveText("0 A – Ladepause");
   await expect(card).toContainText("Ladepause: Die Wallbox lädt nicht, bis du hier wieder einen Ladestrom wählst.");
+  await expect(card).not.toContainText("Höchster Ladestrom der Wallbox"); // not 16 A next to the pause
 });

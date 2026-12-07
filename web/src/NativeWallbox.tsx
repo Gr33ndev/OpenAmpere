@@ -156,11 +156,12 @@ const WORK_MODE: Record<string, string> = {
 };
 
 /** What a wallbox OpenAmpere only reads tells about itself: its limit, how it starts and whether it switches phases.
- *  ours: OpenAmpere controls it for real (#465), so in the work mode "controlled" it starts the charges itself. */
+ *  ours: OpenAmpere controls it for real (#465), so in the work mode "controlled" it starts the charges itself.
+ *  A stored limit of 0 A is a charging pause (#671): no highest current is shown next to it. */
 function OwnSettings({ r, ours = false }: { r: WallboxReading; ours?: boolean }) {
   return (
     <>
-      {r.max_current_a != null && <><dt>{t("devices.nativeWallbox.maxOfWallbox")}</dt>
+      {r.max_current_a != null && r.user_limit_a !== 0 && <><dt>{t("devices.nativeWallbox.maxOfWallbox")}</dt>
         <dd>{t("devices.nativeWallbox.amps", { current: r.max_current_a })}</dd></>}
       {r.work_mode && <><dt>{t("devices.wallboxDirect.workMode")}</dt>
         <dd>{ours && r.work_mode === "controlled" ? t("devices.wallboxDirect.workModeOpenAmpere") : WORK_MODE[r.work_mode] ?? r.work_mode}</dd></>}
