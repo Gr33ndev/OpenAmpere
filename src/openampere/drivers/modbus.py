@@ -299,21 +299,25 @@ class ModbusDevice:
         # never to another device than the owner's inverter, also not the "safe" switch-off (#567)
         if self.info is None:  # detection only reads; forgotten after another device answered: compared again
             await self.connect()
-        await self.check_identity()
-        async with self._lock:
-            client = await self._ensure_connected()
-            if self._unchecked():  # the connection was renewed after the check
-                raise ModbusTransientError(f"write {reg.address}={value}: new connection, not checked yet")
-            try:
-                if len(words) == 1:
-                    response = await client.write_register(reg.address, words[0], device_id=self._unit)
-                else:
-                    response = await client.write_registers(reg.address, words, device_id=self._unit)
-            except ModbusException as err:
-                raise ModbusTransientError(f"write {reg.address}={value}: {err}") from err
-            finally:
-                await asyncio.sleep(REQUEST_GAP_S)
-            self._answered, self._lost_address = True, None  # this connection works: nothing to reclaim
+        for attempt in (1, 2):
+            await self.check_identity()
+            async with self._lock:
+                client = await self._ensure_connected()
+                if self._unchecked():  # the connection was renewed after the check (e.g. by a per-poll reading)
+                    if attempt == 1:  # nothing sent yet: the new connection is checked, then written once more
+                        continue
+                    raise ModbusTransientError(f"write {reg.address}={value}: new connection, not checked yet")
+                try:
+                    if len(words) == 1:
+                        response = await client.write_register(reg.address, words[0], device_id=self._unit)
+                    else:
+                        response = await client.write_registers(reg.address, words, device_id=self._unit)
+                except ModbusException as err:
+                    raise ModbusTransientError(f"write {reg.address}={value}: {err}") from err
+                finally:
+                    await asyncio.sleep(REQUEST_GAP_S)
+                self._answered, self._lost_address = True, None  # this connection works: nothing to reclaim
+            break
         if response.isError():
             # a read-only Modbus proxy typically answers with "illegal function"
             raise _error_from_response(response, f"write {reg.address}={value}")

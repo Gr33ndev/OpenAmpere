@@ -498,3 +498,27 @@ def test_a_single_timeout_keeps_the_notice(tmp_path):
     collector._note_other_error()  # the third in a row
     assert collector.wrong_device is None and collector._wrong_serial is None
     storage.close()
+
+
+async def test_a_write_whose_connection_was_renewed_after_the_check_is_checked_and_sent_once_more():
+    """A per-poll reading may close the connection between the identity check and the write: nothing was sent yet,
+    so the new connection is checked and the write goes out instead of failing (a refused quarter of charging)."""
+    own = foxess(OWN)
+    server, port = await start(own)
+    async with server:
+        driver = FoxessDriver("127.0.0.1", port, 247)
+        try:
+            await driver.connect()
+            check, checks = driver.check_identity, []
+
+            async def renewed_after_the_first_check():
+                await check()
+                checks.append(driver._identity_checked)
+                if len(checks) == 1:
+                    await driver.disconnect()  # the next request opens a new, unchecked connection
+            driver.check_identity = renewed_after_the_first_check
+            await driver.set_remote_power(-3000, timeout_s=30)
+            assert own.energy.remote_enabled and own.energy.remote_power_w == -3000
+            assert driver._identity_checked  # the new connection was checked before anything was written
+        finally:
+            await driver.close()
