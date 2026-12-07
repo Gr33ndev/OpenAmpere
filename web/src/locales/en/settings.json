@@ -229,6 +229,7 @@
     "holdOff": "Holding the battery until the end of the window switched off",
     "gridChargingHold": "Battery held until the end of the charging window (0 W).",
     "gridChargingHoldRefused": "Holding the battery refused, remote control switched off.",
+    "gridChargingHoldPostponed": "Holding the battery postponed, the inverter did not answer. Next try in the next quarter of an hour.",
     "gridChargingHoldEnded": "Holding the battery ended (state of charge {soc}).",
     "agoDays": {
       "one": "{count} day ago",

@@ -368,9 +368,9 @@ class GridCharging:
             finally:
                 self._wait_for_reading = False
 
-    async def stop(self, reason: str, *, error: bool = False) -> None:
+    async def stop(self, reason: str, *, error: bool = False, logged: bool = False) -> None:
         async with self._exclusive():
-            await self._stop(reason, error=error)
+            await self._stop(reason, error=error, logged=logged)
 
     async def _tick(self, now: float | None = None) -> None:
         now = time.time() if now is None else now
@@ -517,7 +517,11 @@ class GridCharging:
             reason = ("Der Wechselrichter hat nicht bestätigt, dass er das Ziel Speicher übernommen hat. "
                       "OpenAmpere versucht es in der nächsten Viertelstunde wieder")
             self._refused_quarter = quarter
-            await self.stop(reason)
+            self._wait_for_reading = False  # switched off at once (#711)
+            if not self.holding:
+                runtime.storage.log_control("grid_charging", {"from": {}, "to": {"power_w": 0, "hold": True},
+                                                              **self._who()}, False, f"Halten verschoben: {reason}")
+            await self.stop(reason, logged=True)
             return
         if failed is None and getattr(driver, "remote_target", None) == "ac":
             # the inverter fell back to the target AC: 0 W there curtails PV once the battery is full (#509)
@@ -531,7 +535,7 @@ class GridCharging:
                                                               **self._who()}, False, f"Halten abgelehnt: {result}")
             self._refused_quarter = quarter
             self._wait_for_reading = False  # switched off at once (#711)
-            await self.stop(f"Halten abgelehnt: {result}", error=True)
+            await self.stop(f"Halten abgelehnt: {result}", error=True, logged=True)
             return
         if not self.holding:
             self.holding = True
@@ -540,12 +544,13 @@ class GridCharging:
                                         False, f"Speicher wird bis zum Ende des Ladefensters gehalten ({reason})")
         self._log_target(self.collector.driver)
 
-    async def _stop(self, reason: str, *, error: bool = False) -> None:
-        """Ends charging: switches the remote control off, then sets a reserve raised by 0.23.1 back (#320)."""
-        await self._release(reason, error=error)
+    async def _stop(self, reason: str, *, error: bool = False, logged: bool = False) -> None:
+        """Ends charging: switches the remote control off, then sets a reserve raised by 0.23.1 back (#320).
+        logged: the reason is in the control log already, a switch-off of a command that was not on yet adds nothing."""
+        await self._release(reason, error=error, logged=logged)
         await self._restore_reserve()
 
-    async def _release(self, reason: str, *, error: bool = False) -> None:
+    async def _release(self, reason: str, *, error: bool = False, logged: bool = False) -> None:
         """Ends charging and switches the remote control off. Called on every tick without charging, so a switch-off
         that failed or was skipped (restart, new driver object after an IP change) is done later (#141), and
         OpenAmpere's values that come back after a new connection are switched off again (#143)."""
@@ -602,7 +607,7 @@ class GridCharging:
             self._log_stop(f"Laden beendet: {reason}")
         elif was_holding:
             self._log_stop(f"Halten des Speichers beendet: {reason}", held=True)
-        elif switched_off:
+        elif switched_off and not logged:
             reason = ("Sie war vom Laden aus dem Netz noch an" if pending else "Der Wechselrichter hatte die Werte von "
                       "OpenAmpere wieder eingeschaltet, zum Beispiel nach einem Neustart")
             self._log_stop(f"Fernsteuerung nachträglich abgeschaltet: {reason}")

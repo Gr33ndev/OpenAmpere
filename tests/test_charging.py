@@ -774,23 +774,29 @@ async def test_a_fallback_to_the_target_ac_is_logged_as_a_refused_hold(tmp_path)
             enable = driver.map.settings["remote_enable"].address
             read_reg = driver._read_reg
 
-            async def no_answer(reg, function=3):
+            async def no_answer(reg, function=3):  # only the read-back of the target, the release reads again
                 if reg.address == enable:
+                    driver._read_reg = read_reg
                     raise ModbusTransientError("timeout")
                 return await read_reg(reg, function)
             driver._read_reg, driver._battery_target = no_answer, None
             await charging.tick(now=at(3))
             assert not charging.holding and not sim.energy.remote_enabled
             assert charging.last_error is None and charging.view(at(3))["hold_possible"]
-            assert not any(r.startswith("Halten abgelehnt") for r in grid_results(runtime))
+            assert grid_results(runtime) == ["Halten verschoben: Der Wechselrichter hat nicht bestätigt, dass er das "
+                                             "Ziel Speicher übernommen hat. OpenAmpere versucht es in der nächsten "
+                                             "Viertelstunde wieder"]
+            await charging.tick(now=at(3, 5))  # not again in the same quarter
+            assert len(grid_results(runtime)) == 1 and not sim.energy.remote_enabled
 
             async def not_taken(reg, value):
                 return False
-            driver._read_reg, driver._reads_back = read_reg, not_taken
+            driver._battery_target, driver._reads_back = None, not_taken
             await charging.tick(now=at(3, 15))
             assert not charging.holding and not sim.energy.remote_enabled
-            assert grid_results(runtime)[0] == ("Halten abgelehnt: Der Wechselrichter hält den Speicher nur mit dem "
-                                                "Ziel Speicher, das er nicht übernommen hat")
+            assert not any(r.startswith("Fernsteuerung") for r in grid_results(runtime))
+            assert grid_results(runtime)[-1] == ("Halten abgelehnt: Der Wechselrichter hält den Speicher nur mit dem "
+                                                 "Ziel Speicher, das er nicht übernommen hat")
             assert not charging.view(at(3, 15))["hold_possible"]
         finally:
             await runtime.collector.stop()

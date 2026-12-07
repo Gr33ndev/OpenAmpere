@@ -160,6 +160,7 @@
     "chargingInverterRemoved": "Wechselrichter entfernt oder als Teil des ersten markiert",
     "logHoldRefused": "Halten abgelehnt: {result}",
     "logHoldUnanswered": "Der Wechselrichter hat nicht bestätigt, dass er das Ziel Speicher übernommen hat. OpenAmpere versucht es in der nächsten Viertelstunde wieder",
+    "logHoldPostponed": "Halten verschoben: {reason}",
     "logHoldNeedsBatteryTarget": "Der Wechselrichter hält den Speicher nur mit dem Ziel Speicher, das er nicht übernommen hat",
     "logHoldEnded": "Halten des Speichers beendet: {reason}",
     "logHolding": "Speicher wird bis zum Ende des Ladefensters gehalten ({reason})",

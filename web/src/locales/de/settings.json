@@ -229,6 +229,7 @@
     "holdOff": "Speicher bis zum Ende des Ladefensters halten ausgeschaltet",
     "gridChargingHold": "Speicher bis zum Ende des Ladefensters gehalten (0 W).",
     "gridChargingHoldRefused": "Speicher halten abgelehnt, Fernsteuerung abgeschaltet.",
+    "gridChargingHoldPostponed": "Speicher halten verschoben, der Wechselrichter hat nicht geantwortet. Neuer Versuch in der nächsten Viertelstunde.",
     "gridChargingHoldEnded": "Halten des Speichers beendet (Ladestand {soc}).",
     "agoDays": {
       "one": "vor {count} Tag",

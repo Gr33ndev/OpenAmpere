@@ -223,8 +223,11 @@ function sentence(e: LogEntry, details: Values, from: Values, to: Values): strin
       // a FoxESS charging with target AC instead of the battery (#509); the reason is in the note
       if ("target" in to) return t("settings.controlLog.gridChargingTargetAc");
       // held with 0 W until the window ends (#702), refused, or its end
-      if (to.hold === true) return e.result.startsWith("Halten abgelehnt") ? t("settings.controlLog.gridChargingHoldRefused")
-        : t("settings.controlLog.gridChargingHold");
+      if (to.hold === true) {
+        if (e.result.startsWith("Halten abgelehnt")) return t("settings.controlLog.gridChargingHoldRefused");
+        if (e.result.startsWith("Halten verschoben")) return t("settings.controlLog.gridChargingHoldPostponed");
+        return t("settings.controlLog.gridChargingHold");
+      }
       if (to.held === true) return t("settings.controlLog.gridChargingHoldEnded", { soc: pct(to.soc) });
       if ("power_w" in to) {
         return "target_soc" in to
