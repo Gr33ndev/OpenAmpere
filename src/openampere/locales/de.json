@@ -165,6 +165,13 @@
     "logHoldEnded": "Halten des Speichers beendet: {reason}",
     "logHolding": "Speicher wird bis zum Ende des Ladefensters gehalten ({reason})",
     "logHoldingReason": "Ladeziel erreicht, der Speicher wird bis zum Ende des Ladefensters gehalten",
+    "rangeHoldPrice": "Den Preis zum Halten des Speichers bitte zwischen -50 und 100 ct angeben.",
+    "logNoPriceNow": "Für jetzt ist kein Strompreis bekannt",
+    "logPriceAbove": "Strom kostet jetzt mehr als {limit} ct",
+    "logHoldingCheap": "Speicher wird gehalten, solange der Strom höchstens {limit} ct kostet (jetzt {price} ct)",
+    "logWouldHoldCheap": "würde den Speicher halten, solange der Strom höchstens {limit} ct kostet – Testmodus",
+    "logPvSurplus": "Die Solaranlage deckt jetzt den Verbrauch des Hauses: Der Speicher nimmt wieder Solarstrom auf",
+    "logHoldingCheapReason": "Strom ist gerade günstig, der Speicher wird gehalten",
     "logWindowOver": "Ladefenster {window_start}–{window_end} Uhr zu Ende",
     "logWouldHold": "würde den Speicher bis zum Ende des Ladefensters halten ({reason}) – Testmodus"
   },

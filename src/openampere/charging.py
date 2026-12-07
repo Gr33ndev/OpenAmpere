@@ -21,6 +21,10 @@ Safety rules:
   watchdog, only on a device whose remote control targets the battery's power (FoxESS with the target battery,
   `holds_battery`). The house then takes from the grid, and the battery takes no PV either. Released at the end of the
   window like a charge.
+- Holding while electricity is cheap (#725): with a dynamic tariff the owner may set a price up to which the battery
+  does not discharge into the house, by the same 0 W command. Only while the battery would discharge: as soon as PV
+  covers the house it is let go, so it takes the sun's surplus (an export limit would curtail PV during the hold), and
+  held again only after a pause (HOLD_PAUSE_S).
 - Several inverters (#619): every battery that OpenAmpere may control is charged by a GridCharging of its own, with
   the same rules and a remote command of its own (REMOTE_COMMAND for the first inverter, REMOTE_COMMANDS_EXTRA by id
   for the others). The charging power and battery size of the settings are those of all batteries together, shared
@@ -56,6 +60,11 @@ NEAR_LIMIT = 5  # % below the inverter's own charge limit: no charging there is 
 RESTART_BELOW = 5  # % below the level where the battery took no more: grid charging tries again
 LIMIT_READ_S = 600  # the inverter's charge limit is read at most this often (#242)
 MIN_CHARGE_W = 200
+HOLD_MARGIN_W = 200  # #725: held only while the battery discharges more than this
+# #725: let go once PV covers the house but for this; with zero feed-in or an export limit the inverter curtails PV to
+# the house load during the hold, so a surplus above it would never show
+HOLD_COVERED_W = 50
+HOLD_PAUSE_S = 300  # #725: after PV let the battery go, not held again before this pause
 REMOTE_COMMAND = "remote_command"  # meta: OpenAmpere's last remote command and when it ended it (#135, #141)
 REMOTE_COMMANDS_EXTRA = "remote_command_extra"  # meta: the same for each further inverter, by its id (#619)
 AFTER_CONNECT_S = 600  # after a new connection, look this long for OpenAmpere's values brought back by the inverter
@@ -79,6 +88,7 @@ class ChargingSettings:
     battery_kwh: float = 10.0
     legal_confirmed: bool = False
     hold_in_window: bool = False  # window: after the target, hold the battery until the window ends (#702)
+    hold_below_ct: float | None = None  # cheapest: do not discharge while electricity costs at most this (#725)
 
 
 def validate(raw: dict, rated_w: int | None, battery_max_w: int | None = None) -> ChargingSettings:
@@ -88,11 +98,13 @@ def validate(raw: dict, rated_w: int | None, battery_max_w: int | None = None) -
                                                                   (s.target_soc, s.ready_by, s.window_start, s.window_end))
         s.power_w, s.battery_kwh = int(s.power_w), float(s.battery_kwh)
         s.max_price_ct = None if s.max_price_ct in (None, "") else float(s.max_price_ct)
+        s.hold_below_ct = None if s.hold_below_ct in (None, "") else float(s.hold_below_ct)
         # only real yes/no: "false" as text must not switch grid charging on (#242)
         if not all(isinstance(v, bool) for v in (s.enabled, s.legal_confirmed, s.hold_in_window)):
             raise ValueError
         # NaN or Infinity in the JSON: a maximum price of NaN would never match and Infinity none at all (#351)
-        if not math.isfinite(s.battery_kwh) or (s.max_price_ct is not None and not math.isfinite(s.max_price_ct)):
+        if not math.isfinite(s.battery_kwh) or any(v is not None and not math.isfinite(v)
+                                                    for v in (s.max_price_ct, s.hold_below_ct)):
             raise ValueError
     except (TypeError, ValueError, OverflowError):  # OverflowError: Infinity in the JSON
         raise ValueError("Ungültige Einstellungen für das Laden aus dem Netz.") from None
@@ -102,6 +114,8 @@ def validate(raw: dict, rated_w: int | None, battery_max_w: int | None = None) -
         raise ValueError("Das Ladeziel muss zwischen 20 und 100 % liegen.")
     if not all(0 <= h <= 23 for h in (s.ready_by, s.window_start, s.window_end)):
         raise ValueError("Uhrzeiten bitte als volle Stunde 0–23 angeben.")
+    if s.hold_below_ct is not None and not -50 <= s.hold_below_ct <= 100:
+        raise ValueError("Den Preis zum Halten des Speichers bitte zwischen -50 und 100 ct angeben.")
     if not 0.5 <= s.battery_kwh <= 200:
         raise ValueError("Die Speichergröße muss zwischen 0,5 und 200 kWh liegen.")
     # the battery may allow less than the inverter: small batteries charge slower (#23)
@@ -171,6 +185,8 @@ class GridCharging:
         self.source = source
         self.active = False  # remote control currently commanded by us
         self.holding = False  # remote control with 0 W: the battery held until the window ends (#702)
+        self.hold_kind: str | None = None  # why it is held: "window" (#702) or "price" (#725)
+        self._hold_pause_until = 0.0  # #725: let go for a PV surplus, not held by price again before this time
         self.started_at: float | None = None
         self.start_soc: float | None = None
         self.last_error: str | None = None
@@ -204,7 +220,8 @@ class GridCharging:
 
     def take_over(self, old: GridCharging) -> None:
         """Goes on with the charge of the same battery whose collector was made again: not stopped and started."""
-        for name in ("active", "holding", "started_at", "start_soc", "last_error", "verified", "full_at_soc", "_limit",
+        for name in ("active", "holding", "hold_kind", "_hold_pause_until", "started_at", "start_soc", "last_error",
+                     "verified", "full_at_soc", "_limit",
                      "_refused_quarter", "_target_logged", "_at_reserve", "_reached_target"):
             setattr(self, name, getattr(old, name))
 
@@ -470,34 +487,81 @@ class GridCharging:
                                         False, f"Laden gestartet ({plan['reason']})")
         self._log_target(collector.driver)
 
-    def _holds(self, now: float) -> bool:
-        """The owner wants the battery held now (#702) and this battery's inverter can do it."""
+    def _price_now(self, now: float) -> float | None:
+        """The price of this quarter hour in ct/kWh with a dynamic or time-variable tariff, None with a fixed one."""
+        tariffs, tz = self.runtime.tariffs, self.runtime.tz
+        if tariffs.at(datetime.fromtimestamp(now, tz).date().isoformat()).kind == "fixed":
+            return None
+        return tariffs.price_at(now, tz)
+
+    def _hold_kind(self, now: float) -> tuple[str | None, str | None]:
+        """Why the battery is held now: "window" (#702), "price" (#725) or None; with None, why a hold ends (None:
+        the reason of the plan)."""
         s, snap = self.settings, self.collector.own
-        return (s.mode == "window" and s.hold_in_window and self._in_window(now, s.window_start, s.window_end)
-                and snap is not None and snap.battery_soc is not None and holds_battery(self.collector.driver))
+        able = snap is not None and snap.battery_soc is not None and holds_battery(self.collector.driver)
+        if s.mode == "window":
+            if not self._in_window(now, s.window_start, s.window_end):
+                reason = f"Ladefenster {s.window_start}–{s.window_end} Uhr zu Ende"
+                return None, reason
+            return ("window", None) if s.hold_in_window and able else (None, None)
+        if s.hold_below_ct is None or not able:
+            return None, None
+        limit = _ct(s.hold_below_ct)
+        if self.runtime.tariffs.at(datetime.fromtimestamp(now, self.runtime.tz).date().isoformat()).kind == "fixed":
+            reason = "Braucht einen dynamischen oder zeitvariablen Stromtarif (Mehr → Stromtarif)"
+            return None, reason
+        price = self._price_now(now)
+        if price is None:
+            reason = "Für jetzt ist kein Strompreis bekannt"
+            return None, reason
+        if price > s.hold_below_ct:
+            reason = f"Strom kostet jetzt mehr als {limit} ct"
+            return None, reason
+        command = self._command()
+        held = self.holding or bool(command.get("hold") and not command.get("released"))  # also before a restart
+        if held:
+            if snap.pv_power is not None and snap.house_power is not None \
+                    and snap.pv_power > snap.house_power - HOLD_COVERED_W:
+                self._hold_pause_until = now + HOLD_PAUSE_S
+                reason = "Die Solaranlage deckt jetzt den Verbrauch des Hauses: Der Speicher nimmt wieder Solarstrom auf"
+                return None, reason
+            return "price", None
+        # held only while the battery would discharge: otherwise it charges from the sun or rests
+        if now < self._hold_pause_until or snap.battery_power is None or snap.battery_power < HOLD_MARGIN_W:
+            return None, None
+        return "price", None
 
     async def _stop_or_hold(self, now: float, quarter: int, reason: str) -> None:
-        """Not charging now: the battery is held until the end of the window if the owner wants it (#702), otherwise
-        the remote control is switched off."""
+        """Not charging now: the battery is held until the end of the window (#702) or while electricity is cheap
+        (#725) if the owner wants it, otherwise the remote control is switched off."""
         if self._refused_quarter == quarter:  # refused once this quarter: only switch off what may still be on
             await self.stop(self.last_error or "")
             return
-        if not self._holds(now):
-            s = self.settings
+        kind, end = self._hold_kind(now)
+        if kind is None:
             held = self.holding or bool((self._command() or {}).get("hold"))  # also a hold from before a restart
-            if held and not self._in_window(now, s.window_start, s.window_end):
-                reason = f"Ladefenster {s.window_start}–{s.window_end} Uhr zu Ende"
+            if held and end:
+                reason = end
             await self.stop(reason)
             return
         runtime = self.runtime
+        s = self.settings
+        details = {"power_w": 0, "hold": True}
+        if kind == "price":
+            limit, price = _ct(s.hold_below_ct), _ct(self._price_now(now))
+            details["below_ct"] = s.hold_below_ct
+            result = f"Speicher wird gehalten, solange der Strom höchstens {limit} ct kostet (jetzt {price} ct)"
+            notice = f"würde den Speicher halten, solange der Strom höchstens {limit} ct kostet – Testmodus"
+        else:
+            result = f"Speicher wird bis zum Ende des Ladefensters gehalten ({reason})"
+            notice = f"würde den Speicher bis zum Ende des Ladefensters halten ({reason}) – Testmodus"
+        started = result  # result is the reason of a refusal below
         if runtime.config.control.dry_run:
             await self.stop("Testmodus ist an")
             if self._dry_logged_quarter != quarter:
                 self._dry_logged_quarter = quarter
-                runtime.storage.log_control("grid_charging", {"from": {}, "to": {"power_w": 0, "hold": True},
-                                                              **self._who()},
-                                            True, f"würde den Speicher bis zum Ende des Ladefensters halten ({reason}) "
-                                                  "– Testmodus")
+                runtime.storage.log_control("grid_charging", {"from": {}, "to": details, **self._who()},
+                                            True, notice)
             return
         if self.active:  # the charge ended here; the remote control goes on with 0 W
             self.active = False
@@ -505,7 +569,11 @@ class GridCharging:
         failed: Exception | None = None
         async with control_lock(runtime):
             # remembered before writing, as a charge: switched off at the end of the window, also after a restart
-            self._set_command({"ts": now, "power_w": 0, "timeout_s": REMOTE_TIMEOUT_S, "released": None, "hold": True})
+            before = self._command() or {}
+            # a hold from before a restart goes on: not logged as a new one
+            continued = bool(before.get("hold") and not before.get("released") and before.get("kind", "window") == kind)
+            self._set_command({"ts": now, "power_w": 0, "timeout_s": REMOTE_TIMEOUT_S, "released": None, "hold": True,
+                               "kind": kind})
             try:
                 await self.collector.driver.set_remote_power(0, REMOTE_TIMEOUT_S)
             except Exception as exc:  # noqa: BLE001
@@ -538,11 +606,12 @@ class GridCharging:
             self._wait_for_reading = False  # switched off at once (#711)
             await self.stop(f"Halten abgelehnt: {result}", error=True, logged=True)
             return
-        if not self.holding:
-            self.holding = True
-            runtime.storage.log_control("grid_charging", {"from": {}, "to": {"power_w": 0, "hold": True},
-                                                          **self._soc_now(), **self._who()},
-                                        False, f"Speicher wird bis zum Ende des Ladefensters gehalten ({reason})")
+        if not self.holding or self.hold_kind != kind:
+            new = self.holding or not continued
+            self.holding, self.hold_kind = True, kind
+            if new:
+                runtime.storage.log_control("grid_charging", {"from": {}, "to": details, **self._soc_now(),
+                                                              **self._who()}, False, started)
         self._log_target(self.collector.driver)
 
     async def _stop(self, reason: str, *, error: bool = False, logged: bool = False) -> None:
@@ -561,7 +630,7 @@ class GridCharging:
         command = self._command()
         pending = bool(command) and not command.get("released")
         was_active, self.active = self.active, False
-        was_holding, self.holding = self.holding, False
+        was_holding, self.holding, self.hold_kind = self.holding, False, None
         if collector.driver is None:  # no inverter set up any more: switched off as soon as there is one again
             if was_active:
                 self._log_stop(f"Laden beendet: {reason}")
@@ -747,7 +816,9 @@ class GridCharging:
         plan = self.plan(now, snap.battery_soc if snap else None, self._limit[1] if self._limit else None)
         if self.full_at_soc is not None and not self.active:  # paused at the charge limit: say so (#242)
             plan = {"quarters": [], "reason": self._full_reason()}
-        if self.holding:  # #702
+        if self.holding and self.hold_kind == "price":  # #725
+            plan = {"quarters": [], "reason": "Strom ist gerade günstig, der Speicher wird gehalten"}
+        elif self.holding:  # #702
             plan = {"quarters": [], "reason": "Ladeziel erreicht, der Speicher wird bis zum Ende des Ladefensters gehalten"}
         return {"settings": asdict(self.settings), "active": self.active, "holding": self.holding,
                 # the inverter can hold the battery (#702); unknown while it is not detected yet
@@ -846,6 +917,11 @@ class AllGridCharging:
                                   "active": c.active, "last_error": c.last_error, "reason": c.view(now)["plan"]["reason"]}
                                  for c in chargers]
         return view
+
+
+def _ct(value: float | None) -> str:
+    """A price in ct for a German text: 12,5 rather than 12.50."""
+    return "?" if value is None else f"{round(value, 2):g}".replace(".", ",")
 
 
 def holds_battery(driver) -> bool:

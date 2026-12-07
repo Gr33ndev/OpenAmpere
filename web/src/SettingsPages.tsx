@@ -1669,7 +1669,9 @@ type ChargingSettings = { enabled: boolean; mode: "cheapest" | "window"; target_
   window_start: number; window_end: number; max_price_ct: number | null; power_w: number; battery_kwh: number;
   legal_confirmed: boolean;
   /** window: after the target, hold the battery until the window ends (#702) */
-  hold_in_window?: boolean };
+  hold_in_window?: boolean;
+  /** cheapest: do not discharge the battery while electricity costs at most this, ct/kWh (#725) */
+  hold_below_ct?: number | null };
 export type ChargingView = { settings: ChargingSettings; active: boolean; last_error: string | null;
   /** the battery is held until the end of the window (#702); the inverter can do that (FoxESS) */
   holding?: boolean; hold_possible?: boolean;
@@ -1784,6 +1786,14 @@ export function ChargingPage({ onBack }: PageProps) {
                     onChange={(v) => set({ max_price_ct: v })} />
                     <span>ct/kWh</span></div>
                 </Field>
+                {(data.hold_possible || form.hold_below_ct != null) && (
+                  <Field label={t("settings.chargingPage.holdBelow")} hint={data.hold_possible
+                    ? t("settings.chargingPage.holdBelowHint") : t("settings.chargingPage.holdBelowNotPossible")}>
+                    <div className="input-unit"><AmountInput value={form.hold_below_ct ?? null} format={amountInput}
+                      onChange={(v) => set({ hold_below_ct: v })} />
+                      <span>ct/kWh</span></div>
+                  </Field>
+                )}
                 <PriceChart dynamicOnly />
               </>
             ) : (

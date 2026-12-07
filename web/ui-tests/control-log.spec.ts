@@ -193,6 +193,11 @@ test("holding the battery reads as such, and so does switching it on", async ({ 
       result: "Halten des Speichers beendet: Ladefenster 2–5 Uhr zu Ende" },
     { ts: NOW - 120, action: "grid_charging", dry_run: false, details: { from: {}, to: { power_w: 0, hold: true } },
       result: "Halten abgelehnt: Der Wechselrichter antwortet nicht." },
+    { ts: NOW - 240, action: "grid_charging", dry_run: false,
+      details: { from: {}, to: { power_w: 0, hold: true, below_ct: 12.5 } },
+      result: "Speicher wird gehalten, solange der Strom höchstens 12,5 ct kostet (jetzt 9 ct)" },
+    { ts: NOW - 900, action: "grid_charging_settings", dry_run: false, result: "ok",
+      details: { from: { hold_below_ct: null }, to: { hold_below_ct: 12.5 } } },
     { ts: NOW - 300, action: "grid_charging", dry_run: false, details: { from: {}, to: { power_w: 0, hold: true } },
       result: "Halten verschoben: Der Wechselrichter hat nicht bestätigt, dass er das Ziel Speicher übernommen hat." },
     { ts: NOW - 600, action: "grid_charging_settings", dry_run: false, result: "ok",
@@ -204,6 +209,8 @@ test("holding the battery reads as such, and so does switching it on", async ({ 
   await expect(page.getByText("Halten des Speichers beendet (Ladestand 76 %).", { exact: false })).toBeVisible();
   await expect(page.getByText("Speicher halten abgelehnt, Fernsteuerung abgeschaltet.", { exact: false })).toBeVisible();
   await expect(page.getByText("Speicher halten verschoben, der Wechselrichter hat nicht geantwortet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Speicher gehalten, solange der Strom höchstens 12,50 ct/kWh kostet (0 W).", { exact: false })).toBeVisible();
+  await expect(page.getByText("Preis zum Halten des Speichers von keiner auf 12,50 ct/kWh", { exact: false })).toBeVisible();
   await expect(page.getByText("0 kW")).toHaveCount(0);
   await expect(page.getByText("geladen", { exact: false })).toHaveCount(0); // a hold charged nothing
 });

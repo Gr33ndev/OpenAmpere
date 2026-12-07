@@ -93,6 +93,9 @@
     "version": "Version {version}"
   },
   "chargingPage": {
+    "holdBelow": "Do not discharge the battery up to a price of (optional)",
+    "holdBelowHint": "As long as electricity costs at most this much, the battery does not discharge into the house. The house then takes its power from the grid, and the battery stays full for the expensive hours. When the solar system delivers more than the house needs, the battery charges as usual. Leave it empty to switch it off.",
+    "holdBelowNotPossible": "Your inverter cannot hold the battery this way (so far only a FoxESS whose firmware takes the target battery of the remote control). Delete the price, then the battery discharges as usual.",
     "holdInWindow": "Hold the battery until the end of the window",
     "holdInWindowHint": "If the target is reached before the window ends, the battery does not discharge into the house until then. The house then takes its power from the grid, at the low price of the window. Until the window ends the battery takes no solar power either.",
     "holdNotPossible": "Your inverter cannot hold the battery this way (so far only a FoxESS whose firmware takes the target battery of the remote control). Switch it off, then charging ends at the target as usual.",
@@ -225,6 +228,8 @@
     "turnedOff": "turned off"
   },
   "controlLog": {
+    "holdBelow": "Price for holding the battery",
+    "gridChargingHoldCheap": "Battery held while electricity costs at most {price} (0 W).",
     "holdOn": "Holding the battery until the end of the window switched on",
     "holdOff": "Holding the battery until the end of the window switched off",
     "gridChargingHold": "Battery held until the end of the charging window (0 W).",

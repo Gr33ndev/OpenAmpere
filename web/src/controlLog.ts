@@ -65,6 +65,7 @@ function chargingChange(key: string, from: unknown, to: unknown): string {
     case "battery_kwh": return change(t("settings.controlLog.batterySize"), (v) => (isNum(v) ? `${num(v, 1)} kWh` : unknown()));
     case "legal_confirmed": return to ? t("settings.controlLog.legalConfirmed") : t("settings.controlLog.legalWithdrawn");
     case "hold_in_window": return to ? t("settings.controlLog.holdOn") : t("settings.controlLog.holdOff");
+    case "hold_below_ct": return change(t("settings.controlLog.holdBelow"), price);
     default: return key;
   }
 }
@@ -230,6 +231,8 @@ function sentence(e: LogEntry, details: Values, from: Values, to: Values): strin
       if (to.hold === true) {
         if (e.result.startsWith("Halten abgelehnt")) return t("settings.controlLog.gridChargingHoldRefused");
         if (e.result.startsWith("Halten verschoben")) return t("settings.controlLog.gridChargingHoldPostponed");
+        // held while electricity is cheap (#725)
+        if ("below_ct" in to) return t("settings.controlLog.gridChargingHoldCheap", { price: price(to.below_ct) });
         return t("settings.controlLog.gridChargingHold");
       }
       if (to.held === true) return t("settings.controlLog.gridChargingHoldEnded", { soc: pct(to.soc) });
