@@ -22,8 +22,9 @@ Safety rules:
   `holds_battery`). The house then takes from the grid, and the battery takes no PV either. Released at the end of the
   window like a charge.
 - Holding while electricity is cheap (#725): with a dynamic tariff the owner may set a price up to which the battery
-  does not discharge into the house, by the same 0 W command. Only while the battery would discharge: with a PV
-  surplus it is let go, so it charges from the sun, and held again only after a pause (HOLD_PAUSE_S).
+  does not discharge into the house, by the same 0 W command. Only while the battery would discharge: as soon as PV
+  covers the house it is let go, so it takes the sun's surplus (an export limit would curtail PV during the hold), and
+  held again only after a pause (HOLD_PAUSE_S).
 - Several inverters (#619): every battery that OpenAmpere may control is charged by a GridCharging of its own, with
   the same rules and a remote command of its own (REMOTE_COMMAND for the first inverter, REMOTE_COMMANDS_EXTRA by id
   for the others). The charging power and battery size of the settings are those of all batteries together, shared
@@ -59,8 +60,11 @@ NEAR_LIMIT = 5  # % below the inverter's own charge limit: no charging there is 
 RESTART_BELOW = 5  # % below the level where the battery took no more: grid charging tries again
 LIMIT_READ_S = 600  # the inverter's charge limit is read at most this often (#242)
 MIN_CHARGE_W = 200
-HOLD_MARGIN_W = 200  # #725: held while the battery discharges more than this, let go with a PV surplus above it
-HOLD_PAUSE_S = 300  # #725: after a PV surplus let the battery go, not held again before this pause
+HOLD_MARGIN_W = 200  # #725: held only while the battery discharges more than this
+# #725: let go once PV covers the house but for this; with zero feed-in or an export limit the inverter curtails PV to
+# the house load during the hold, so a surplus above it would never show
+HOLD_COVERED_W = 50
+HOLD_PAUSE_S = 300  # #725: after PV let the battery go, not held again before this pause
 REMOTE_COMMAND = "remote_command"  # meta: OpenAmpere's last remote command and when it ended it (#135, #141)
 REMOTE_COMMANDS_EXTRA = "remote_command_extra"  # meta: the same for each further inverter, by its id (#619)
 AFTER_CONNECT_S = 600  # after a new connection, look this long for OpenAmpere's values brought back by the inverter
@@ -503,6 +507,9 @@ class GridCharging:
         if s.hold_below_ct is None or not able:
             return None, None
         limit = _ct(s.hold_below_ct)
+        if self.runtime.tariffs.at(datetime.fromtimestamp(now, self.runtime.tz).date().isoformat()).kind == "fixed":
+            reason = "Braucht einen dynamischen oder zeitvariablen Stromtarif (Mehr → Stromtarif)"
+            return None, reason
         price = self._price_now(now)
         if price is None:
             reason = "Für jetzt ist kein Strompreis bekannt"
@@ -514,9 +521,9 @@ class GridCharging:
         held = self.holding or bool(command.get("hold") and not command.get("released"))  # also before a restart
         if held:
             if snap.pv_power is not None and snap.house_power is not None \
-                    and snap.pv_power > snap.house_power + HOLD_MARGIN_W:
+                    and snap.pv_power > snap.house_power - HOLD_COVERED_W:
                 self._hold_pause_until = now + HOLD_PAUSE_S
-                reason = "Die Solaranlage liefert mehr, als das Haus braucht: Der Speicher lädt wieder"
+                reason = "Die Solaranlage deckt jetzt den Verbrauch des Hauses: Der Speicher nimmt wieder Solarstrom auf"
                 return None, reason
             return "price", None
         # held only while the battery would discharge: otherwise it charges from the sun or rests
@@ -562,7 +569,11 @@ class GridCharging:
         failed: Exception | None = None
         async with control_lock(runtime):
             # remembered before writing, as a charge: switched off at the end of the window, also after a restart
-            self._set_command({"ts": now, "power_w": 0, "timeout_s": REMOTE_TIMEOUT_S, "released": None, "hold": True})
+            before = self._command() or {}
+            # a hold from before a restart goes on: not logged as a new one
+            continued = bool(before.get("hold") and not before.get("released") and before.get("kind", "window") == kind)
+            self._set_command({"ts": now, "power_w": 0, "timeout_s": REMOTE_TIMEOUT_S, "released": None, "hold": True,
+                               "kind": kind})
             try:
                 await self.collector.driver.set_remote_power(0, REMOTE_TIMEOUT_S)
             except Exception as exc:  # noqa: BLE001
@@ -596,9 +607,11 @@ class GridCharging:
             await self.stop(f"Halten abgelehnt: {result}", error=True, logged=True)
             return
         if not self.holding or self.hold_kind != kind:
+            new = self.holding or not continued
             self.holding, self.hold_kind = True, kind
-            runtime.storage.log_control("grid_charging", {"from": {}, "to": details, **self._soc_now(), **self._who()},
-                                        False, started)
+            if new:
+                runtime.storage.log_control("grid_charging", {"from": {}, "to": details, **self._soc_now(),
+                                                              **self._who()}, False, started)
         self._log_target(self.collector.driver)
 
     async def _stop(self, reason: str, *, error: bool = False, logged: bool = False) -> None:

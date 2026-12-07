@@ -170,7 +170,7 @@
     "logPriceAbove": "Electricity now costs more than {limit} ct",
     "logHoldingCheap": "Battery held while electricity costs at most {limit} ct (now {price} ct)",
     "logWouldHoldCheap": "would hold the battery while electricity costs at most {limit} ct – test mode",
-    "logPvSurplus": "The solar system delivers more than the house needs: the battery charges again",
+    "logPvSurplus": "The solar system now covers the house: the battery takes solar power again",
     "logHoldingCheapReason": "Electricity is cheap right now, the battery is held",
     "logWindowOver": "Charging window {window_start}–{window_end} o'clock over",
     "logWouldHold": "would hold the battery until the end of the charging window ({reason}) – test mode"

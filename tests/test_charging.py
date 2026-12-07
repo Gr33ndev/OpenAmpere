@@ -867,8 +867,10 @@ async def test_the_battery_is_held_while_electricity_is_cheap(tmp_path):
             await reading(runtime, sim, soc=80, battery_w=0, pv_w=500, house_w=1500)
             await charging.tick(now=at(2))  # held at 0 W: stays held, logged once
             assert charging.holding and sim.energy.remote_enabled
-            await reading(runtime, sim, soc=80, battery_w=0, pv_w=3000, house_w=1500)
-            await charging.tick(now=at(3))  # a PV surplus: let go, the battery charges from the sun
+            # PV covers the house: let go, so the battery takes the sun's surplus; with zero feed-in the inverter
+            # curtails PV to the house load during the hold, so no surplus above it shows
+            await reading(runtime, sim, soc=80, battery_w=0, pv_w=1500, house_w=1500)
+            await charging.tick(now=at(3))
             assert not charging.holding and not sim.energy.remote_enabled
             await reading(runtime, sim, soc=80, battery_w=1000, pv_w=500, house_w=1500)
             await charging.tick(now=at(4))  # within the pause: not held again
@@ -883,8 +885,8 @@ async def test_the_battery_is_held_while_electricity_is_cheap(tmp_path):
             results = grid_results(runtime)
             assert results == [
                 f"Speicher wird gehalten, solange der Strom höchstens {limit} ct kostet (jetzt {ct(cheap)} ct)",
-                "Halten des Speichers beendet: Die Solaranlage liefert mehr, als das Haus braucht: Der Speicher lädt "
-                "wieder",
+                "Halten des Speichers beendet: Die Solaranlage deckt jetzt den Verbrauch des Hauses: Der Speicher nimmt "
+                "wieder Solarstrom auf",
                 results[2],
                 f"Halten des Speichers beendet: Strom kostet jetzt mehr als {limit} ct"]
             assert results[2].startswith("Speicher wird gehalten, solange")
@@ -926,3 +928,42 @@ def test_the_price_for_holding_is_checked():
     for wrong in (150, -60, "abc", float("nan")):
         with pytest.raises(ValueError):
             validate({"hold_below_ct": wrong}, None)
+
+
+async def test_a_hold_by_price_goes_on_after_a_restart_and_ends_without_a_price(tmp_path):
+    """#725: after a restart a running hold goes on without a second start in the log; it ends when no price is known
+    for the quarter hour, and with a fixed tariff it says that one is needed."""
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            await runtime.update_settings({"control.dry_run": False})
+            runtime.tariffs.save([{"valid_from": "2020-01-01", "kind": "dynamic", "surcharge_ct": 20, "feed_in_ct": 8}])
+            noon = datetime(2026, 12, 7, 12, 0, tzinfo=runtime.tz).timestamp()
+            runtime.storage.save_prices([(int(noon) + i * QUARTER, 5.0) for i in range(2)])  # none after 12:30
+            settings = {"enabled": True, "legal_confirmed": True, "mode": "cheapest", "target_soc": 50,
+                        "power_w": 3000, "hold_below_ct": 50}
+            charging = GridCharging(runtime)
+            charging.save(settings)
+            await reading(runtime, sim, soc=80, battery_w=1000, pv_w=0, house_w=1000)
+            await charging.tick(now=noon)
+            assert charging.holding
+            restarted = GridCharging(runtime)  # nothing in memory, the command stored
+            await reading(runtime, sim, soc=80, battery_w=0, pv_w=0, house_w=1000)
+            await restarted.tick(now=noon + 60)
+            assert restarted.holding and restarted.hold_kind == "price" and sim.energy.remote_enabled
+            assert len(grid_results(runtime)) == 1
+            await restarted.tick(now=noon + 2 * QUARTER)  # no price for this quarter hour
+            assert not restarted.holding and not sim.energy.remote_enabled
+            assert grid_results(runtime)[-1] == "Halten des Speichers beendet: Für jetzt ist kein Strompreis bekannt"
+
+            restarted._hold_pause_until = 0
+            await reading(runtime, sim, soc=80, battery_w=1000, pv_w=0, house_w=1000)
+            await restarted.tick(now=noon + 120)
+            assert restarted.holding
+            runtime.tariffs.save([{"valid_from": "2020-01-01", "kind": "fixed", "price_ct": 30, "feed_in_ct": 8}])
+            await restarted.tick(now=noon + 180)
+            assert not restarted.holding
+            assert grid_results(runtime)[-1] == ("Halten des Speichers beendet: Braucht einen dynamischen oder "
+                                                 "zeitvariablen Stromtarif (Mehr → Stromtarif)")
+        finally:
+            await runtime.collector.stop()

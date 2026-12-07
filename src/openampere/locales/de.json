@@ -170,7 +170,7 @@
     "logPriceAbove": "Strom kostet jetzt mehr als {limit} ct",
     "logHoldingCheap": "Speicher wird gehalten, solange der Strom höchstens {limit} ct kostet (jetzt {price} ct)",
     "logWouldHoldCheap": "würde den Speicher halten, solange der Strom höchstens {limit} ct kostet – Testmodus",
-    "logPvSurplus": "Die Solaranlage liefert mehr, als das Haus braucht: Der Speicher lädt wieder",
+    "logPvSurplus": "Die Solaranlage deckt jetzt den Verbrauch des Hauses: Der Speicher nimmt wieder Solarstrom auf",
     "logHoldingCheapReason": "Strom ist gerade günstig, der Speicher wird gehalten",
     "logWindowOver": "Ladefenster {window_start}–{window_end} Uhr zu Ende",
     "logWouldHold": "würde den Speicher bis zum Ende des Ladefensters halten ({reason}) – Testmodus"
