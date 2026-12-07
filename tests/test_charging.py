@@ -758,8 +758,8 @@ async def test_no_hold_with_the_target_ac(tmp_path):
 
 
 async def test_a_fallback_to_the_target_ac_is_logged_as_a_refused_hold(tmp_path):
-    """#702: an inverter that does not read back the target battery falls back to the target AC; the hold is
-    logged as refused with the reason, not only as a later switch-off."""
+    """#702: an inverter that does not take the target battery falls back to the target AC; the hold is logged as
+    refused with the reason. A read-back without answer is no refusal: switched off, tried again next quarter."""
     from openampere.drivers.modbus import ModbusTransientError
     sim, server, runtime = await connected(tmp_path)
     async with server:
@@ -768,7 +768,7 @@ async def test_a_fallback_to_the_target_ac_is_logged_as_a_refused_hold(tmp_path)
             charging = GridCharging(runtime)
             charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 2,
                            "window_end": 5, "target_soc": 80, "power_w": 3000, "hold_in_window": True})
-            at = lambda hour: datetime(2026, 12, 7, hour, 0, tzinfo=runtime.tz).timestamp()  # noqa: E731
+            at = lambda hour, minute=0: datetime(2026, 12, 7, hour, minute, tzinfo=runtime.tz).timestamp()  # noqa: E731
             await battery(runtime, sim, 85, 0)
             driver = runtime.collector.driver._driver
             enable = driver.map.settings["remote_enable"].address
@@ -781,7 +781,16 @@ async def test_a_fallback_to_the_target_ac_is_logged_as_a_refused_hold(tmp_path)
             driver._read_reg, driver._battery_target = no_answer, None
             await charging.tick(now=at(3))
             assert not charging.holding and not sim.energy.remote_enabled
+            assert charging.last_error is None and charging.view(at(3))["hold_possible"]
+            assert not any(r.startswith("Halten abgelehnt") for r in grid_results(runtime))
+
+            async def not_taken(reg, value):
+                return False
+            driver._read_reg, driver._reads_back = read_reg, not_taken
+            await charging.tick(now=at(3, 15))
+            assert not charging.holding and not sim.energy.remote_enabled
             assert grid_results(runtime)[0] == ("Halten abgelehnt: Der Wechselrichter hält den Speicher nur mit dem "
                                                 "Ziel Speicher, das er nicht übernommen hat")
+            assert not charging.view(at(3, 15))["hold_possible"]
         finally:
             await runtime.collector.stop()

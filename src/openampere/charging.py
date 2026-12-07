@@ -510,7 +510,16 @@ class GridCharging:
             except Exception as exc:  # noqa: BLE001
                 failed = exc
         result: str | None = None
-        if failed is None and getattr(self.collector.driver, "remote_target", None) == "ac":
+        driver = self.collector.driver
+        if failed is None and getattr(driver, "remote_target", None) == "ac" \
+                and getattr(driver, "remote_fallback", None) == "unanswered":
+            # the read-back of the target battery got no answer: not a refusal, tried again next quarter
+            reason = ("Der Wechselrichter hat nicht bestätigt, dass er das Ziel Speicher übernommen hat. "
+                      "OpenAmpere versucht es in der nächsten Viertelstunde wieder")
+            self._refused_quarter = quarter
+            await self.stop(reason)
+            return
+        if failed is None and getattr(driver, "remote_target", None) == "ac":
             # the inverter fell back to the target AC: 0 W there curtails PV once the battery is full (#509)
             result = "Der Wechselrichter hält den Speicher nur mit dem Ziel Speicher, das er nicht übernommen hat"
         elif failed is not None:
