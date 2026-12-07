@@ -18,7 +18,7 @@ import asyncio
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
-from .base import ReadBackFailed, WallboxUnreachable
+from .base import ReadBackFailed, WallboxUnreachable, WriteRefused
 
 TIMEOUT_S = 3.0
 REQUEST_GAP_S = 0.5  # between the blocks of one read, as in the check that read a real charger (#431)
@@ -112,13 +112,14 @@ class ModbusWallbox:
         if response.isError():
             code = getattr(response, "exception_code", None)
             if code in (1, 2, 3, 6) and self.maker == "weidmueller":
-                raise WallboxUnreachable(
+                raise WriteRefused(
                     "Die Wallbox hat die Einstellung nicht angenommen. Vielleicht lässt ihre Firmware das von außen "
                     "nicht zu. Ändere es in der App von Weidmüller oder im Webserver der Wallbox.")
+            if code in (1, 2, 3, 6):
+                raise WriteRefused(
+                    "Die Wallbox hat die Einstellung nicht angenommen. Vermutlich lässt sie sich gerade nur über ihre "
+                    "eigene App steuern: Stelle in der App „Fox Switch“ die Verbindungsart „Modbus TCP“ ein.")
             raise WallboxUnreachable(
-                "Die Wallbox hat die Einstellung nicht angenommen. Vermutlich lässt sie sich gerade nur über ihre "
-                "eigene App steuern: Stelle in der App „Fox Switch“ die Verbindungsart „Modbus TCP“ ein."
-                if code in (1, 2, 3, 6) else
                 f"Die Wallbox hat die Einstellung mit einer Fehlermeldung abgelehnt (Fehlernummer {code}). Versuche "
                 "es in ein paar Minuten noch einmal. Klappt es dann nicht, erstelle unter Mehr → Diagnose einen "
                 "Bericht.")

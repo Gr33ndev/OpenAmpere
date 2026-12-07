@@ -26,6 +26,10 @@ class NotPrepared(WallboxUnreachable):
     not unreachable, so it is not shown as away."""
 
 
+class WriteRefused(WallboxUnreachable):
+    """A write the wallbox refused as not allowed (Modbus exception 1–3 or 6): it did not take it (#671)."""
+
+
 class ReadBackFailed(WallboxUnreachable):
     """A write that may have reached the wallbox: its answer was lost, or reading it back failed (#464)."""
 

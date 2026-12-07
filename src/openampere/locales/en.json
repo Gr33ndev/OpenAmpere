@@ -487,6 +487,7 @@
     "modbusWriteNotConnected": "The wallbox at {host} does not accept a Modbus connection right now. On EKD systems the previous smartbox is usually the reason: disconnect it from the network (pull its LAN cable) or from power and try again.",
     "modbusWriteRejected": "The wallbox did not accept the setting. It can probably only be controlled through its own app right now: in the “Fox Switch” app, set the connection type “Modbus TCP”.",
     "weidmuellerWriteRefused": "The wallbox did not take the setting. Maybe its firmware does not allow this from outside. Change it in the Weidmüller app or in the web server of the wallbox.",
+    "restartRefused": "The wallbox did not take the restart. Restart it by switching its circuit breaker off and on again briefly.",
     "workModeNotSettable": "OpenAmpere cannot set the work mode of this wallbox.",
     "unknownWorkMode": "Unknown work mode.",
     "workModeControlOff": "Changes to devices are switched off. Set them to “Active” under Devices, then OpenAmpere can change the work mode of the wallbox.",

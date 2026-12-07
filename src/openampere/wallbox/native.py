@@ -70,7 +70,7 @@ from .. import ha_app, tuya
 from ..outbound import in_home_network
 from ..probe import host_addresses
 from ..runtime import Runtime
-from .base import NotPrepared, ReadBackFailed, Reading, WallboxUnreachable
+from .base import NotPrepared, ReadBackFailed, Reading, WallboxUnreachable, WriteRefused
 from .de_tuya import DeTuyaCharger
 from .foxess import FoxEssChargerLive
 from .goe import GoeChargerLive, GoeHttp
@@ -586,6 +586,12 @@ class NativeWallboxes:
                 await self._setting_writer(wb, address).set({address: 1}, write_only=frozenset({address}))
         except ReadBackFailed as err:  # the answer may be lost as the wallbox goes down
             self._log(wb, "restart", True, False, f"unbestätigt: {err.message}", source=source)
+        except WriteRefused:  # neither app of the wallbox offers a restart: only its power
+            message = ("Die Wallbox hat den Neustart nicht angenommen. Starte sie neu, indem du ihren "
+                       "Sicherungsautomaten kurz aus- und wieder einschaltest.")
+            self._log(wb, "restart", True, False, f"Fehler: {message}", source=source)
+            raise ValueError("Die Wallbox hat den Neustart nicht angenommen. Starte sie neu, indem du ihren "
+                             "Sicherungsautomaten kurz aus- und wieder einschaltest.") from None
         except WallboxUnreachable as err:
             self._log(wb, "restart", True, False, f"Fehler: {err.message}", source=source)
             raise ValueError(err.message) from None

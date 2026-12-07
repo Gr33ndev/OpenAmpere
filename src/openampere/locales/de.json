@@ -487,6 +487,7 @@
     "modbusWriteNotConnected": "Die Wallbox unter {host} nimmt gerade keine Modbus-Verbindung an. Bei Anlagen von EKD ist meist die bisherige Smartbox der Grund: Trenne sie vom Netzwerk (LAN-Kabel ziehen) oder vom Strom und versuche es noch einmal.",
     "modbusWriteRejected": "Die Wallbox hat die Einstellung nicht angenommen. Vermutlich lässt sie sich gerade nur über ihre eigene App steuern: Stelle in der App „Fox Switch“ die Verbindungsart „Modbus TCP“ ein.",
     "weidmuellerWriteRefused": "Die Wallbox hat die Einstellung nicht angenommen. Vielleicht lässt ihre Firmware das von außen nicht zu. Ändere es in der App von Weidmüller oder im Webserver der Wallbox.",
+    "restartRefused": "Die Wallbox hat den Neustart nicht angenommen. Starte sie neu, indem du ihren Sicherungsautomaten kurz aus- und wieder einschaltest.",
     "workModeNotSettable": "Bei dieser Wallbox kann OpenAmpere den Betriebsmodus nicht einstellen.",
     "unknownWorkMode": "Unbekannter Betriebsmodus.",
     "workModeControlOff": "Änderungen an Geräten sind ausgeschaltet. Stelle sie unter Geräte auf „Aktiv“, dann kann OpenAmpere den Betriebsmodus der Wallbox ändern.",
