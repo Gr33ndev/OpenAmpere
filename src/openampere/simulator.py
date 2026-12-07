@@ -334,6 +334,12 @@ class SimulatedInverter:
         return bytes([function | 0x80, ILLEGAL_FUNCTION])
 
     async def serve_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        # a client that closed its connection right before is counted until its handler has read the end; a busy
+        # test run can accept the next connection first, so a moment's grace before refusing
+        for _ in range(10):
+            if self.connections < self.max_connections:
+                break
+            await asyncio.sleep(0.005)
         if self.connections >= self.max_connections:
             log.warning("connection refused: limit of %d reached", self.max_connections)
             writer.close()
