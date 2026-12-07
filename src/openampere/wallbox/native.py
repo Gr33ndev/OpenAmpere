@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Wallboxes OpenAmpere reads and controls itself, without evcc (#318): the portable dé wallbox over Tuya, the
 FoxESS AC EV Charger over Modbus TCP, shown (#439), simulated (#440) and, once its owner agrees, controlled (#465), the
-Weidmüller AC SMART over Modbus TCP, only shown (#523), and the go-e Charger over its local HTTP API, only shown (#597).
+Weidmüller AC SMART over Modbus TCP, only shown (#523; its stored current limit and a restart on request, #671), and the go-e Charger over its local HTTP API, only shown (#597).
 
 - Every model is a class in MODELS with the same face: key, label, protocol ("tuya", "modbus" or "http"), the modes
   it offers, read_only, and interpret() that turns what the wallbox answered into a base.Reading. reader() gives what a
@@ -10,7 +10,9 @@ Weidmüller AC SMART over Modbus TCP, only shown (#523), and the go-e Charger ov
   or goe.GoeHttp, which only sends GET requests for the status); all read with status() and fail with an error that
   has a German message. Only a model that is not
   read_only, or is `controllable`, has set_current() and start(); only the Tuya connection (device()) and a
-  ModbusWallbox made with the model's `writable` registers in _write() can write.
+  ModbusWallbox made with the model's `writable` registers in _write() can write. A stored setting of the wallbox
+  itself (the work mode #464, the current limit and a restart #671) is written once on the owner's request, each
+  with a ModbusWallbox that may write only that one register.
 - A `controllable` model (the FoxESS charger, #465) is read only and simulated until the owner switches on real
   control for that wallbox (NativeWallbox.control): read_only(), simulated() and real() say what a wallbox is now.
   Real control of the charger: only in its work mode "controlled"; before the first write after a (re)connection the
@@ -68,7 +70,7 @@ from .. import ha_app, tuya
 from ..outbound import in_home_network
 from ..probe import host_addresses
 from ..runtime import Runtime
-from .base import NotPrepared, ReadBackFailed, Reading, WallboxUnreachable
+from .base import NotPrepared, ReadBackFailed, Reading, WallboxUnreachable, WriteRefused
 from .de_tuya import DeTuyaCharger
 from .foxess import FoxEssChargerLive
 from .goe import GoeChargerLive, GoeHttp
@@ -506,6 +508,97 @@ class NativeWallboxes:
         self._log(wb, "work_mode", mode, False, "ok", source=source, before=before)
         live.updated = min(live.updated, time.time() - POLL_S)  # read again with the next poll: the status follows
         return {"dry_run": False, "work_mode": now_mode}
+
+    def _setting_target(self, wallbox_id: str, register: str) -> tuple[NativeWallbox, Live, Reading]:
+        """The checks before a stored setting is written once on request (#671): a model with this register, the
+        master switch on, and the wallbox answering at its address now (not a switched-off one, or a device the router
+        has given its old address to)."""
+        wb = next((w for w in self.wallboxes if w.id == wallbox_id), None)
+        if wb is None:
+            raise ValueError("Diese Wallbox gibt es nicht.")
+        if getattr(MODELS[wb.model], register, None) is None:
+            raise ValueError("Bei dieser Wallbox kann OpenAmpere das nicht einstellen.")
+        if not self.runtime.config.control.enabled:
+            raise ValueError("Änderungen an Geräten sind ausgeschaltet. Stelle sie unter Geräte auf „Aktiv“, dann "
+                             "kann OpenAmpere die Wallbox einstellen.")
+        reading = self.fresh(wb)
+        if not wb.enabled or reading is None:
+            raise ValueError("Die Wallbox antwortet gerade nicht. Einstellen kann OpenAmpere sie erst, wenn sie "
+                             "wieder erreichbar ist.")
+        return wb, self.live.setdefault(wb.id, Live()), reading
+
+    def _setting_writer(self, wb: NativeWallbox, address: int) -> ModbusWallbox:
+        model = MODELS[wb.model]
+        return ModbusWallbox(wb.host, wb.port or model.port, wb.unit or model.unit, model.ranges, model.optional,
+                             writable=frozenset({address}), maker=getattr(model, "maker", "foxess"))
+
+    async def set_user_limit(self, wallbox_id: str, current_a, source: str | None = None) -> dict:
+        """The stored current limit of the user (Weidmüller 702, #671): written once on request, like the work mode
+        (#464), never by the control. The wallbox's own limits stay the upper bound."""
+        wb, live, reading = self._setting_target(wallbox_id, "user_limit_register")
+        try:
+            current = int(current_a)
+        except (TypeError, ValueError, OverflowError):  # e.g. a text or Infinity in the JSON
+            raise ValueError("Ungültiger Ladestrom.") from None
+        max_current_a = reading.user_limit_max_a
+        if max_current_a is None:
+            raise ValueError("Die Wallbox nennt gerade keine Grenzen für den Ladestrom. Versuche es nach der nächsten "
+                             "Abfrage noch einmal.")
+        if not 6 <= current <= max_current_a:
+            raise ValueError(f"Der Ladestrom muss zwischen 6 und {max_current_a} A liegen.")
+        before = reading.user_limit_a
+        if self.runtime.config.control.dry_run:
+            self._log(wb, "user_limit", current, True, "nicht gesendet (Testmodus)", source=source, before=before)
+            return {"dry_run": True}
+        address = MODELS[wb.model].user_limit_register
+        try:
+            async with live.lock:  # never at the same time as the poll: the wallbox takes only one connection
+                back = await self._setting_writer(wb, address).write(address, current)
+        except ReadBackFailed as err:
+            self._log(wb, "user_limit", current, False, f"unbestätigt: {err.message}", source=source, before=before)
+            live.updated = min(live.updated, time.time() - POLL_S)
+            raise ValueError(err.message) from None
+        except WallboxUnreachable as err:
+            self._log(wb, "user_limit", current, False, f"Fehler: {err.message}", source=source, before=before)
+            raise ValueError(err.message) from None
+        live.updated = min(live.updated, time.time() - POLL_S)  # read again with the next poll
+        if back != current:
+            self._log(wb, "user_limit", current, False, f"Rücklesen abweichend: {back}", source=source, before=before)
+            raise ValueError("Die Wallbox hat den Ladestrom nicht übernommen.")
+        if live.reading is not None:
+            live.reading.user_limit_a = back
+        self._log(wb, "user_limit", current, False, "ok", source=source, before=before)
+        return {"dry_run": False}
+
+    async def restart(self, wallbox_id: str, source: str | None = None) -> dict:
+        """Restarts the wallbox (Weidmüller 920, #671) on request, not while it charges: that would cut the charge
+        off under load. It cannot be read back; the wallbox is away for a while and then read as usual."""
+        wb, live, reading = self._setting_target(wallbox_id, "restart_register")
+        if reading.charging:
+            raise ValueError("Die Wallbox lädt gerade. Beende die Ladung im Auto oder ziehe den Stecker, dann kannst du sie "
+                             "neu starten.")
+        if self.runtime.config.control.dry_run:
+            self._log(wb, "restart", True, True, "nicht gesendet (Testmodus)", source=source)
+            return {"dry_run": True}
+        address = MODELS[wb.model].restart_register
+        try:
+            async with live.lock:
+                await self._setting_writer(wb, address).set({address: 1}, write_only=frozenset({address}))
+        except ReadBackFailed as err:  # the answer may be lost as the wallbox goes down
+            self._log(wb, "restart", True, False, f"unbestätigt: {err.message}", source=source)
+        except WriteRefused:  # neither app of the wallbox offers a restart: only its power
+            message = ("Die Wallbox hat den Neustart nicht angenommen. Starte sie neu, indem du ihren "
+                       "Sicherungsautomaten kurz aus- und wieder einschaltest.")
+            self._log(wb, "restart", True, False, f"Fehler: {message}", source=source)
+            raise ValueError("Die Wallbox hat den Neustart nicht angenommen. Starte sie neu, indem du ihren "
+                             "Sicherungsautomaten kurz aus- und wieder einschaltest.") from None
+        except WallboxUnreachable as err:
+            self._log(wb, "restart", True, False, f"Fehler: {err.message}", source=source)
+            raise ValueError(err.message) from None
+        else:
+            self._log(wb, "restart", True, False, "ok", source=source)
+        live.updated = min(live.updated, time.time() - POLL_S)
+        return {"dry_run": False}
 
     async def set_control(self, wallbox_id: str, on: bool, source: str | None = None) -> NativeWallbox:
         """The owner switches real control of a controllable wallbox on or off (#465). Switched on, the simulation
@@ -1464,6 +1557,9 @@ class NativeWallboxes:
                 "above_limit": None if live.above_limit is None or reading is None else {
                     "lowest_a": live.above_limit[0], "limit_a": live.above_limit[1], "source": live.above_limit[2]},
                 "work_modes": list(getattr(MODELS[wb.model], "work_modes", None) or ()),  # settable (#464)
+                # a stored current limit and a restart, each written once on request (#671)
+                "user_limit": getattr(MODELS[wb.model], "user_limit_register", None) is not None,
+                "restart": getattr(MODELS[wb.model], "restart_register", None) is not None,
                 "simulation": self._plan_view(live.plan) if self.simulates(wb) else None,
             })
         return {"wallboxes": items, "models": [model_info(m) for m in MODELS.values()],

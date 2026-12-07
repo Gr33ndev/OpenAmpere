@@ -1423,6 +1423,24 @@ def create_app(runtime: Runtime) -> FastAPI:
             raise HTTPException(400, str(err)) from None
         return {**result, **wallboxes.view()}
 
+    @app.post("/api/wallboxes/{wallbox_id}/limit")
+    async def wallbox_limit(wallbox_id: str, request: Request, body: dict = Body(...)):
+        """The stored current limit of a Weidmüller wallbox (#671), written once on request."""
+        try:
+            result = await wallboxes.set_user_limit(wallbox_id, body.get("current_a"), source=actor(request))
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from None
+        return {**result, **wallboxes.view()}
+
+    @app.post("/api/wallboxes/{wallbox_id}/restart")
+    async def wallbox_restart(wallbox_id: str, request: Request):
+        """Restarts a Weidmüller wallbox on request (#671), not while it charges."""
+        try:
+            result = await wallboxes.restart(wallbox_id, source=actor(request))
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from None
+        return {**result, **wallboxes.view()}
+
     @app.post("/api/wallboxes/{wallbox_id}/control")
     async def wallbox_control(wallbox_id: str, request: Request, body: dict = Body(...)):
         """Real control of a FoxESS charger switched on or off by its owner, after the question in the app (#465)."""

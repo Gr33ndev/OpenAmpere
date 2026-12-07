@@ -26,6 +26,10 @@ class NotPrepared(WallboxUnreachable):
     not unreachable, so it is not shown as away."""
 
 
+class WriteRefused(WallboxUnreachable):
+    """A write the wallbox refused as not allowed (Modbus exception 1–3 or 6): it did not take it (#671)."""
+
+
 class ReadBackFailed(WallboxUnreachable):
     """A write that may have reached the wallbox: its answer was lost, or reading it back failed (#464)."""
 
@@ -57,6 +61,10 @@ class Reading:
     max_power_w: float | None = None  # its highest charging power, None: not told
     power_setpoint_w: float | None = None  # the power it is set to (FoxESS 0x3002), None: not told
     switching_phases: bool = False  # it is switching between one and three phases right now (FoxESS status 9)
+    # a stored current limit the owner can set through OpenAmpere (Weidmüller 702, #671), and the highest value it
+    # may take (the limits of the wallbox and of its installation); None: not settable
+    user_limit_a: int | None = None
+    user_limit_max_a: int | None = None
 
     def phases(self) -> int:
         """Phases to calculate with: those that charge now, otherwise all that are connected."""

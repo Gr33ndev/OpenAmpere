@@ -1015,11 +1015,16 @@ class SimulatedFoxCharger(SimulatedInverter):
 
 class SimulatedWeidmueller(SimulatedInverter):
     """Weidmüller AC SMART VALUE (wallbox/weidmueller.py, #523): holding registers, unit 255, values of 4 bytes with
-    the low word first. `charging`: a car charges at 16 A on three phases. Refuses every write (OpenAmpere only shows
-    it) and keeps every function code in `functions`; like the real wallbox it takes only one connection at a time."""
+    the low word first. `charging`: a car charges at 16 A on three phases. Refuses every write unless `settable`, which
+    takes the two settings the owner changes on request (#671): the current limit of the user (702, read back) and a
+    restart (920, counted in `restarts`). Keeps every function code in `functions`; like the real wallbox it takes
+    only one connection at a time."""
 
-    def __init__(self, *, unit: int = 255, charging: bool = False, firmware: str = "01.05.00") -> None:
-        self.unit = unit
+    SETTABLE = (702, 920)
+
+    def __init__(self, *, unit: int = 255, charging: bool = False, firmware: str = "01.05.00",
+                 settable: bool = False) -> None:
+        self.unit, self.settable, self.restarts = unit, settable, 0
         self.max_connections, self.connections, self.latency_s, self.fault_rate = 1, 0, 0.0, 0.0
         self.map, self.model, self.serial, self.read_only = None, "AC SMART VALUE", "", True
         self.strict_function = False
@@ -1052,9 +1057,26 @@ class SimulatedWeidmueller(SimulatedInverter):
 
     def handle(self, pdu: bytes) -> bytes:
         self.functions.append(pdu[0])
+        if self.settable and pdu[0] in (6, 16):
+            return self._set(pdu)
         if pdu[0] != 3:
             return bytes([pdu[0] | 0x80, ILLEGAL_FUNCTION])
         return super().handle(pdu)
+
+    def _set(self, pdu: bytes) -> bytes:
+        address = struct.unpack(">H", pdu[1:3])[0]
+        if pdu[0] == 6:
+            words = [struct.unpack(">H", pdu[3:5])[0]]
+        else:
+            count = struct.unpack(">H", pdu[3:5])[0]
+            words = list(struct.unpack(f">{count}H", pdu[6:6 + count * 2]))
+        if len(words) != 1 or address not in self.SETTABLE:
+            return bytes([pdu[0] | 0x80, ILLEGAL_ADDRESS])
+        if address == 920:
+            self.restarts += words[0] == 1
+        else:
+            self.regs[address] = words[0]
+        return pdu[:5]
 
 
 class SimulatedGoe:

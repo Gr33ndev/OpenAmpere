@@ -18,7 +18,7 @@ import asyncio
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
-from .base import ReadBackFailed, WallboxUnreachable
+from .base import ReadBackFailed, WallboxUnreachable, WriteRefused
 
 TIMEOUT_S = 3.0
 REQUEST_GAP_S = 0.5  # between the blocks of one read, as in the check that read a real charger (#431)
@@ -29,9 +29,11 @@ class ModbusWallbox:
     may not have (e.g. single-phase chargers), skipped when the wallbox refuses them as unknown addresses."""
 
     def __init__(self, host: str, port: int, unit: int, ranges: tuple[tuple[int, int], ...],
-                 optional: tuple[tuple[int, int], ...] = (), writable: frozenset[int] = frozenset()) -> None:
+                 optional: tuple[tuple[int, int], ...] = (), writable: frozenset[int] = frozenset(),
+                 maker: str = "foxess") -> None:
+        """maker: whose wallbox it is, for where the owner can change a setting the wallbox refuses (#671)."""
         self.host, self.port, self.unit = host, port, unit
-        self.ranges, self.optional, self.writable = ranges, optional, writable
+        self.ranges, self.optional, self.writable, self.maker = ranges, optional, writable, maker
 
     async def status(self) -> dict[int, int]:
         """address -> word of every block that answered."""
@@ -109,10 +111,15 @@ class ModbusWallbox:
                 "nach der nächsten Abfrage der Wallbox.")
         if response.isError():
             code = getattr(response, "exception_code", None)
+            if code in (1, 2, 3, 6) and self.maker == "weidmueller":
+                raise WriteRefused(
+                    "Die Wallbox hat die Einstellung nicht angenommen. Vielleicht lässt ihre Firmware das von außen "
+                    "nicht zu. Ändere es in der App von Weidmüller oder im Webserver der Wallbox.")
+            if code in (1, 2, 3, 6):
+                raise WriteRefused(
+                    "Die Wallbox hat die Einstellung nicht angenommen. Vermutlich lässt sie sich gerade nur über ihre "
+                    "eigene App steuern: Stelle in der App „Fox Switch“ die Verbindungsart „Modbus TCP“ ein.")
             raise WallboxUnreachable(
-                "Die Wallbox hat die Einstellung nicht angenommen. Vermutlich lässt sie sich gerade nur über ihre "
-                "eigene App steuern: Stelle in der App „Fox Switch“ die Verbindungsart „Modbus TCP“ ein."
-                if code in (1, 2, 3, 6) else
                 f"Die Wallbox hat die Einstellung mit einer Fehlermeldung abgelehnt (Fehlernummer {code}). Versuche "
                 "es in ein paar Minuten noch einmal. Klappt es dann nicht, erstelle unter Mehr → Diagnose einen "
                 "Bericht.")

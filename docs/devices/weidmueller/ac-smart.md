@@ -5,7 +5,7 @@
 
 **Applies to:** Weidmüller AC SMART ECO, VALUE and ADVANCED wallboxes · **Sold as:** "AMPERE.Charge" (EKD, the VALUE
 with 11 kW, about 2023–2024) · **OpenAmpere:** wallbox module `weidmueller_ac_smart` (`src/openampere/wallbox/weidmueller.py`)
-· **Support:** display only (live view and the read-only check of the setup) · **Confirmed on a real device:** the live view and the check of an EKD unit,
+· **Support:** display only (live view and the read-only check of the setup); on request of the owner the stored current limit and a restart · **Confirmed on a real device:** the live view and the check of an EKD unit,
 idle and charging on three phases ([#672](https://github.com/Gr33ndev/OpenAmpere/issues/672))
 
 ## Summary
@@ -15,7 +15,8 @@ idle and charging on three phases ([#672](https://github.com/Gr33ndev/OpenAmpere
 - Values of 4 bytes come with the **low word first**; the document does not say so, evcc found it on real devices and
   an EKD unit confirms it ([#672](https://github.com/Gr33ndev/OpenAmpere/issues/672)).
 - OpenAmpere only shows the wallbox: state, power, current and voltage per phase, the energy of the charge, its limits.
-  It never writes; the only mode is "manual".
+  It never controls it; the only mode is "manual". On request of the owner it writes two settings once: the stored
+  current limit of the user (702) and a restart (920) ([#671](https://github.com/Gr33ndev/OpenAmpere/issues/671)).
 - Control would work as a satellite box (a load management current renewed within a timeout). When the controller
   goes away, the wallbox charges on with its fallback current, like the FoxESS charger
   ([foxess/ac-charger.md](../foxess/ac-charger.md)): control needs the same safety rules and a confirmation on a real
@@ -34,7 +35,7 @@ All holding registers (FC03), unit id 255. "4 bytes" = two registers, low word f
 | 305–306 | Duration of the charge since the authorisation; also counts while the car is plugged in but not charging | 4 bytes, s | R | documented; counting while idle derived | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) (a plausible value of several hours while idle) |
 | 307–311 | Available / maintenance, cable current limit (INT, −1 = error), lock closed, charge released, cable or socket | U16 | R | documented; read, not used | Weidmüller document |
 | 317 | Phases: 0 = one, 1 = three (stored) | U16 | R/W | documented, confirmed (1 on a unit set to three phases); which one a satellite follows is open | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) |
-| 318 | Phases set by the load management (not stored) | U16 | R/W | documented | Weidmüller document |
+| 318 | Phases set by the load management (not stored); cannot be set to 1 (three) while 317 is 0 (one) | U16 | R/W | documented; the dependency on 317 derived (an owner's test with a Modbus app) | Weidmüller document; [#671](https://github.com/Gr33ndev/OpenAmpere/issues/671) |
 | 319 | Installed phases (enum, 0 = one phase) | U16 | R | documented, confirmed (1 on a three-phase unit) | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) |
 | 400–405 | Voltage L1–L3 (RMS) | 4 bytes each, mV | R | documented, confirmed (L1–L3, idle and charging) | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) |
 | 406–411 | Current L1–L3 (RMS) | 4 bytes each, mA | R | documented, confirmed (three phases charging) | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) |
@@ -46,10 +47,11 @@ All holding registers (FC03), unit id 255. "4 bytes" = two registers, low word f
 | 457–460 | Total energy | 8 bytes, Wh | R | documented; stays 0 on ECO and VALUE (derived) | Weidmüller document; evcc-io/evcc#35118 |
 | 700 | Current limit of the wallbox | U16, A | R | documented | Weidmüller document |
 | 701 | Current limit set at installation (stored) | U16, A | R/W | documented | Weidmüller document |
-| 702 | Current limit of the user (stored) | U16, A | R/W | documented; on EKD units the Ampere.IQ app writes it (derived) | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) |
+| 702 | Current limit of the user (stored) | U16, A | R/W | documented; on EKD units the Ampere.IQ app writes it (derived); an owner wrote it with a Modbus app and the wallbox took it (confirmed) | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672), [#671](https://github.com/Gr33ndev/OpenAmpere/issues/671) |
 | 704 | Plug and charge (charging without authorisation) | U16 | R/W | documented | Weidmüller document |
 | 705 | External charge release (not stored) | U16 | R/W | documented | Weidmüller document |
 | 846–851 | Firmware version | ASCII, 12 bytes, the first character of each register in the low byte | R | documented, confirmed (byte order) | Weidmüller document; [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672), [#703](https://github.com/Gr33ndev/OpenAmpere/issues/703) |
+| 920 | Restart: writing 1 restarts the wallbox | U16 | W | confirmed (one EKD unit: an owner restarted it with a Modbus app); not in the register document; which function code the owner's app used is open (OpenAmpere writes it with function code 6, a single register) | the owner's account in [#671](https://github.com/Gr33ndev/OpenAmpere/issues/671) |
 | 7132–7133 | OCPP server port (stored) | 4 bytes | R/W | documented; not used | Weidmüller document |
 | 7209 | OCPP on (stored, needs a restart) | U16 | R/W | documented; not used | Weidmüller document |
 | 995 | Modbus over 0 = Ethernet, 1 = WLAN (stored, needs a restart) | U16 | R/W | documented | Weidmüller document |
@@ -71,6 +73,7 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 | Text (firmware 846–851, addresses 5606–) comes with the first character of each register in the low byte. | confirmed | [#703](https://github.com/Gr33ndev/OpenAmpere/issues/703): an owner read 0x3931 at the start of an address beginning with "19"; the firmware of the EKD unit in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) reads as a plain version this way, and with its characters swapped in pairs plus a stray character the other way |
 | 32-bit values come with the low word first. | confirmed | evcc-io/evcc#15261, evcc-io/evcc#35118 and evcc-io/evcc#35123 (behaviour seen on devices; evcc's `charger/weidmüller.go` is not MIT, nothing taken from it); diagnostics report of an EKD unit in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672): the voltage of L1 reads as about 236 V, which only this word order gives |
 | With a car plugged in but not charging, an EKD unit showed a voltage only on L1 and none on L2 and L3, so the live view counted one installed phase. Set to three phases, the same unit showed about 236 V on L1, L2 and L3 without a car, and the live view counted three. The owner confirmed it was set to one phase before. So it does not measure behind its contactor, and the voltages on L2 and L3 follow the phase setting: the live view, which counts the phases from the voltages, shows the set phases. | confirmed (one unit) | diagnostics reports and the owner's answer in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) |
+| The owner can switch the phases only in the wallbox's web server; neither the Ampere.IQ app nor the Weidmüller app offers it. The Ampere.IQ app does not switch phases either: on three phases a surplus charge needs at least about 4.1 kW (6 A per phase), so an owner sets the wallbox to one phase for surplus charging in summer. | derived (the owner's account) | [#671](https://github.com/Gr33ndev/OpenAmpere/issues/671) |
 | On an EKD unit the Ampere.IQ app controls charging through the stored user limit 702 (0 in surplus charging without a surplus, 16 A in normal charging), not as a satellite box: 11000 and 11001 were 0, 11052 and 11054 were 0, 11050 held 60000 ms. | derived (the owner's account), confirmed (register values) | check report and the owner's account in [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672) |
 | Control as a satellite box: write 11052, then set 11050 again before it runs out (the application note's example: 60 s). | documented | application note "Einbindung der AC Smart in Lade-/Lastmanagement" (2023-05, attached in evcc-io/evcc#15261) |
 | Without its control box a satellite charges at the minimum of 6 A (manual); evcc saw it fall back about 65 s after evcc stopped. It charges on, it does not stop. | documented (manual), derived (evcc) | operating manual; evcc-io/evcc#35123 |
@@ -88,7 +91,8 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 
 | Decision | Why | Issue/PR |
 |---|---|---|
-| Display only: never written, only the mode "manual"; its power counts in the house load like any wallbox. | Control is not confirmed on a real device; when OpenAmpere stops, the wallbox would charge on with its fallback current. | [#523](https://github.com/Gr33ndev/OpenAmpere/issues/523) |
+| Display only: never controlled, only the mode "manual"; its power counts in the house load like any wallbox. | Control is not confirmed on a real device; when OpenAmpere stops, the wallbox would charge on with its fallback current. | [#523](https://github.com/Gr33ndev/OpenAmpere/issues/523) |
+| On request the owner sets the stored current limit (702, 6 A up to the lower of 700 and 701) and restarts the wallbox (920): each written once after a question in the app, with the master switch and the test mode, read back (702), in the control log. No restart while it charges. Never written by a control: the register document warns not to write stored registers cyclically. | The Weidmüller app offers no restart, and EKD owners asked for both; a one-time setting needs no watchdog. The phase setting (317) waits: before a switch the charge must pause first. | [#671](https://github.com/Gr33ndev/OpenAmpere/issues/671) |
 | The energy of the charge (430–431) is read as mWh. | Read as Wh, as the register document says, a real charge came out as thousands of kWh and was dropped as implausible. | [#715](https://github.com/Gr33ndev/OpenAmpere/issues/715) |
 | Text is read with the first character of each register in the low byte. | Two readings on real devices agree; before, the firmware showed with its characters swapped in pairs. | [#703](https://github.com/Gr33ndev/OpenAmpere/issues/703) |
 | One short connection per read, closed right away. | The wallbox takes only one Modbus client; holding it would lock out the owner's app and other tools. | [#523](https://github.com/Gr33ndev/OpenAmpere/issues/523); `wallbox/modbus.py` |
@@ -101,6 +105,7 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 - Whether other firmware versions also give the energy of the charge (430–431) in mWh (one report so far, [#715](https://github.com/Gr33ndev/OpenAmpere/issues/715)).
 - What 11054 holds after power-up (0 on one EKD unit that is no satellite box, [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672)); what the wallbox does when 11050 runs out.
 - Which phase register a satellite follows, 317 or 318.
+- Whether the wallbox takes the restart (920) with function code 6 as well as 16, and how long it is away after it.
 - Whether something else (the previous smartbox, evcc) still holds its Modbus connection on EKD systems.
 - Whether 310 (charge released) or 705 (external charge release) show the state of the digital input for the grid
   operator's control box.

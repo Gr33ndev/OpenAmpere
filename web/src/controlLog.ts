@@ -158,6 +158,10 @@ function wallboxText(name: string, action: unknown, value: unknown, before?: unk
       return before == null ? t("settings.controlLog.wallboxWorkMode", { name, mode })
         : t("settings.controlLog.wallboxWorkModeFrom", { name, mode, before: names[str(before)] ?? str(before) });
     }
+    case "user_limit": // the stored current limit of the wallbox itself (#671), with the one it had before
+      return before == null ? t("settings.controlLog.wallboxUserLimit", { name, current: str(value) })
+        : t("settings.controlLog.wallboxUserLimitFrom", { name, current: str(value), before: str(before) });
+    case "restart": return t("settings.controlLog.wallboxRestart", { name });
     case "priority_soc": return t("settings.controlLog.wallboxBatteryPriority", { name, soc: pct(value) });
     case "plan": {
       const plan = obj(value);

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright the OpenAmpere contributors
 # SPDX-License-Identifier: MIT
 """Weidmüller AC SMART (ECO, VALUE, ADVANCED), sold by EKD as "AMPERE.Charge" (#523): the read-only check (#325) and
-the live view, read only.
+the live view, read only, with two stored settings the owner changes on request (#671).
 
 Register addresses as facts (nothing copied): Weidmüller's "AC SMART ECO / VALUE / ADVANCED Modbus-Register"
 (2933050000 Rev. 02, 2023-06), public on Weidmüller's website. Holding registers, function code 3, unit id 255, port 502,
@@ -11,7 +11,9 @@ OpenAmpere gets none (the messages in modbus.py say so).
 
 OpenAmpere only shows this wallbox. Control (a satellite box with a load management current and a timeout) comes only
 after reports from real devices: when the controller goes away, the wallbox charges on with its fallback current, like
-the FoxESS charger (#465).
+the FoxESS charger (#465). On request of the owner it writes once, never on its own (#671): the stored current limit of
+the user (702, what the EKD app sets) and a restart (920, not in the register document; an owner restarted an EKD unit
+with it).
 """
 
 from __future__ import annotations
@@ -141,8 +143,14 @@ class WeidmuellerAcSmart(Wallbox):
         }
 
 
+USER_LIMIT = 702  # current limit of the user, A (stored)
+RESTART = 920  # 1 restarts the wallbox
+MIN_CURRENT_A = 6
+
+
 class WeidmuellerAcSmartLive:
-    """The wallbox as one OpenAmpere shows itself (native.py), read only: never written, only the mode "manual"."""
+    """The wallbox as one OpenAmpere shows itself (native.py), read only: never controlled, only the mode "manual".
+    The owner can set its stored current limit and restart it, each written once on request (#671)."""
     key = WeidmuellerAcSmart.key  # the same key as the check: a readable check fills in the setup
     label = WeidmuellerAcSmart.label
     sold_by = WeidmuellerAcSmart.sold_by
@@ -154,6 +162,8 @@ class WeidmuellerAcSmartLive:
     # charge controller (300–311), measurements (400–419), energy of the last charge (430–431), limits (700–702)
     ranges = ((300, 12), (400, 20), (430, 2), (700, 3))
     optional = ((FIRMWARE, 6),)
+    user_limit_register, restart_register = USER_LIMIT, RESTART
+    maker = "weidmueller"  # for the text of a refused write (modbus.py)
 
     @classmethod
     def interpret(cls, values: dict[int, int]) -> Reading:
@@ -190,5 +200,8 @@ class WeidmuellerAcSmartLive:
         if limits and 6 <= min(limits) <= 80:
             r.max_current_a = min(limits)
             r.steps_a = list(range(6, r.max_current_a + 1))
+        fixed = [a for a in (values.get(700), values.get(701)) if a]  # the wallbox's and the installation's limit
+        if USER_LIMIT in values and fixed and MIN_CURRENT_A <= min(fixed) <= MAX_PLAUSIBLE_A:
+            r.user_limit_a, r.user_limit_max_a = values[USER_LIMIT], min(fixed)
         r.firmware = text(values, FIRMWARE, 6)
         return r

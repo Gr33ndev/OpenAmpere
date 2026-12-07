@@ -123,3 +123,182 @@ async def test_shown_as_a_wallbox_and_never_written(tmp_path, monkeypatch):
     assert item["reading"]["charging"] and item["reading"]["power_w"] == 11040
     assert set(wallbox.functions) == {3}
     assert MODELS["weidmueller_ac_smart"].read_only and not getattr(MODELS["weidmueller_ac_smart"], "controllable", False)
+
+
+async def settable_wallboxes(tmp_path, monkeypatch, wallbox, *, dry_run=False, enabled=True):
+    server, port = await serve(wallbox)
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    runtime.config.control.enabled, runtime.config.control.dry_run = enabled, dry_run
+    monkeypatch.setattr(type(runtime.collector), "stale", property(lambda self: False))
+    wallboxes = NativeWallboxes(runtime)
+    wallboxes.save([{"name": "Carport", "model": "weidmueller_ac_smart", "host": "127.0.0.1", "port": port}])
+    wallboxes.refresh()
+    await wallboxes.wait()
+    return server, runtime, wallboxes
+
+
+def wallbox_log(runtime):
+    return [(e["details"]["to"]["action"], e["details"]["to"]["value"], e["dry_run"], e["result"])
+            for e in reversed(runtime.storage.control_log(50)) if e["action"] == "wallbox"]
+
+
+def test_the_user_limit_and_its_range():
+    regs = SimulatedWeidmueller().regs
+    regs.update({700: 32, 701: 20, 702: 10})
+    r = WeidmuellerAcSmartLive.interpret(regs)
+    assert (r.user_limit_a, r.user_limit_max_a) == (10, 20)  # the limit of the installation, not the user's own
+    assert r.max_current_a == 10  # what it charges with at most now
+    del regs[701]
+    regs[700] = 0
+    assert WeidmuellerAcSmartLive.interpret(regs).user_limit_max_a is None  # no limit told: nothing to set
+
+
+async def test_the_owner_sets_the_current_limit(tmp_path, monkeypatch):
+    wallbox = SimulatedWeidmueller(settable=True)
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb_id = wallboxes.wallboxes[0].id
+        try:
+            assert wallboxes.view()["wallboxes"][0]["user_limit"] and wallboxes.view()["wallboxes"][0]["restart"]
+            assert await wallboxes.set_user_limit(wb_id, 10, source="test") == {"dry_run": False}
+            assert wallbox.regs[702] == 10 and wallboxes.fresh(wallboxes.wallboxes[0]).user_limit_a == 10
+            for wrong in (5, 17, "zehn", None):
+                with pytest.raises(ValueError):
+                    await wallboxes.set_user_limit(wb_id, wrong)
+            assert wallbox.regs[702] == 10
+            log = wallbox_log(runtime)
+            assert log == [("user_limit", 10, False, "ok")]
+            assert runtime.storage.control_log(1)[0]["details"]["from"]["value"] == 16  # the limit before
+        finally:
+            runtime.storage.close()
+
+
+async def test_the_current_limit_needs_the_master_switch_and_is_only_logged_in_test_mode(tmp_path, monkeypatch):
+    wallbox = SimulatedWeidmueller(settable=True)
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox, dry_run=True)
+    async with server:
+        wb_id = wallboxes.wallboxes[0].id
+        try:
+            assert await wallboxes.set_user_limit(wb_id, 10) == {"dry_run": True}
+            assert await wallboxes.restart(wb_id) == {"dry_run": True}
+            assert wallbox.regs[702] == 16 and wallbox.restarts == 0
+            assert [(a, d) for a, _, d, _ in wallbox_log(runtime)] == [("user_limit", True), ("restart", True)]
+            runtime.config.control.enabled = False
+            with pytest.raises(ValueError, match="ausgeschaltet"):
+                await wallboxes.set_user_limit(wb_id, 10)
+            with pytest.raises(ValueError, match="ausgeschaltet"):
+                await wallboxes.restart(wb_id)
+            assert set(wallbox.functions) == {3}
+        finally:
+            runtime.storage.close()
+
+
+async def test_the_owner_restarts_the_wallbox_but_not_while_it_charges(tmp_path, monkeypatch):
+    wallbox = SimulatedWeidmueller(settable=True, charging=True)
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            with pytest.raises(ValueError, match="lädt gerade"):
+                await wallboxes.restart(wb.id)
+            assert wallbox.restarts == 0
+            wallboxes.live[wb.id].reading.charging = False  # the charge ended
+            assert await wallboxes.restart(wb.id, source="test") == {"dry_run": False}
+            assert wallbox.restarts == 1 and 6 in wallbox.functions  # a single register, not read back
+            assert wallbox_log(runtime) == [("restart", True, False, "ok")]
+        finally:
+            runtime.storage.close()
+
+
+async def test_nothing_is_written_to_a_wallbox_that_does_not_answer_or_another_model(tmp_path, monkeypatch):
+    wallbox = SimulatedWeidmueller(settable=True)
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        try:
+            wb = wallboxes.wallboxes[0]
+            wallboxes.live[wb.id].updated = 0  # an old reading: not answering now
+            with pytest.raises(ValueError, match="antwortet gerade nicht"):
+                await wallboxes.set_user_limit(wb.id, 10)
+            with pytest.raises(ValueError, match="gibt es nicht"):
+                await wallboxes.restart("nothere")
+            wallboxes.save([{"name": "Garage", "model": "foxess_ac", "host": "127.0.0.1", "port": 1}])
+            with pytest.raises(ValueError, match="nicht einstellen"):
+                await wallboxes.restart(wallboxes.wallboxes[0].id)
+            assert set(wallbox.functions) == {3}
+        finally:
+            runtime.storage.close()
+
+
+async def test_a_refused_write_or_another_value_read_back(tmp_path, monkeypatch):
+    wallbox = SimulatedWeidmueller(settable=True)
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb_id = wallboxes.wallboxes[0].id
+        try:
+            wallbox.settable = False  # e.g. another firmware refuses the write (920 with function code 6)
+            with pytest.raises(ValueError, match="nicht angenommen") as refused:
+                await wallboxes.set_user_limit(wb_id, 10)
+            assert "App von Weidmüller" in str(refused.value) and "Fox" not in str(refused.value)
+            with pytest.raises(ValueError, match="Neustart nicht angenommen") as refused:
+                await wallboxes.restart(wb_id)  # neither app offers a restart: not sent there
+            assert "Sicherungsautomaten" in str(refused.value) and "App" not in str(refused.value)
+
+            async def other(self, address, value):
+                return 12
+            monkeypatch.setattr(wallbox_modbus.ModbusWallbox, "write", other)
+            with pytest.raises(ValueError, match="nicht übernommen"):
+                await wallboxes.set_user_limit(wb_id, 10)
+            results = [r for *_, r in wallbox_log(runtime)]
+            assert all(r.startswith("Fehler") for r in results[:2])
+            assert results[2] == "Rücklesen abweichend: 12"
+        finally:
+            runtime.storage.close()
+
+
+def test_the_app_sets_the_limit_and_restarts_only_when_logged_in(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from conftest import login
+    from openampere import api as api_module
+    from openampere.api import create_app
+
+    created = []
+
+    class Wallboxes(NativeWallboxes):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            created.append(self)
+
+        def refresh(self, now=None):  # no background reads from a test
+            pass
+    monkeypatch.setattr(api_module, "NativeWallboxes", Wallboxes)
+
+    async def run():
+        wallbox = SimulatedWeidmueller(settable=True)
+        server, port = await serve(wallbox)
+        async with server:
+            runtime = Runtime({}, Storage(tmp_path / "t.db"))
+            runtime.config.control.enabled, runtime.config.control.dry_run = True, False
+            web = login(TestClient(create_app(runtime), base_url="https://testserver"))
+            saved = await asyncio.to_thread(web.put, "/api/wallboxes", json={"wallboxes": [
+                {"name": "Carport", "model": "weidmueller_ac_smart", "host": "127.0.0.1", "port": port}]})
+            wb = saved.json()["wallboxes"][0]
+            assert wb["user_limit"] and wb["restart"]
+            await created[0].read(created[0].wallboxes[0])  # what the poll does: a write needs a fresh reading
+            guest = TestClient(create_app(runtime), base_url="https://testserver")
+            r = await asyncio.to_thread(guest.post, f"/api/wallboxes/{wb['id']}/limit", json={"current_a": 10})
+            assert r.status_code in (401, 403)
+            r = await asyncio.to_thread(guest.post, f"/api/wallboxes/{wb['id']}/restart")
+            assert r.status_code in (401, 403) and wallbox.regs[702] == 16 and wallbox.restarts == 0
+            r = await asyncio.to_thread(web.post, f"/api/wallboxes/{wb['id']}/limit", json={"current_a": 10})
+            assert r.status_code == 200, r.text
+            assert r.json()["dry_run"] is False and wallbox.regs[702] == 10
+            r = await asyncio.to_thread(web.post, f"/api/wallboxes/{wb['id']}/limit", json={"current_a": 40})
+            assert r.status_code == 400 and "zwischen 6 und 16 A" in r.json()["detail"]
+            r = await asyncio.to_thread(web.post, f"/api/wallboxes/{wb['id']}/restart")
+            assert r.status_code == 200, r.text
+            assert wallbox.restarts == 1
+            r = await asyncio.to_thread(web.post, "/api/wallboxes/nothere/restart")
+            assert r.status_code == 400
+            runtime.storage.close()
+    asyncio.run(run())
