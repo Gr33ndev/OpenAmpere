@@ -157,7 +157,16 @@
     "unknownChargingType": "Unknown charging type.",
     "reserveNotSetBack": "not set back: the backup power reserve was changed to {current} % in the meantime",
     "chargingNoLongerCharged": "The battery is no longer charged from the grid",
-    "chargingInverterRemoved": "Inverter removed or marked as part of the first one"
+    "chargingInverterRemoved": "Inverter removed or marked as part of the first one",
+    "logHoldRefused": "Holding refused: {result}",
+    "logHoldUnanswered": "The inverter did not confirm that it took the target battery. OpenAmpere tries again in the next quarter of an hour",
+    "logHoldPostponed": "Holding postponed: {reason}",
+    "logHoldNeedsBatteryTarget": "The inverter holds the battery only with the target battery, which it did not take",
+    "logHoldEnded": "Holding the battery ended: {reason}",
+    "logHolding": "The battery is held until the end of the charging window ({reason})",
+    "logHoldingReason": "Charging target reached, the battery is held until the end of the charging window",
+    "logWindowOver": "Charging window {window_start}–{window_end} o'clock over",
+    "logWouldHold": "would hold the battery until the end of the charging window ({reason}) – test mode"
   },
   "cli": {
     "noDatabaseFound": "No database found at {path}.",

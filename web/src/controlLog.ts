@@ -64,6 +64,7 @@ function chargingChange(key: string, from: unknown, to: unknown): string {
     case "power_w": return change(t("settings.controlLog.chargingPower"), (v) => (isNum(v) ? kw(v) : unknown()));
     case "battery_kwh": return change(t("settings.controlLog.batterySize"), (v) => (isNum(v) ? `${num(v, 1)} kWh` : unknown()));
     case "legal_confirmed": return to ? t("settings.controlLog.legalConfirmed") : t("settings.controlLog.legalWithdrawn");
+    case "hold_in_window": return to ? t("settings.controlLog.holdOn") : t("settings.controlLog.holdOff");
     default: return key;
   }
 }
@@ -225,6 +226,13 @@ function sentence(e: LogEntry, details: Values, from: Values, to: Values): strin
       }
       // a FoxESS charging with target AC instead of the battery (#509); the reason is in the note
       if ("target" in to) return t("settings.controlLog.gridChargingTargetAc");
+      // held with 0 W until the window ends (#702), refused, or its end
+      if (to.hold === true) {
+        if (e.result.startsWith("Halten abgelehnt")) return t("settings.controlLog.gridChargingHoldRefused");
+        if (e.result.startsWith("Halten verschoben")) return t("settings.controlLog.gridChargingHoldPostponed");
+        return t("settings.controlLog.gridChargingHold");
+      }
+      if (to.held === true) return t("settings.controlLog.gridChargingHoldEnded", { soc: pct(to.soc) });
       if ("power_w" in to) {
         return "target_soc" in to
           ? t("settings.controlLog.gridChargingStarted", { power: kw(Number(to.power_w)), soc: pct(to.target_soc) })

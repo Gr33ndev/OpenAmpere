@@ -231,6 +231,15 @@ class FoxessDriver(ModbusDevice):
             self.remote_fallback = None
         self.remote_target = "battery" if battery else "ac"
 
+    @property
+    def holds_battery(self) -> bool:
+        """Remote control with 0 W holds the battery (#702) only with the target battery: 0 W at the battery. With the
+        target AC (legacy map, or a firmware without it) 0 W is at the AC side, where PV is curtailed once the battery
+        is full; there grid charging does not hold. Not known yet on a new connection: tried, and given up when the
+        inverter falls back to the target AC."""
+        return (self.map is not None and "remote_countdown" in self.map.settings
+                and self._battery_target is not False)
+
     def _no_battery_target(self, reason: str) -> bool:
         log.warning("remote control target battery not taken over, using target AC")
         self._battery_target, self.remote_fallback = False, reason
