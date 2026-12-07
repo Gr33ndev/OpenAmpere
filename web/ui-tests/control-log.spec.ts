@@ -150,10 +150,13 @@ test("current limit and restart entries of a wallbox say what changed", async ({
     details: { from: { loadpoint: "Einfahrt", id: "abcd1234", ...(before ? { value: before } : {}) }, to: { action, value } } });
   api.override("/api/control/log", { entries: [
     { ts: NOW, ...entry("user_limit", 10, 16) }, { ts: NOW - 60, ...entry("user_limit", 13) },
-    { ts: NOW - 120, ...entry("restart", true) },
+    { ts: NOW - 120, ...entry("restart", true) }, { ts: NOW - 180, ...entry("user_limit", 0, 16) },
+    { ts: NOW - 240, ...entry("user_limit", 0) },
   ] });
   await open(page, "more/control");
   await expect(page.getByText("Einfahrt: Ladestrom der Wallbox von 16 A auf 10 A gestellt.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Einfahrt: Ladepause an der Wallbox eingestellt (Ladestrom vorher 16 A).", { exact: true })).toBeVisible();
+  await expect(page.getByText("Einfahrt: Ladepause an der Wallbox eingestellt (Ladestrom 0 A).", { exact: true })).toBeVisible();
   await expect(page.getByText("Einfahrt: Ladestrom der Wallbox auf 13 A gestellt.", { exact: true })).toBeVisible();
   await expect(page.getByText("Einfahrt: Wallbox neu gestartet.", { exact: true })).toBeVisible();
   await expect(page.getByText("Einstellung geändert")).toHaveCount(0);

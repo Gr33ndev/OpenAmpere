@@ -162,13 +162,20 @@ async def test_the_owner_sets_the_current_limit(tmp_path, monkeypatch):
             assert wallboxes.view()["wallboxes"][0]["user_limit"] and wallboxes.view()["wallboxes"][0]["restart"]
             assert await wallboxes.set_user_limit(wb_id, 10, source="test") == {"dry_run": False}
             assert wallbox.regs[702] == 10 and wallboxes.fresh(wallboxes.wallboxes[0]).user_limit_a == 10
-            for wrong in (5, 17, "zehn", None):
+            for wrong in (5, 1, -1, 17, "zehn", None):
                 with pytest.raises(ValueError):
                     await wallboxes.set_user_limit(wb_id, wrong)
             assert wallbox.regs[702] == 10
             log = wallbox_log(runtime)
             assert log == [("user_limit", 10, False, "ok")]
             assert runtime.storage.control_log(1)[0]["details"]["from"]["value"] == 16  # the limit before
+            # 0 A pauses charging, as the Ampere.IQ app does without a surplus (#671), and back again
+            assert await wallboxes.set_user_limit(wb_id, 0) == {"dry_run": False}
+            reading = wallboxes.fresh(wallboxes.wallboxes[0])
+            assert wallbox.regs[702] == 0 and reading.user_limit_a == 0
+            assert await wallboxes.set_user_limit(wb_id, 16) == {"dry_run": False}
+            assert wallbox.regs[702] == 16
+            assert wallbox_log(runtime)[-2:] == [("user_limit", 0, False, "ok"), ("user_limit", 16, False, "ok")]
         finally:
             runtime.storage.close()
 

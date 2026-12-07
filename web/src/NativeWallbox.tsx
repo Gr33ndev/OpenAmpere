@@ -273,7 +273,7 @@ function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view
   if (!wb.user_limit || r?.user_limit_a == null || r.user_limit_max_a == null) return null;
   const current = r.user_limit_a;
   const steps = Array.from({ length: Math.max(0, r.user_limit_max_a - 5) }, (_, i) => 6 + i);
-  const options = [...new Set([...steps, current])].sort((a, b) => a - b);
+  const options = [...new Set([0, ...steps, current])].sort((a, b) => a - b); // 0 A pauses charging, like the Ampere.IQ app
   const write = async (current_a: number) => {
     setBusy(true);
     try {
@@ -289,15 +289,19 @@ function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view
   };
   return (
     <>
-      <Field label={t("devices.nativeWallbox.userLimitTitle")} hint={t("devices.nativeWallbox.userLimitHint")}>
+      <Field label={t("devices.nativeWallbox.userLimitTitle")}
+        hint={current === 0 ? t("devices.nativeWallbox.userLimitPaused") : t("devices.nativeWallbox.userLimitHint")}>
         <select className="input" value={current} disabled={busy} onChange={(e) => setAsked(Number(e.target.value))}>
-          {options.map((a) => <option key={a} value={a}>{t("devices.nativeWallbox.amps", { current: a })}</option>)}
+          {options.map((a) => <option key={a} value={a}>
+            {a === 0 ? t("devices.nativeWallbox.userLimitPause") : t("devices.nativeWallbox.amps", { current: a })}</option>)}
         </select>
       </Field>
       {asked != null && (
-        <Dialog title={t("devices.nativeWallbox.userLimitQuestion", { current: asked })}
+        <Dialog title={asked === 0 ? t("devices.nativeWallbox.userLimitPauseQuestion")
+          : t("devices.nativeWallbox.userLimitQuestion", { current: asked })}
           confirm={t("devices.nativeWallbox.workModeConfirm")} disabled={busy}
           onCancel={() => setAsked(null)} onConfirm={() => void write(asked)}>
+          {asked === 0 && <p>{t("devices.nativeWallbox.userLimitPauseExplain")}</p>}
           <p>{t("devices.nativeWallbox.userLimitStored")}</p>
           <p>{t("devices.nativeWallbox.userLimitOtherApp")}</p>
           <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>

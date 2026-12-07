@@ -488,6 +488,7 @@
     "unknownChargingModeNamed": "{name}: Unknown charging mode.",
     "unknownWallbox": "OpenAmpere does not know this wallbox yet.",
     "unknownWallboxNamed": "{name}: OpenAmpere does not know this wallbox yet.",
+    "userLimitRange": "The charging current must be 0 A (charging paused) or between 6 and {max_current_a} A.",
     "wallboxDoesNotExist": "This wallbox does not exist.",
     "inverterAddressNamed": "{name}: This is the address of your inverter. Please enter the address of the wallbox; you can find it, for example, in the device list of your router.",
     "portUnitRange": "{name}: The port must be between 1 and 65535, the unit ID between 1 and 255.",

@@ -488,6 +488,7 @@
     "unknownChargingModeNamed": "{name}: Unbekannter Lademodus.",
     "unknownWallbox": "Diese Wallbox kennt OpenAmpere noch nicht.",
     "unknownWallboxNamed": "{name}: Diese Wallbox kennt OpenAmpere noch nicht.",
+    "userLimitRange": "Der Ladestrom muss 0 A (Ladepause) oder zwischen 6 und {max_current_a} A liegen.",
     "wallboxDoesNotExist": "Diese Wallbox gibt es nicht.",
     "inverterAddressNamed": "{name}: Das ist die Adresse deines Wechselrichters. Bitte gib die Adresse der Wallbox ein, du findest sie zum Beispiel in der Geräteliste deines Routers.",
     "portUnitRange": "{name}: Der Port muss zwischen 1 und 65535 liegen, die Geräteadresse zwischen 1 und 255.",

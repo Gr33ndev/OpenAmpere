@@ -534,7 +534,8 @@ class NativeWallboxes:
 
     async def set_user_limit(self, wallbox_id: str, current_a, source: str | None = None) -> dict:
         """The stored current limit of the user (Weidmüller 702, #671): written once on request, like the work mode
-        (#464), never by the control. The wallbox's own limits stay the upper bound."""
+        (#464), never by the control. The wallbox's own limits stay the upper bound; 0 A pauses charging until the
+        owner sets a current again."""
         wb, live, reading = self._setting_target(wallbox_id, "user_limit_register")
         try:
             current = int(current_a)
@@ -544,8 +545,8 @@ class NativeWallboxes:
         if max_current_a is None:
             raise ValueError("Die Wallbox nennt gerade keine Grenzen für den Ladestrom. Versuche es nach der nächsten "
                              "Abfrage noch einmal.")
-        if not 6 <= current <= max_current_a:
-            raise ValueError(f"Der Ladestrom muss zwischen 6 und {max_current_a} A liegen.")
+        if current != 0 and not 6 <= current <= max_current_a:  # 0 A pauses charging, as the Ampere.IQ app does
+            raise ValueError(f"Der Ladestrom muss 0 A (Ladepause) oder zwischen 6 und {max_current_a} A liegen.")
         before = reading.user_limit_a
         if self.runtime.config.control.dry_run:
             self._log(wb, "user_limit", current, True, "nicht gesendet (Testmodus)", source=source, before=before)

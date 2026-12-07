@@ -384,6 +384,8 @@
     "wallboxWorkModeFrom": "{name}: work mode changed from “{before}” to “{mode}”.",
     "wallboxUserLimit": "{name}: charging current of the wallbox set to {current} A.",
     "wallboxUserLimitFrom": "{name}: charging current of the wallbox changed from {before} A to {current} A.",
+    "wallboxUserLimitPause": "{name}: charging paused at the wallbox (charging current 0 A).",
+    "wallboxUserLimitPauseFrom": "{name}: charging paused at the wallbox (charging current before {before} A).",
     "wallboxRestart": "{name}: wallbox restarted.",
     "wallboxControlOn": "{name}: real control switched on. OpenAmpere now starts, stops and regulates charging itself.",
     "wallboxControlOff": "{name}: real control switched off. The charging modes are a simulation again.",
