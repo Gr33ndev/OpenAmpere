@@ -288,8 +288,9 @@ The control features call these methods, so a read-only driver still implements 
 
 A driver whose remote control can hold the battery (neither charge nor discharge it, PV and the house still
 served) with 0 W may set the optional attribute `holds_battery` to `True` (#702). Grid charging then offers to hold
-the battery until the end of the charging window. FoxESS does so only while the inverter takes the target battery:
-0 W with the target AC curtails PV once the battery is full. A driver without the attribute never holds.
+the battery until the end of the charging window. Set it only where 0 W really holds the battery on the device; which
+devices do and why is on their page in [devices/](devices/README.md) (FoxESS:
+[decisions](devices/foxess/h3.md#decisions-in-openampere)). A driver without the attribute never holds.
 
 A device without a remote control that ends by itself may charge through a stored time slot that ends by itself
 instead, as `SajDriver` does (#377): `set_remote_power` returns the owner's values it replaced, the caller keeps
