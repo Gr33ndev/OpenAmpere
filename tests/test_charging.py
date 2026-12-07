@@ -649,6 +649,8 @@ async def test_the_battery_is_held_after_the_target_until_the_window_ends(tmp_pa
             assert results[0].startswith("Laden gestartet") and results[1].startswith("Laden beendet: Ladeziel 80 %")
             assert results[2].startswith("Speicher wird bis zum Ende des Ladefensters gehalten")
             assert results[3].startswith("Halten des Speichers beendet: Ladefenster 2–5 Uhr zu Ende") and len(results) == 4
+            end = runtime.storage.control_log(1)[0]["details"]
+            assert end["to"]["held"] and end["from"] == {}  # not shown as charged from the start of the charge
         finally:
             await runtime.collector.stop()
 
@@ -730,5 +732,26 @@ async def test_a_refused_hold_is_switched_off_and_not_tried_again_this_quarter(t
             await charging.tick(now=at(3, 5))
             assert calls == [0] and not charging.holding and charging.last_error.startswith("Halten abgelehnt")
             assert not sim.energy.remote_enabled
+            assert grid_results(runtime)[0].startswith("Halten abgelehnt: ")  # logged, not only in the app
+        finally:
+            await runtime.collector.stop()
+
+
+async def test_no_hold_with_the_target_ac(tmp_path):
+    """#702: 0 W at the AC side curtails PV once the battery is full; only the target battery holds it."""
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            await runtime.update_settings({"control.dry_run": False})
+            charging = GridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 2,
+                           "window_end": 5, "target_soc": 80, "power_w": 3000, "hold_in_window": True})
+            at = lambda hour: datetime(2026, 12, 7, hour, 0, tzinfo=runtime.tz).timestamp()  # noqa: E731
+            await battery(runtime, sim, 85, 0)
+            driver = runtime.collector.driver._driver
+            driver._no_battery_target("readback")  # a firmware that does not take the target battery
+            assert not driver.holds_battery and not charging.view(at(3))["hold_possible"]
+            await charging.tick(now=at(3))
+            assert not charging.holding and not sim.energy.remote_enabled
         finally:
             await runtime.collector.stop()

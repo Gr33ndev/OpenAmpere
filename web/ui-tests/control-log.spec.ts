@@ -174,11 +174,18 @@ test("holding the battery reads as such, and so does switching it on", async ({ 
   api.override("/api/control/log", { entries: [
     { ts: NOW, action: "grid_charging", dry_run: false, details: { from: {}, to: { power_w: 0, hold: true }, soc: 80 },
       result: "Speicher wird bis zum Ende des Ladefensters gehalten (Ladeziel 80 % erreicht)" },
+    { ts: NOW - 60, action: "grid_charging", dry_run: false, details: { from: {}, to: { soc: 76, held: true } },
+      result: "Halten des Speichers beendet: Ladefenster 2–5 Uhr zu Ende" },
+    { ts: NOW - 120, action: "grid_charging", dry_run: false, details: { from: {}, to: { power_w: 0, hold: true } },
+      result: "Halten abgelehnt: Der Wechselrichter antwortet nicht." },
     { ts: NOW - 600, action: "grid_charging_settings", dry_run: false, result: "ok",
       details: { from: { hold_in_window: false }, to: { hold_in_window: true } } },
   ] });
   await open(page, "more/control");
   await expect(page.getByText("Speicher bis zum Ende des Ladefensters gehalten (0 W).", { exact: false })).toBeVisible();
   await expect(page.getByText("Speicher bis zum Ende des Ladefensters halten eingeschaltet", { exact: false })).toBeVisible();
+  await expect(page.getByText("Halten des Speichers beendet (Ladestand 76 %).", { exact: false })).toBeVisible();
+  await expect(page.getByText("Speicher halten abgelehnt, Fernsteuerung abgeschaltet.", { exact: false })).toBeVisible();
   await expect(page.getByText("0 kW")).toHaveCount(0);
+  await expect(page.getByText("geladen", { exact: false })).toHaveCount(0); // a hold charged nothing
 });

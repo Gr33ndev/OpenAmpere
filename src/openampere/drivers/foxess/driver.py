@@ -37,9 +37,6 @@ class FoxessDriver(ModbusDevice):
     KEY = "foxess"
     DEFAULT_UNITS = (247,)
     remote_comes_back = True  # brings OpenAmpere's remote control values back after its own restart (#143)
-    # remote control with 0 W holds the battery (#702): target battery 0 W; with target AC (older layout) the inverter
-    # gives 0 W to the house, the battery is not discharged
-    holds_battery = True
 
     def __init__(self, host: str, port: int = 502, unit: int = 247, *,
                  register_map: str = "auto", read_function: str = "auto", timeout: float = 3.0,
@@ -233,6 +230,15 @@ class FoxessDriver(ModbusDevice):
         elif battery:
             self.remote_fallback = None
         self.remote_target = "battery" if battery else "ac"
+
+    @property
+    def holds_battery(self) -> bool:
+        """Remote control with 0 W holds the battery (#702) only with the target battery: 0 W at the battery. With the
+        target AC (legacy map, or a firmware without it) 0 W is at the AC side, where PV is curtailed once the battery
+        is full; there grid charging does not hold. Not known yet on a new connection: tried, and given up when the
+        inverter falls back to the target AC."""
+        return (self.map is not None and "remote_countdown" in self.map.settings
+                and self._battery_target is not False)
 
     def _no_battery_target(self, reason: str) -> bool:
         log.warning("remote control target battery not taken over, using target AC")

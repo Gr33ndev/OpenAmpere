@@ -18,8 +18,9 @@ Safety rules:
   as before, where PV is curtailed once the battery takes no more; the control log says so once per charge (#509).
 - Holding the battery (#702): in the time window, once the target is reached, the owner may have the battery held
   until the window ends instead of discharging into the house: the same remote control with 0 W and the same
-  watchdog, only on a device whose remote control targets the battery's power (FoxESS, `holds_battery`). The house
-  then takes from the grid. Released at the end of the window like a charge.
+  watchdog, only on a device whose remote control targets the battery's power (FoxESS with the target battery,
+  `holds_battery`). The house then takes from the grid, and the battery takes no PV either. Released at the end of the
+  window like a charge.
 - Several inverters (#619): every battery that OpenAmpere may control is charged by a GridCharging of its own, with
   the same rules and a remote command of its own (REMOTE_COMMAND for the first inverter, REMOTE_COMMANDS_EXTRA by id
   for the others). The charging power and battery size of the settings are those of all batteries together, shared
@@ -59,7 +60,6 @@ REMOTE_COMMAND = "remote_command"  # meta: OpenAmpere's last remote command and 
 REMOTE_COMMANDS_EXTRA = "remote_command_extra"  # meta: the same for each further inverter, by its id (#619)
 AFTER_CONNECT_S = 600  # after a new connection, look this long for OpenAmpere's values brought back by the inverter
 STARTED = "Laden gestartet"  # start of the result logged when charging starts, see tick()
-HOLDING = "Ladeziel erreicht, der Speicher wird bis zum Ende des Ladefensters gehalten"  # #702
 # meta of 0.23.1, which raised the backup reserve for grid charging (#315, rolled back in #320): a reserve still raised
 # is set back, and what it had learned is removed
 RAISED_RESERVE = "grid_charging_reserve"
@@ -509,9 +509,16 @@ class GridCharging:
                 await self.collector.driver.set_remote_power(0, REMOTE_TIMEOUT_S)
             except Exception as exc:  # noqa: BLE001
                 failed = exc
+        if failed is None and getattr(self.collector.driver, "remote_target", None) == "ac":
+            # the inverter fell back to the target AC: 0 W there curtails PV once the battery is full (#509)
+            await self.stop("Der Wechselrichter hält den Speicher nur mit dem Ziel Speicher, das er nicht übernommen hat")
+            return
         if failed is not None:
             err = friendly_error(failed)
             log.warning("holding the battery failed: %s", failed)
+            if not self.holding:  # as a refused charge: the reason in the log, not only in the app
+                runtime.storage.log_control("grid_charging", {"from": {}, "to": {"power_w": 0, "hold": True},
+                                                              **self._who()}, False, f"Halten abgelehnt: {err}")
             self._refused_quarter = quarter
             self._wait_for_reading = False  # switched off at once (#711)
             await self.stop(f"Halten abgelehnt: {err}", error=True)
@@ -584,7 +591,7 @@ class GridCharging:
         elif was_active:
             self._log_stop(f"Laden beendet: {reason}")
         elif was_holding:
-            self._log_stop(f"Halten des Speichers beendet: {reason}")
+            self._log_stop(f"Halten des Speichers beendet: {reason}", held=True)
         elif switched_off:
             reason = ("Sie war vom Laden aus dem Netz noch an" if pending else "Der Wechselrichter hatte die Werte von "
                       "OpenAmpere wieder eingeschaltet, zum Beispiel nach einem Neustart")
@@ -709,12 +716,13 @@ class GridCharging:
                                          "Sonne, regelt der Wechselrichter die Solaranlage ab, sobald der Speicher "
                                          "nichts mehr aufnimmt.")
 
-    def _log_stop(self, result: str) -> None:
+    def _log_stop(self, result: str, *, held: bool = False) -> None:
+        """held: the end of a hold (#702), with the state of charge now only: nothing was charged."""
         snap = self.collector.own  # this battery's, not the combined one (#619)
-        self.runtime.storage.log_control("grid_charging", {"from": {"soc": self.start_soc},
-                                                           "to": {"soc": snap.battery_soc if snap else None},
-                                                           **self._who()},
-                                         False, result)
+        soc = snap.battery_soc if snap else None
+        details = {"from": {}, "to": {"soc": soc, "held": True}} if held else \
+            {"from": {"soc": self.start_soc}, "to": {"soc": soc}}
+        self.runtime.storage.log_control("grid_charging", {**details, **self._who()}, False, result)
 
     def view(self, now: float | None = None) -> dict:
         now = time.time() if now is None else now
@@ -722,8 +730,8 @@ class GridCharging:
         plan = self.plan(now, snap.battery_soc if snap else None, self._limit[1] if self._limit else None)
         if self.full_at_soc is not None and not self.active:  # paused at the charge limit: say so (#242)
             plan = {"quarters": [], "reason": self._full_reason()}
-        if self.holding:
-            plan = {"quarters": [], "reason": HOLDING}
+        if self.holding:  # #702
+            plan = {"quarters": [], "reason": "Ladeziel erreicht, der Speicher wird bis zum Ende des Ladefensters gehalten"}
         return {"settings": asdict(self.settings), "active": self.active, "holding": self.holding,
                 # the inverter can hold the battery (#702); unknown while it is not detected yet
                 "hold_possible": holds_battery(self.collector.driver), "last_error": self.last_error,
@@ -813,6 +821,9 @@ class AllGridCharging:
         view["sizes_missing"] = len(chargers) > 1 and battery_sizes(self.runtime) is None
         if len(chargers) > 1:
             view["active"], view["last_error"] = self.active, self.last_error
+            # with several batteries: held where the inverter can (#702), the others end at the target as before
+            view["holding"] = any(c.holding for c in chargers)
+            view["hold_possible"] = any(holds_battery(c.collector.driver) for c in chargers)
             view["batteries"] = [{"id": "main" if c.source is None else c.source.entry.id,
                                   "name": self.runtime.config.inverter.name if c.source is None else c.source.entry.name,
                                   "active": c.active, "last_error": c.last_error, "reason": c.view(now)["plan"]["reason"]}

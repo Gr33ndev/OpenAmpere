@@ -159,6 +159,7 @@
     "chargingNoLongerCharged": "The battery is no longer charged from the grid",
     "chargingInverterRemoved": "Inverter removed or marked as part of the first one",
     "logHoldRefused": "Holding refused: {err}",
+    "logHoldNeedsBatteryTarget": "The inverter holds the battery only with the target battery, which it did not take",
     "logHoldEnded": "Holding the battery ended: {reason}",
     "logHolding": "The battery is held until the end of the charging window ({reason})",
     "logHoldingReason": "Charging target reached, the battery is held until the end of the charging window",
