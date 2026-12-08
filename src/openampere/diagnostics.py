@@ -19,6 +19,7 @@ from datetime import datetime
 
 from . import logs, privacy
 from .charging import REMOTE_COMMAND, REMOTE_TIMEOUT_S, STARTED
+from .collector import DAILY_RESETS
 from .drivers.foxess.registers import REMOTE_OURS, remote_target
 from .drivers.modbus import ModbusIllegalError, ModbusReadError, ModbusTransientError
 from .ocpp import OcppListener, ocpp_markdown
@@ -730,7 +731,7 @@ class Diagnostics:
         checks: list[Check] = []
         # 8. daily counter reset times (observed passively)
         tz = self.runtime.tz
-        resets = self.runtime.storage.get_meta("daily_resets") or []
+        resets = self.runtime.storage.get_meta(DAILY_RESETS) or []
         times = [datetime.fromtimestamp(ts, tz).strftime("%H:%M") for ts in resets]
         late = [t for t in times if t not in ("00:00", "00:01", "00:02")]
         checks.append(Check("daily_reset", "Tageszähler-Rücksetzung", "info" if not times else "ok" if not late else "warn",

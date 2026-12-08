@@ -24,6 +24,9 @@ T = TypeVar("T")
 MAX_TRANSIENT = 3  # consecutive temporary errors tolerated before the inverter counts as disconnected
 # below this, the owner is warned: SQLite needs room for its journal, and a full disk stops the history (#170)
 LOW_DISK_BYTES = 200 * 1024 * 1024
+DAILY_RESETS = "daily_reset_times"  # meta: when the daily counters were reset (#731: was "daily_resets")
+DAILY_RESET_MAX_GAP_S = 300.0  # a drop seen only after a longer gap in the readings tells nothing about the time
+DAILY_RESET_MIN_DROP_WH = 50.0
 STORAGE_LOG_EVERY_S = 3600  # while writing keeps failing, repeat the error in the log only this often
 WRONG_DEVICE_GONE_AFTER = 3  # other errors in a row after which another device counts as gone (#567)
 KNOWN_DEVICE = "known_device"  # meta: serial number and address of the owner's inverter (#351, #567)
@@ -75,7 +78,8 @@ class Collector:
         self.storage_failing_since: float | None = None
         self.storage_error: str | None = None  # full | read_only | other
         self._storage_logged = 0.0
-        self._last_today_pv: float | None = None
+        self._last_today_pv: tuple[float, float] | None = None  # (timestamp, value) of the last reading with it
+        self._reset_candidate: tuple[float, float] | None = None  # (timestamp, value before) of a drop not yet sure
         self.external_pv = False  # count an extra PV inverter the inverter measures (setting pv.external, #419)
         self.rated_power = (0, 0)  # (reported, confirmed) rated power the owner confirmed (grid.rated_power_w, #492)
         self.external_pv_w: float | None = None  # what that meter reads, also before the owner counts it
@@ -362,15 +366,30 @@ class Collector:
             pass
 
     def _watch_daily_reset(self, snap: Snapshot) -> None:
-        """Remembers when the inverter resets its daily counters (its own clock, maybe without DST)."""
+        """Remembers when the inverter resets its daily counters (its own clock, maybe without DST).
+
+        Only a drop between two readings close together counts, and only once the next reading stays low (#731): a
+        drop seen first after a connection gap (e.g. across midnight) would get the time of the reconnect, and a single
+        wrong reading that goes back up is no reset."""
         value = snap.today.pv
-        previous, self._last_today_pv = self._last_today_pv, value
-        if value is None or previous is None or value >= previous - 50:
+        if value is None:
             return
+        last, self._last_today_pv = self._last_today_pv, (snap.timestamp, value)
+        candidate, self._reset_candidate = self._reset_candidate, None
+        if candidate is not None and value < candidate[1] - DAILY_RESET_MIN_DROP_WH:
+            self._note_daily_reset(candidate[0])
+            return
+        if last is None or value >= last[1] - DAILY_RESET_MIN_DROP_WH:
+            return
+        gap = max(DAILY_RESET_MAX_GAP_S, 3 * self.interval)
+        if snap.timestamp - last[0] <= gap:
+            self._reset_candidate = (snap.timestamp, last[1])
+
+    def _note_daily_reset(self, ts: float) -> None:
         try:
-            resets = (self.storage.get_meta("daily_resets") or [])[-9:]
-            resets.append(snap.timestamp)
-            self.storage.set_meta("daily_resets", resets)
+            resets = (self.storage.get_meta(DAILY_RESETS) or [])[-9:]
+            resets.append(ts)
+            self.storage.set_meta(DAILY_RESETS, resets)
         except Exception:  # noqa: BLE001
             pass
 
