@@ -42,6 +42,16 @@ def closed_port() -> int:
         return s.getsockname()[1]
 
 
+def free_udp_port(other_than: int) -> int:
+    """A UDP port nobody holds right now, not other_than (two closed TCP ports can be the same number)."""
+    import socket
+    while True:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.bind(("127.0.0.1", 0))
+            if (port := s.getsockname()[1]) != other_than:
+                return port
+
+
 def setup(tmp_path, monkeypatch, port: int, *, mode="pv", count=1) -> tuple[Runtime, NativeWallboxes]:
     runtime = Runtime({}, Storage(tmp_path / "t.db"))
     runtime.config.control.enabled, runtime.config.control.dry_run = True, False
@@ -929,9 +939,10 @@ def test_the_request_asks_devices_to_announce_themselves():
 
 async def test_the_search_asks_and_takes_an_answer_sent_to_its_own_address():
     import socket
-    port, ask_port = closed_port(), closed_port()
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as device:
-        device.bind(("127.0.0.1", ask_port))
+        device.bind(("127.0.0.1", 0))  # a free UDP port, taken by the device before the search picks its own
+        ask_port = device.getsockname()[1]
+        port = free_udp_port(other_than=ask_port)
         device.setblocking(False)
         loop = asyncio.get_running_loop()
         original = tuya.REQUEST_PORT
@@ -940,7 +951,14 @@ async def test_the_search_asks_and_takes_an_answer_sent_to_its_own_address():
             # the cards of a test machine are not a home network: ask from the loopback card
             search = asyncio.create_task(tuya.search(1.0, ports=(port,), addresses=("127.0.0.1",),
                                                      cards=[("127.0.0.1", "127.0.0.1")]))
-            data, sender = await asyncio.wait_for(loop.sock_recvfrom(device, 2048), 2)
+            asked = asyncio.ensure_future(loop.sock_recvfrom(device, 2048))
+            await asyncio.wait({asked, search}, timeout=5, return_when=asyncio.FIRST_COMPLETED)
+            if not asked.done():
+                asked.cancel()
+                if search.done():
+                    search.result()  # raises the search's own error, e.g. no port for the search
+                pytest.fail("the search did not ask within 5 s")
+            data, sender = asked.result()
         finally:
             tuya.REQUEST_PORT = original
         assert json.loads(tuya.unpack(tuya.DISCOVERY_KEY, data)[2])["from"] == "app"
