@@ -217,3 +217,14 @@ test("holding the battery reads as such, and so does switching it on", async ({ 
   await expect(page.getByText("0 kW")).toHaveCount(0);
   await expect(page.getByText("geladen", { exact: false })).toHaveCount(0); // a hold charged nothing
 });
+
+// #732: the charging window in quarter hours; whole hours read as before
+test("charging window times in quarter hours", async ({ page, api }) => {
+  api.override("/api/control/log", { entries: [
+    { ts: NOW, action: "grid_charging_settings", dry_run: false, result: "ok",
+      details: { from: { window_start: 22, window_end: 6 }, to: { window_start: 22.25, window_end: 5.75 } } },
+  ] });
+  await open(page, "more/control");
+  await expect(page.getByText("Ladefenster ab von 22 Uhr auf 22:15 Uhr", { exact: false })).toBeVisible();
+  await expect(page.getByText("Ladefenster bis von 6 Uhr auf 5:45 Uhr", { exact: false })).toBeVisible();
+});

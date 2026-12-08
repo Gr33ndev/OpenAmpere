@@ -127,7 +127,7 @@
     "chargeTargetMustBetween": "Das Ladeziel muss zwischen 20 und 100 % liegen.",
     "commandRefused": "Befehl abgelehnt: {err}",
     "confirmLegalNoticesFirst": "Bitte zuerst die rechtlichen Hinweise bestätigen.",
-    "enterTimesFullHours": "Uhrzeiten bitte als volle Stunde 0–23 angeben.",
+    "enterTimesQuarterHours": "Uhrzeiten bitte in Viertelstunden von 0:00 bis 23:45 angeben.",
     "invalidSettingsChargingGrid": "Ungültige Einstellungen für das Laden aus dem Netz.",
     "logBatteryTakesNoMore": "Der Speicher nimmt bei {soc} % keine Ladung mehr an (Ladegrenze des Wechselrichters oder voll)",
     "logChargeLimitReached": "Ladegrenze des Wechselrichters ({target} %) erreicht",

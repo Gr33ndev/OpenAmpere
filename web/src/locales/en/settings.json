@@ -339,6 +339,7 @@
     "technicalDetails": "Technical details",
     "testModeOff": "Test mode switched off: changes now really go to the inverter.",
     "testModeOn": "Test mode switched on: changes are only written to the log, not carried out.",
+    "timeValue": "{time}",
     "tokenCreatedControl": "App access “{name}” created. It may also control.",
     "tokenCreatedRead": "App access “{name}” created. It may only read.",
     "tokenRevoked": "App access “{name}” removed.",

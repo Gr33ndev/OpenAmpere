@@ -80,9 +80,10 @@ class ChargingSettings:
     enabled: bool = False
     mode: str = "cheapest"  # cheapest (dynamic tariff) | window (fixed times, e.g. a night tariff)
     target_soc: int = 80
-    ready_by: int = 6  # cheapest: full by this hour
-    window_start: int = 22  # window: charge between these hours
-    window_end: int = 6
+    # times of day in hours, in quarter hours (#732): 22.25 is 22:15; whole hours stay int (settings before #732)
+    ready_by: float = 6  # cheapest: full by this time
+    window_start: float = 22  # window: charge between these times
+    window_end: float = 6
     max_price_ct: float | None = None  # cheapest: never charge above this price
     power_w: int = 3000
     battery_kwh: float = 10.0
@@ -91,11 +92,27 @@ class ChargingSettings:
     hold_below_ct: float | None = None  # cheapest: do not discharge while electricity costs at most this (#725)
 
 
+def _time_of_day(value) -> float:
+    """A time of day in hours from the settings; a quarter hour as a fraction (#732), a whole hour as int."""
+    if isinstance(value, bool):
+        raise ValueError
+    hours = float(value)
+    if not math.isfinite(hours):
+        raise ValueError
+    return int(hours) if hours.is_integer() else hours
+
+
+def clock(hours: float) -> str:
+    """A time of day for messages: "22" for a whole hour (as before #732), "22:15" for a quarter hour."""
+    minutes = round(hours * 60)
+    return str(minutes // 60) if minutes % 60 == 0 else f"{minutes // 60}:{minutes % 60:02d}"
+
+
 def validate(raw: dict, rated_w: int | None, battery_max_w: int | None = None) -> ChargingSettings:
     try:
         s = ChargingSettings(**{**asdict(ChargingSettings()), **raw})
-        s.target_soc, s.ready_by, s.window_start, s.window_end = (int(v) for v in
-                                                                  (s.target_soc, s.ready_by, s.window_start, s.window_end))
+        s.target_soc = int(s.target_soc)
+        s.ready_by, s.window_start, s.window_end = (_time_of_day(v) for v in (s.ready_by, s.window_start, s.window_end))
         s.power_w, s.battery_kwh = int(s.power_w), float(s.battery_kwh)
         s.max_price_ct = None if s.max_price_ct in (None, "") else float(s.max_price_ct)
         s.hold_below_ct = None if s.hold_below_ct in (None, "") else float(s.hold_below_ct)
@@ -112,8 +129,8 @@ def validate(raw: dict, rated_w: int | None, battery_max_w: int | None = None) -
         raise ValueError("Unbekannte Lade-Art.")
     if not 20 <= s.target_soc <= 100:
         raise ValueError("Das Ladeziel muss zwischen 20 und 100 % liegen.")
-    if not all(0 <= h <= 23 for h in (s.ready_by, s.window_start, s.window_end)):
-        raise ValueError("Uhrzeiten bitte als volle Stunde 0–23 angeben.")
+    if not all(0 <= h < 24 and float(h * 4).is_integer() for h in (s.ready_by, s.window_start, s.window_end)):
+        raise ValueError("Uhrzeiten bitte in Viertelstunden von 0:00 bis 23:45 angeben.")
     if s.hold_below_ct is not None and not -50 <= s.hold_below_ct <= 100:
         raise ValueError("Den Preis zum Halten des Speichers bitte zwischen -50 und 100 ct angeben.")
     if not 0.5 <= s.battery_kwh <= 200:
@@ -305,10 +322,11 @@ class GridCharging:
 
     # ---- planning ------------------------------------------------------------
 
-    def _deadline(self, now: float, hour: int) -> float:
+    def _deadline(self, now: float, hours: float) -> float:
         tz = self.runtime.tz
         local = datetime.fromtimestamp(now, tz)
-        target = local.replace(hour=hour, minute=0, second=0, microsecond=0)
+        minutes = round(hours * 60)
+        target = local.replace(hour=minutes // 60, minute=minutes % 60, second=0, microsecond=0)
         if target <= local:
             target += timedelta(days=1)
         return target.timestamp()
@@ -336,7 +354,7 @@ class GridCharging:
         if s.mode == "window":
             in_window = self._in_window(now, s.window_start, s.window_end)
             quarters = [quarter] if in_window else []
-            reason = "im Ladefenster" if in_window else f"Ladefenster {s.window_start}–{s.window_end} Uhr"
+            reason = "im Ladefenster" if in_window else f"Ladefenster {clock(s.window_start)}–{clock(s.window_end)} Uhr"
             return {"quarters": quarters, "reason": reason, "needed_wh": round(needed_wh)}
         deadline = self._deadline(now, s.ready_by)
         tariff = self.runtime.tariffs.at(datetime.fromtimestamp(now, self.runtime.tz).date().isoformat())
@@ -353,9 +371,12 @@ class GridCharging:
         return {"quarters": chosen, "reason": "günstigste Viertelstunden", "needed_wh": round(needed_wh),
                 "prices": {ts: round(p, 2) for p, ts in candidates if ts in chosen}}
 
-    def _in_window(self, now: float, start: int, end: int) -> bool:
-        hour = datetime.fromtimestamp(now, self.runtime.tz).hour
-        return start <= hour < end if start < end else hour >= start or hour < end
+    def _in_window(self, now: float, start: float, end: float) -> bool:
+        local = datetime.fromtimestamp(now, self.runtime.tz)
+        minute, start_min, end_min = local.hour * 60 + local.minute, round(start * 60), round(end * 60)
+        if start_min < end_min:
+            return start_min <= minute < end_min
+        return minute >= start_min or minute < end_min
 
     # ---- execution -------------------------------------------------------------
 
@@ -501,7 +522,7 @@ class GridCharging:
         able = snap is not None and snap.battery_soc is not None and holds_battery(self.collector.driver)
         if s.mode == "window":
             if not self._in_window(now, s.window_start, s.window_end):
-                reason = f"Ladefenster {s.window_start}–{s.window_end} Uhr zu Ende"
+                reason = f"Ladefenster {clock(s.window_start)}–{clock(s.window_end)} Uhr zu Ende"
                 return None, reason
             return ("window", None) if s.hold_in_window and able else (None, None)
         if s.hold_below_ct is None or not able:
