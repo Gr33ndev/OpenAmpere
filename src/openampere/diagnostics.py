@@ -96,6 +96,16 @@ def meter2_check(words: list[int] | None, error: str = "", counted: bool = False
                  "Die Werte passen nicht zu dem, was wir über diesen Zähler wissen. Teile bitte den Bericht.")
 
 
+RESET_ON_TIME_S = 180  # a reset by the inverter's clock between 00:00 and 00:02 counts as on time
+
+
+def reset_on_time(reset: dict, tz) -> bool:
+    """Whether a daily counter reset can have happened between 00:00 and 00:02 (#731): somewhere between the reading
+    before it ("since") and the first low reading ("ts"), so a gap of a few minutes across midnight is no warning."""
+    midnight = datetime.fromtimestamp(reset["ts"], tz).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    return reset.get("since", reset["ts"]) < midnight + RESET_ON_TIME_S
+
+
 class Diagnostics:
     def __init__(self, runtime: Runtime) -> None:
         self.runtime = runtime
@@ -732,8 +742,8 @@ class Diagnostics:
         # 8. daily counter reset times (observed passively)
         tz = self.runtime.tz
         resets = self.runtime.storage.get_meta(DAILY_RESETS) or []
-        times = [datetime.fromtimestamp(ts, tz).strftime("%H:%M") for ts in resets]
-        late = [t for t in times if t not in ("00:00", "00:01", "00:02")]
+        times = [datetime.fromtimestamp(reset["ts"], tz).strftime("%H:%M") for reset in resets]
+        late = [reset for reset in resets if not reset_on_time(reset, tz)]
         checks.append(Check("daily_reset", "Tageszähler-Rücksetzung", "info" if not times else "ok" if not late else "warn",
                             "Noch keine beobachtet (läuft nachts mit)." if not times else
                             f"Beobachtet um {', '.join(times[-5:])} Uhr" + (" – Uhr des Wechselrichters weicht ab?" if late else ""),
