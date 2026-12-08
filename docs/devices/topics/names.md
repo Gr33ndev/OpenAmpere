@@ -17,7 +17,8 @@ OpenAmpere works with.
   OpenAmpere talks to them directly with the same drivers as to devices from other sources.
 - Before that, EKD sold storage systems of other makers (Senec, then Solarmax as "AMPERE.Storage", M-TEC, Enphase).
   OpenAmpere supports none of them yet; see [Hardware sold by EKD over time](#hardware-sold-by-ekd-over-time).
-- "Ampere.StoragePro E3" is a FoxESS H3; which of its two register maps the E3 uses is still open.
+- "Ampere.StoragePro E3" is a FoxESS H3; the 12 kW type uses the new register map
+  ([#733](https://github.com/Gr33ndev/OpenAmpere/issues/733)), the map of the 22 kW type is still open.
 - The older "Ampere.StoragePro", including the "E2", is an SAJ of the H2/HS2 family; the E2 reports type code 0x005E.
 - "Ampere.IQ" is EKD's app, which works only through EKD's servers; the "IQ box" or "smartbox" is the energy manager
   installed with the systems ([iq-box.md](iq-box.md)).
@@ -81,8 +82,8 @@ Storage systems and hybrid inverters:
 | from 2022-10 | Enphase IQ Battery | Enphase IQ Battery (AC-coupled); which models is not stated | IQ Gateway (Envoy) local HTTPS API; since firmware 7 a token from the owner's Enphase account is needed | driver `enphase`, display only, with an access token ([enphase/iq-gateway.md](../enphase/iq-gateway.md)). Not yet confirmed | documented (cooperation), open (models) | EKD press release on the Enphase cooperation, 2022-10 ([PDF](https://www.ekd-solar.de/wp-content/uploads/2022/10/EKD_Enphase_Neue_Kooperation.pdf)); pyenphase/pyenphase (MIT) |
 | from 2022-08 | VARTA element backup | VARTA element backup (AC-coupled) | not looked into | not supported | open: only a datasheet hosted by EKD, no owner's report | VARTA datasheet "element backup" on ekd-solar.de, 2022-08 (web archive) |
 | 2023-04 – about 2024 | "AMPERE.Storage.Pro", "Ampere.StoragePro", type "ASP 10KW-3P-X E2" | SAJ H2/HS2 family (the E2 reports type code 0x005E); 6–20 kWh | Modbus TCP 502 | driver `saj`. Monitoring confirmed and in daily use on a "3P-X E2" (older "Ampere.StoragePro"); of the control the backup reserve (taken over and kept) and grid charging confirmed so far; H2, HS2 and AS2 not yet confirmed | documented (start, type string, capacity), derived (end), confirmed (SAJ, 0x005E) | EKD datasheets "AMPERE.Storage.Pro", 2023-04 (Rev02: 6–20 kWh), and "AMPERE.StoragePro", 2023-07 (Rev03: type "ASP 10KW-3P-X E2"); see [Sales names](#sales-names) |
-| about 2024 – 2026 | "Ampere.StoragePro E3", 12 kW ("ASP-12KW-3P-X-A-E3") | FoxESS H3 family, probably H3 Smart (3 MPPT) | Modbus TCP 502 | driver `foxess`. Monitoring and control confirmed | confirmed (FoxESS H3), derived (H3 Smart, start of the period) | see [Sales names](#sales-names); [Photovoltaikforum on the maker of the E3](https://www.photovoltaikforum.com/thread/235451-wer-ist-der-tats%C3%A4chliche-hersteller-vom-neuen-speicher-der-firma-ekd-solar/); amperesolar.de datasheet "Ampere.StoragePro E3 12 kW", 2026-05 |
-| 2025 – 2026 | "Ampere.StoragePro E3", 22 kW ("ASP-22KW-3P-A-X-E3"; the datasheets put A and X in the other order than for the 12 kW type) | FoxESS, probably H3 Pro (4 MPPT and 22 kW, more than any H3 Smart) | Modbus TCP | driver `foxess` should detect it as H3 Pro. Not yet confirmed | open: no owner's report; derived (period) | amperesolar.de datasheet "Ampere.StoragePro E3 22 kW", 2026-05 |
+| about 2024 – 2026 | "Ampere.StoragePro E3", 12 kW ("ASP-12KW-3P-X-A-E3") | FoxESS H3 family, probably H3 Smart (3 MPPT) | Modbus TCP 502 | driver `foxess`, new register map; reports `ASP-12KW-…` as model, OpenAmpere reads the rated power from it. Monitoring and control confirmed | confirmed (FoxESS H3, new map, [#733](https://github.com/Gr33ndev/OpenAmpere/issues/733)), derived (H3 Smart, start of the period) | see [Sales names](#sales-names); diagnostics report of an owner ([#733](https://github.com/Gr33ndev/OpenAmpere/issues/733)); [Photovoltaikforum on the maker of the E3](https://www.photovoltaikforum.com/thread/235451-wer-ist-der-tats%C3%A4chliche-hersteller-vom-neuen-speicher-der-firma-ekd-solar/); amperesolar.de datasheet "Ampere.StoragePro E3 12 kW", 2026-05 |
+| 2025 – 2026 | "Ampere.StoragePro E3", 22 kW ("ASP-22KW-3P-A-X-E3"; the datasheets put A and X in the other order than for the 12 kW type) | FoxESS, probably H3 Pro (4 MPPT and 22 kW, more than any H3 Smart) | Modbus TCP | driver `foxess`; if it reports `ASP-22KW-…` like the 12 kW type, the map is found by the energy counters and the rated power read from that name. Not yet confirmed | open: no owner's report; derived (period) | amperesolar.de datasheet "Ampere.StoragePro E3 22 kW", 2026-05 |
 
 Wallboxes:
 
@@ -130,9 +131,10 @@ Around the storage system:
 
 ## Open questions
 
-- Which register map (newer or older firmware) the "Ampere.StoragePro E3" uses, and which H3 variant it is. The E3
-  is a FoxESS H3 ([#311](https://github.com/Gr33ndev/OpenAmpere/issues/311)), but its map is still open in
-  [registers.md](../../registers.md) ([#185](https://github.com/Gr33ndev/OpenAmpere/issues/185)).
+- Which register map (newer or older firmware) the 22 kW "Ampere.StoragePro E3" uses, and which H3 variant the E3 is.
+  The E3 is a FoxESS H3 ([#311](https://github.com/Gr33ndev/OpenAmpere/issues/311)); the 12 kW type uses the new
+  map ([#733](https://github.com/Gr33ndev/OpenAmpere/issues/733)), the 22 kW type is still open
+  ([#185](https://github.com/Gr33ndev/OpenAmpere/issues/185)).
 - Whether every "Ampere.StoragePro" system has Modbus TCP turned on is known only from owners' reports, not from a
   document.
 - Whether EKD sold Senec.Home V2.1 in 2018–2019; the web archive has no copy of EKD's website before December 2021.

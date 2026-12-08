@@ -559,9 +559,9 @@
         "sold": "\"Ampere.StoragePro E3\", 12 kW (\"ASP-12KW-3P-X-A-E3\")",
         "model": "FoxESS H3 family, probably H3 Smart (3 MPPT)",
         "interface": "Modbus TCP 502",
-        "openampere": "driver `foxess`",
-        "status": "confirmed (FoxESS H3), derived (H3 Smart, start of the period)",
-        "source": "see [Sales names](#sales-names); [Photovoltaikforum on the maker of the E3](https://www.photovoltaikforum.com/thread/235451-wer-ist-der-tats%C3%A4chliche-hersteller-vom-neuen-speicher-der-firma-ekd-solar/); amperesolar.de datasheet \"Ampere.StoragePro E3 12 kW\", 2026-05"
+        "openampere": "driver `foxess`, new register map; reports `ASP-12KW-…` as model, OpenAmpere reads the rated power from it",
+        "status": "confirmed (FoxESS H3, new map, [#733](https://github.com/Gr33ndev/OpenAmpere/issues/733)), derived (H3 Smart, start of the period)",
+        "source": "see [Sales names](#sales-names); diagnostics report of an owner ([#733](https://github.com/Gr33ndev/OpenAmpere/issues/733)); [Photovoltaikforum on the maker of the E3](https://www.photovoltaikforum.com/thread/235451-wer-ist-der-tats%C3%A4chliche-hersteller-vom-neuen-speicher-der-firma-ekd-solar/); amperesolar.de datasheet \"Ampere.StoragePro E3 12 kW\", 2026-05"
       }
     },
     {
@@ -582,7 +582,7 @@
         "sold": "\"Ampere.StoragePro E3\", 22 kW (\"ASP-22KW-3P-A-X-E3\"; the datasheets put A and X in the other order than for the 12 kW type)",
         "model": "FoxESS, probably H3 Pro (4 MPPT and 22 kW, more than any H3 Smart)",
         "interface": "Modbus TCP",
-        "openampere": "driver `foxess` should detect it as H3 Pro",
+        "openampere": "driver `foxess`; if it reports `ASP-22KW-…` like the 12 kW type, the map is found by the energy counters and the rated power read from that name",
         "status": "open: no owner's report; derived (period)",
         "source": "amperesolar.de datasheet \"Ampere.StoragePro E3 22 kW\", 2026-05"
       }
