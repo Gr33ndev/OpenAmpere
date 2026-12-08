@@ -1,6 +1,28 @@
 {
   "versions": [
     {
+      "version": "0.46.0",
+      "date": "2026-12-08",
+      "first": false,
+      "groups": {
+        "feat": [
+          {
+            "scope": "wallbox",
+            "text": "Pause a weidmüller wallbox with 0 A, and restart it with a car plugged in only during a pause (#729)"
+          }
+        ],
+        "fix": [],
+        "perf": [],
+        "other": [
+          {
+            "scope": "deps",
+            "text": "Update Python dependencies (#728)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.45.0",
       "date": "2026-12-07",
       "first": false,
