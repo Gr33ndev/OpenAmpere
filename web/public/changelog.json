@@ -1,6 +1,41 @@
 {
   "versions": [
     {
+      "version": "0.47.0",
+      "date": "2026-12-08",
+      "first": false,
+      "groups": {
+        "feat": [
+          {
+            "scope": "charging",
+            "text": "Set the charging window and ready-by time in quarter hours (#736)"
+          },
+          {
+            "scope": "foxess",
+            "text": "Read the rated power of the ampere.storagepro models from their name (#734)"
+          }
+        ],
+        "fix": [
+          {
+            "scope": "diagnostics",
+            "text": "Count a daily counter reset only between close readings that stay low (#735)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": "tuya",
+            "text": "Give the search test two different udp ports (#738)"
+          },
+          {
+            "scope": "wallbox",
+            "text": "Note that a weidmüller pause stops a running charge (#730)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.46.0",
       "date": "2026-12-08",
       "first": false,

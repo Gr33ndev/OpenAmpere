@@ -4,6 +4,22 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.47.0 (2026-12-08)
+
+### Neu
+
+- **charging:** Set the charging window and ready-by time in quarter hours (#736)
+- **foxess:** Read the rated power of the ampere.storagepro models from their name (#734)
+
+### Behoben
+
+- **diagnostics:** Count a daily counter reset only between close readings that stay low (#735)
+
+### Weitere Änderungen
+
+- **tuya:** Give the search test two different udp ports (#738)
+- **wallbox:** Note that a weidmüller pause stops a running charge (#730)
+
 ## 0.46.0 (2026-12-08)
 
 ### Neu
@@ -166,21 +182,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 - **deps-web:** Bump @biomejs/biome from 2.6.3 to 2.6.4 in /web (#604)
 - Mark writing the on-grid depth as confirmed on the saj 3p-x e2 (#602)
 - **saj:** Confirm the house power balance on a 0x005e (#593)
-
-## 0.39.0 (2026-11-06)
-
-### Neu
-
-- **api:** History for other apps (#592)
-
-### Behoben
-
-- **api:** Name backup_soc in the 400 message of put /battery (#591)
-- **release:** Also read the "V2 Signer" line of apksigner (#583)
-- **release:** Read the APK certificate from any apksigner signer line (#582)
-
-### Weitere Änderungen
-
-- Describe the interface for other apps, also on the website (#589)
-- Run the backend tests on python 3.11 as well (#585)
-- **site:** Compare the three ways to run openampere in one table (#587)
