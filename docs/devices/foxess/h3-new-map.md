@@ -21,7 +21,8 @@ Family facts (detection, connection limits, remote control behaviour, decisions 
 - Settings and control are holding registers: work mode 49203, SoC limits 46609–46611, remote control 46001–46004,
   export limit 46616–46617.
 - Reading confirmed on a real H3 ([#11](https://github.com/Gr33ndev/OpenAmpere/issues/11), [#16](https://github.com/Gr33ndev/OpenAmpere/issues/16)), control confirmed ([#196](https://github.com/Gr33ndev/OpenAmpere/issues/196)); the exact variant (H3, H3 Smart, H3 Pro or E3)
-  is not stated in these reports.
+  is not stated in these reports. Reading is also confirmed on a 12 kW "Ampere.StoragePro E3", whose model string
+  names it ([#733](https://github.com/Gr33ndev/OpenAmpere/issues/733)).
 
 ## Registers
 
@@ -96,7 +97,7 @@ Read in blocks (start + count): 37002+1, 37609+24, 38309+8, 38814+8, 38901+15, 3
 
 | Fact | Status | Source |
 |---|---|---|
-| Reading with this map works on a real H3 ([#11](https://github.com/Gr33ndev/OpenAmpere/issues/11), [#16](https://github.com/Gr33ndev/OpenAmpere/issues/16)). Not every register above is checked one by one; the reports name the exact variant only as "H3 / H3 Smart / H3 Pro / E3". | confirmed | [#11](https://github.com/Gr33ndev/OpenAmpere/issues/11), [#16](https://github.com/Gr33ndev/OpenAmpere/issues/16), [#111](https://github.com/Gr33ndev/OpenAmpere/issues/111), [#173](https://github.com/Gr33ndev/OpenAmpere/issues/173), [#185](https://github.com/Gr33ndev/OpenAmpere/issues/185) |
+| Reading with this map works on a real H3 ([#11](https://github.com/Gr33ndev/OpenAmpere/issues/11), [#16](https://github.com/Gr33ndev/OpenAmpere/issues/16)). Not every register above is checked one by one; the reports name the exact variant only as "H3 / H3 Smart / H3 Pro / E3". A diagnostics report of a 12 kW "Ampere.StoragePro E3" (model string `ASP-12KW-…`) confirms reading on that type: all blocks answer with FC03 and FC04. | confirmed | [#733](https://github.com/Gr33ndev/OpenAmpere/issues/733), [#11](https://github.com/Gr33ndev/OpenAmpere/issues/11), [#16](https://github.com/Gr33ndev/OpenAmpere/issues/16), [#111](https://github.com/Gr33ndev/OpenAmpere/issues/111), [#173](https://github.com/Gr33ndev/OpenAmpere/issues/173), [#185](https://github.com/Gr33ndev/OpenAmpere/issues/185) |
 | Control with this map works on a real system: work mode, backup reserve and limits, remote control for grid charging, export limit (earlier only partly confirmed, [#25](https://github.com/Gr33ndev/OpenAmpere/issues/25)). | confirmed | [#25](https://github.com/Gr33ndev/OpenAmpere/issues/25), [#196](https://github.com/Gr33ndev/OpenAmpere/issues/196), [#197](https://github.com/Gr33ndev/OpenAmpere/issues/197) |
 | 39141 is in 0.1 °C like the other temperatures: raw 452 means 45.2 °C, matching a second readout tool. Read without the factor, it exceeded the 120 °C plausibility limit and was dropped. | confirmed | [#11](https://github.com/Gr33ndev/OpenAmpere/issues/11), [#26](https://github.com/Gr33ndev/OpenAmpere/issues/26) |
 | 37611 read about 15 °C above the cell temperatures on one owner's system and matched what another dashboard calls "BMS1 internal": it is the BMS electronics. | confirmed | [#16](https://github.com/Gr33ndev/OpenAmpere/issues/16), [#41](https://github.com/Gr33ndev/OpenAmpere/issues/41) |
