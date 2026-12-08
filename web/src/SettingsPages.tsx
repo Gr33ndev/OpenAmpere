@@ -1681,8 +1681,9 @@ export type ChargingView = { settings: ChargingSettings; active: boolean; last_e
   /** with several batteries (#619): how each one is doing */
   batteries?: { id: string; name: string; active: boolean; last_error: string | null; reason: string }[] };
 
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
-const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
+// times of day in hours, in quarter hours (#732): 22.25 is 22:15
+const TIMES = Array.from({ length: 96 }, (_, q) => q / 4);
+const timeLabel = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 
 /** Consecutive quarter hours as readable ranges: "02:00–03:30". */
 function ranges(quarters: number[]): string[] {
@@ -1778,7 +1779,7 @@ export function ChargingPage({ onBack }: PageProps) {
               <>
                 <Field label={t("settings.chargingPage.readyBy")} hint={t("settings.chargingPage.cheapestHint")}>
                   <select className="input" value={form.ready_by} onChange={(e) => set({ ready_by: Number(e.target.value) })}>
-                    {HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+                    {TIMES.map((h) => <option key={h} value={h}>{timeLabel(h)}</option>)}
                   </select>
                 </Field>
                 <Field label={t("settings.chargingPage.maxPrice")} hint={t("settings.chargingPage.maxPriceHint")}>
@@ -1800,12 +1801,12 @@ export function ChargingPage({ onBack }: PageProps) {
               <div className="field-row">
                 <Field label={t("common.from")}>
                   <select className="input" value={form.window_start} onChange={(e) => set({ window_start: Number(e.target.value) })}>
-                    {HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+                    {TIMES.map((h) => <option key={h} value={h}>{timeLabel(h)}</option>)}
                   </select>
                 </Field>
                 <Field label={t("common.to")}>
                   <select className="input" value={form.window_end} onChange={(e) => set({ window_end: Number(e.target.value) })}>
-                    {HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+                    {TIMES.map((h) => <option key={h} value={h}>{timeLabel(h)}</option>)}
                   </select>
                 </Field>
               </div>

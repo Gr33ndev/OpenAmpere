@@ -967,3 +967,39 @@ async def test_a_hold_by_price_goes_on_after_a_restart_and_ends_without_a_price(
                                                  "zeitvariablen Stromtarif (Mehr → Stromtarif)")
         finally:
             await runtime.collector.stop()
+
+
+def test_times_in_quarter_hours():
+    """The window and "full by" in quarter hours (#732); whole hours from older settings stay as they were."""
+    from openampere.charging import clock, validate
+    s = validate({"window_start": 22.25, "window_end": "5.75", "ready_by": 6}, None)
+    assert (s.window_start, s.window_end, s.ready_by) == (22.25, 5.75, 6) and isinstance(s.ready_by, int)
+    assert (clock(22.25), clock(5.75), clock(6), clock(0.5)) == ("22:15", "5:45", "6", "0:30")
+    for wrong in (22.1, 24, -0.25, 23.9, True, "nan", "abc"):
+        with pytest.raises(ValueError):
+            validate({"window_start": wrong}, None)
+
+
+@pytest.mark.parametrize(("start", "end", "inside", "outside"), [
+    (22.25, 5.75, [(22, 15), (23, 59), (0, 0), (5, 44)], [(22, 14), (5, 45), (12, 0)]),
+    (1.5, 3.25, [(1, 30), (3, 14)], [(1, 29), (3, 15), (23, 0)]),
+    (0, 0, [(0, 0), (12, 30)], []),  # the whole day
+])
+def test_window_in_quarter_hours(tmp_path, start, end, inside, outside):
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    charging = GridCharging(runtime)
+    at = lambda h, m: datetime(2026, 6, 1, h, m, tzinfo=runtime.tz).timestamp()  # noqa: E731
+    assert all(charging._in_window(at(h, m), start, end) for h, m in inside)
+    assert not any(charging._in_window(at(h, m), start, end) for h, m in outside)
+    charging.save({"enabled": False, "mode": "window", "window_start": start, "window_end": end, "target_soc": 80,
+                   "power_w": 3000})
+    if outside:
+        assert charging.plan(at(*outside[0]), 50)["reason"].startswith("Ladefenster ")
+
+
+def test_ready_by_a_quarter_hour(tmp_path):
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    charging = GridCharging(runtime)
+    now = datetime(2026, 6, 1, 20, 0, tzinfo=runtime.tz).timestamp()
+    assert charging._deadline(now, 5.75) == datetime(2026, 6, 2, 5, 45, tzinfo=runtime.tz).timestamp()
+    assert charging._deadline(now, 20.25) == datetime(2026, 6, 1, 20, 15, tzinfo=runtime.tz).timestamp()

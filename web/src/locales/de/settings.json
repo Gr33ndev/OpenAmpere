@@ -339,6 +339,7 @@
     "technicalDetails": "Technische Details",
     "testModeOff": "Testmodus ausgeschaltet: Änderungen gehen jetzt wirklich an den Wechselrichter.",
     "testModeOn": "Testmodus eingeschaltet: Änderungen werden nur ins Protokoll geschrieben, nicht ausgeführt.",
+    "timeValue": "{time} Uhr",
     "tokenCreatedControl": "Zugang für Apps „{name}“ angelegt. Er darf auch steuern.",
     "tokenCreatedRead": "Zugang für Apps „{name}“ angelegt. Er darf nur lesen.",
     "tokenRevoked": "Zugang für Apps „{name}“ entfernt.",

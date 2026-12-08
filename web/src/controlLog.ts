@@ -47,7 +47,9 @@ function feedInRule(v: unknown): string {
 
 const chargingMode = (v: unknown) => (v === "cheapest" ? t("settings.chargingPage.cheapestTime")
   : v === "window" ? t("settings.chargingPage.fixedTimeWindow") : str(v) || unknown());
-const hour = (v: unknown) => (isNum(v) ? t("settings.controlLog.hourValue", { hour: v }) : unknown());
+// a time of day in hours; a quarter hour as a fraction (#732), e.g. 22.25 -> "22:15 Uhr"
+const hour = (v: unknown) => (!isNum(v) ? unknown() : Number.isInteger(v) ? t("settings.controlLog.hourValue", { hour: v })
+  : t("settings.controlLog.timeValue", { time: `${Math.floor(v)}:${String(Math.round((v % 1) * 60)).padStart(2, "0")}` }));
 const price = (v: unknown) => (isNum(v) ? `${num(v, 2)} ct/kWh` : v == null ? t("settings.controlLog.noMaxPrice") : unknown());
 
 /** One changed grid charging setting, e.g. "Laden bis von 45 % auf 35 %" (#322). */

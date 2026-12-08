@@ -127,7 +127,7 @@
     "chargeTargetMustBetween": "The charge target must be between 20 and 100 %.",
     "commandRefused": "Command refused: {err}",
     "confirmLegalNoticesFirst": "Please confirm the legal notices first.",
-    "enterTimesFullHours": "Please enter times as full hours 0–23.",
+    "enterTimesQuarterHours": "Please enter times in quarter hours from 0:00 to 23:45.",
     "invalidSettingsChargingGrid": "Invalid settings for charging from the grid.",
     "logBatteryTakesNoMore": "The battery takes no more charge at {soc} % (the inverter's charge limit or full)",
     "logChargeLimitReached": "Inverter charge limit ({target} %) reached",
