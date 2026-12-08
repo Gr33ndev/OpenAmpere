@@ -21,13 +21,15 @@ log = logging.getLogger(__name__)
 _NEW_MODEL = re.compile(r"^(H3-[\d.]+-(Smart|M)|[HP]3-Pro-[\d.]+)", re.I)
 _LEGACY_MODEL = re.compile(r"^H3-[\d.]+", re.I)
 _RATED_KW = re.compile(r"^[HP]3-(?:Pro-)?(\d+(?:\.\d+)?)", re.I)  # "H3-10.0-Smart" -> 10.0 kW
+# EKD's "Ampere.StoragePro E3" reports its own name, e.g. "ASP-12KW-..." -> 12 kW (#733)
+_RATED_KW_ASP = re.compile(r"^ASP-(\d+(?:\.\d+)?)KW-", re.I)
 
 
 READ_BACK_WAITS_S = (0, 1, 2, 3)  # a read-back may be delayed by a few seconds (docs/devices/foxess/h3.md)
 
 
 def rated_power_w(model: str | None) -> int | None:
-    match = _RATED_KW.match(model or "")
+    match = _RATED_KW.match(model or "") or _RATED_KW_ASP.match(model or "")
     return int(float(match.group(1)) * 1000) if match else None
 
 

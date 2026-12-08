@@ -217,3 +217,13 @@ def test_meter2_balance_seen_on_a_device():
     assert plain.pv_power == 1130 and plain.pv_external_power is None and plain.house_power == 890
     assert to_snapshot(H3_NEW, {**raw, "meter2_active": 0}, 0).pv_external_power is None
     assert to_snapshot(H3_LEGACY, raw, 0).pv_external_power is None
+
+
+@pytest.mark.parametrize(("model", "watts"), [
+    ("H3-10.0-Smart", 10_000), ("P3-Pro-15.0", 15_000), ("H3-Pro-20.0", 20_000),
+    ("ASP-12KW-3P-X-A-E3", 12_000), ("ASP-22KW-3P-A-X-E3", 22_000),  # EKD's own names (#733)
+    ("asp-12kw-3p", 12_000), ("ASP-X", None), ("", None), (None, None),
+])
+def test_rated_power_from_model(model, watts):
+    from openampere.drivers.foxess.driver import rated_power_w
+    assert rated_power_w(model) == watts
