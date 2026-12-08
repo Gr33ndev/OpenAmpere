@@ -348,6 +348,7 @@
     "userLimitSaved": "The charging current of the wallbox is changed.",
     "restart": "Restart wallbox",
     "restartWhileCharging": "The wallbox cannot be restarted while it charges. End the charge in the car or pull the plug.",
+    "restartWhilePlugged": "A car is plugged in. Set the charging current of the wallbox to “0 A – charging paused” first or unplug the car, then you can restart it.",
     "restartQuestion": "Restart the wallbox?",
     "restartConfirm": "Restart",
     "restartExplain": "The wallbox restarts and cannot be reached for a short while. Then OpenAmpere reads it again by itself, and it charges as it is set.",

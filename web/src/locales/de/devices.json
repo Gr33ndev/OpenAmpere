@@ -348,6 +348,7 @@
     "userLimitSaved": "Der Ladestrom der Wallbox ist geändert.",
     "restart": "Wallbox neu starten",
     "restartWhileCharging": "Während einer Ladung lässt sich die Wallbox nicht neu starten. Beende die Ladung im Auto oder ziehe den Stecker.",
+    "restartWhilePlugged": "Ein Auto ist angeschlossen. Stelle den Ladestrom der Wallbox zuerst auf „0 A – Ladepause“ oder ziehe den Stecker, dann kannst du sie neu starten.",
     "restartQuestion": "Wallbox neu starten?",
     "restartConfirm": "Neu starten",
     "restartExplain": "Die Wallbox startet neu und ist dabei kurz nicht erreichbar. Danach liest OpenAmpere sie wieder von selbst, und sie lädt so, wie sie eingestellt ist.",

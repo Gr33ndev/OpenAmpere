@@ -317,6 +317,7 @@ function RestartWallbox({ wb, onChange }: { wb: NativeWallbox; onChange: (view: 
   const [busy, setBusy] = useState(false);
   const r = wb.online ? wb.reading : null;
   if (!wb.restart || !r) return null;
+  const plugged = r.connected && r.user_limit_a !== 0; // with a car plugged in only during a pause (#671)
   const restart = async () => {
     setBusy(true);
     try {
@@ -332,8 +333,10 @@ function RestartWallbox({ wb, onChange }: { wb: NativeWallbox; onChange: (view: 
   };
   return (
     <>
-      <Button variant="secondary" disabled={busy || r.charging} onClick={() => setAsking(true)}>{t("devices.nativeWallbox.restart")}</Button>
-      {r.charging && <p className="hint">{t("devices.nativeWallbox.restartWhileCharging")}</p>}
+      <Button variant="secondary" disabled={busy || r.charging || plugged} onClick={() => setAsking(true)}>
+        {t("devices.nativeWallbox.restart")}</Button>
+      {r.charging ? <p className="hint">{t("devices.nativeWallbox.restartWhileCharging")}</p>
+        : plugged && <p className="hint">{t("devices.nativeWallbox.restartWhilePlugged")}</p>}
       {asking && (
         <Dialog title={t("devices.nativeWallbox.restartQuestion")} confirm={t("devices.nativeWallbox.restartConfirm")}
           disabled={busy} onCancel={() => setAsking(false)} onConfirm={() => void restart()}>

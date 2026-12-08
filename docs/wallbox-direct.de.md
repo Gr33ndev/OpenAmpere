@@ -243,7 +243,7 @@ Hausverbrauch. Steuern lässt sie sich weiter über evcc (mit einem Sponsortoken
 - OpenAmpere fragt sie alle paar Sekunden über eine kurze Verbindung ab und schließt sie gleich wieder, damit die
   eigene App der Wallbox zwischendurch auch verbinden kann.
 - **Ladestrom und Neustart** (#671): Auf der Karte unter **Geräte** kannst du den Ladestrom der Wallbox selbst einstellen
-  (**Ladestrom der Wallbox**) und sie neu starten (**Wallbox neu starten**, nicht während einer Ladung). OpenAmpere
+  (**Ladestrom der Wallbox**) und sie neu starten (**Wallbox neu starten**, nicht während einer Ladung und mit angeschlossenem Auto nur in einer Ladepause mit 0 A). OpenAmpere
   schreibt das jeweils einmal nach einer Rückfrage, nur wenn **Änderungen an Geräten** auf „Aktiv“ steht, und trägt es
   ins Steuerungsprotokoll ein. Die Wallbox speichert den Ladestrom dauerhaft: Stelle ihn bei Bedarf um, nicht ständig.
   **0 A** ist eine Ladepause: Die Wallbox lädt dann gar nicht, auch wenn OpenAmpere aus ist, bis du wieder einen

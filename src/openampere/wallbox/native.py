@@ -575,11 +575,16 @@ class NativeWallboxes:
 
     async def restart(self, wallbox_id: str, source: str | None = None) -> dict:
         """Restarts the wallbox (Weidmüller 920, #671) on request, not while it charges: that would cut the charge
-        off under load. It cannot be read back; the wallbox is away for a while and then read as usual."""
+        off under load. With a car plugged in only during a charging pause (0 A): what a restart does to a car that may
+        start charging is unknown, so owners pause first (#671). It cannot be read back; the wallbox is away for a
+        while and then read as usual."""
         wb, live, reading = self._setting_target(wallbox_id, "restart_register")
         if reading.charging:
             raise ValueError("Die Wallbox lädt gerade. Beende die Ladung im Auto oder ziehe den Stecker, dann kannst du sie "
                              "neu starten.")
+        if reading.connected and reading.user_limit_a != 0:
+            raise ValueError("Ein Auto ist angeschlossen. Stelle den Ladestrom der Wallbox zuerst auf 0 A (Ladepause) "
+                             "oder ziehe den Stecker, dann kannst du sie neu starten.")
         if self.runtime.config.control.dry_run:
             self._log(wb, "restart", True, True, "nicht gesendet (Testmodus)", source=source)
             return {"dry_run": True}

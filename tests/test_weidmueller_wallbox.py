@@ -209,10 +209,18 @@ async def test_the_owner_restarts_the_wallbox_but_not_while_it_charges(tmp_path,
             with pytest.raises(ValueError, match="lädt gerade"):
                 await wallboxes.restart(wb.id)
             assert wallbox.restarts == 0
-            wallboxes.live[wb.id].reading.charging = False  # the charge ended
+            wallboxes.live[wb.id].reading.charging = False  # the charge ended, the car is still plugged in
+            with pytest.raises(ValueError, match="Ein Auto ist angeschlossen"):  # only after a pause (#671)
+                await wallboxes.restart(wb.id)
+            assert wallbox.restarts == 0
+            assert await wallboxes.set_user_limit(wb.id, 0) == {"dry_run": False}
             assert await wallboxes.restart(wb.id, source="test") == {"dry_run": False}
             assert wallbox.restarts == 1 and 6 in wallbox.functions  # a single register, not read back
-            assert wallbox_log(runtime) == [("restart", True, False, "ok")]
+            assert wallbox_log(runtime) == [("user_limit", 0, False, "ok"), ("restart", True, False, "ok")]
+            wallboxes.live[wb.id].reading.connected = False  # unplugged: a restart needs no pause
+            wallboxes.live[wb.id].reading.user_limit_a = 16
+            assert await wallboxes.restart(wb.id) == {"dry_run": False}
+            assert wallbox.restarts == 2
         finally:
             runtime.storage.close()
 

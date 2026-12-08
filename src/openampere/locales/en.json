@@ -522,6 +522,7 @@
     "userLimitUnknown": "The wallbox does not tell its current limits right now. Try again after the next reading.",
     "userLimitNotTaken": "The wallbox did not take the charging current.",
     "restartWhileCharging": "The wallbox is charging. End the charge in the car or pull the plug, then you can restart it.",
+    "restartWhilePlugged": "A car is plugged in. Set the charging current of the wallbox to 0 A (charging paused) first or unplug the car, then you can restart it.",
     "goeNotAnswering": "The wallbox at {host} does not answer. Check the address and whether it is connected to the home network over Wi-Fi or a cable.",
     "notGoe": "A device answers at {host}, but not like a go-e Charger. Check the address. If it is your go-e Charger, switch on the local HTTP API in the go-e app (v2, on older devices v1)."
   },
