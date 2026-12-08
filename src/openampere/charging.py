@@ -129,7 +129,7 @@ def validate(raw: dict, rated_w: int | None, battery_max_w: int | None = None) -
         raise ValueError("Unbekannte Lade-Art.")
     if not 20 <= s.target_soc <= 100:
         raise ValueError("Das Ladeziel muss zwischen 20 und 100 % liegen.")
-    if not all(0 <= h < 24 and (h * 4).is_integer() for h in (s.ready_by, s.window_start, s.window_end)):
+    if not all(0 <= h < 24 and float(h * 4).is_integer() for h in (s.ready_by, s.window_start, s.window_end)):
         raise ValueError("Uhrzeiten bitte in Viertelstunden von 0:00 bis 23:45 angeben.")
     if s.hold_below_ct is not None and not -50 <= s.hold_below_ct <= 100:
         raise ValueError("Den Preis zum Halten des Speichers bitte zwischen -50 und 100 ct angeben.")
