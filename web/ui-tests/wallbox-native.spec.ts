@@ -395,7 +395,7 @@ test("real control in plug and charge says why OpenAmpere does not control the c
 // #671: the stored current limit of a Weidmüller wallbox is set after a question, a restart only while it does not charge
 test("a Weidmüller wallbox gets its current limit after a question and can be restarted", async ({ page, api }) => {
   const base = await view();
-  const reading = { ...READING, state: "plugged_in", charging: false, power_w: 0, current_a: [0, 0, 0], active_phases: 0,
+  const reading = { ...READING, state: "idle", connected: false, charging: false, power_w: 0, current_a: [0, 0, 0], active_phases: 0,
     set_current_a: 16, max_current_a: 16, steps_a: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], temperature_c: null,
     user_limit_a: 16, user_limit_max_a: 16 } as NativeWallbox["reading"];
   const carport: NativeWallbox = { id: "demo0004", name: "Einfahrt", model: "weidmueller_ac_smart", label: "Weidmüller AC SMART",
@@ -435,4 +435,43 @@ test("a Weidmüller wallbox gets its current limit after a question and can be r
   await page.reload();
   await expect(card.getByRole("button", { name: "Wallbox neu starten" })).toBeDisabled();
   await expect(card).toContainText("Während einer Ladung lässt sich die Wallbox nicht neu starten.");
+});
+
+// #671: 0 A pauses charging, as the Ampere.IQ app does; the question says it stays until a current is chosen again.
+// With a car plugged in a restart waits for the pause.
+test("a Weidmüller wallbox can be paused with 0 A", async ({ page, api }) => {
+  const base = await view();
+  const reading = { ...READING, state: "plugged_in", charging: false, power_w: 0, current_a: [0, 0, 0], active_phases: 0,
+    set_current_a: 16, max_current_a: 16, steps_a: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], temperature_c: null,
+    user_limit_a: 16, user_limit_max_a: 16 } as NativeWallbox["reading"];
+  const carport: NativeWallbox = { id: "demo0004", name: "Einfahrt", model: "weidmueller_ac_smart", label: "Weidmüller AC SMART",
+    host: "192.168.178.62", device_id: "", local_key_set: true, max_current_a: 16, mode: "manual", enabled: true,
+    mode_current_a: {}, stop_after_min: 10, port: 502, unit: 255, read_only: true, simulated: false, modes: ["manual"],
+    online: true, offline_since: null, updated: Math.floor(Date.now() / 1000), error: null, controlled: false,
+    user_limit: true, restart: true, reading };
+  api.override("/api/wallboxes", { ...base, wallboxes: [carport] });
+  const paused = { ...carport, reading: { ...reading, user_limit_a: 0 } as NativeWallbox["reading"] };
+  api.override("/api/wallboxes/demo0004/limit", { dry_run: false, ...base, wallboxes: [paused] });
+  await open(page, "devices");
+  const card = page.locator(".card.wallbox", { hasText: "Einfahrt" });
+  const limit = card.getByLabel("Ladestrom der Wallbox");
+  await expect(card).toContainText("Mit 0 A lädt die Wallbox gar nicht (Ladepause).");
+  await expect(card.getByRole("button", { name: "Wallbox neu starten" })).toBeDisabled();
+  await expect(card).toContainText("Ein Auto ist angeschlossen. Stelle den Ladestrom der Wallbox zuerst auf „0 A – Ladepause“");
+  await expect(card).toContainText("Höchster Ladestrom der Wallbox");
+  await limit.selectOption("0");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Ladepause einstellen?");
+  await expect(dialog).toContainText("Erst wenn du hier wieder einen Ladestrom wählst, lädt sie wieder.");
+  expect(await layoutProblems(page)).toEqual([]);
+  const sent = page.waitForRequest((r) => r.url().endsWith("/api/wallboxes/demo0004/limit"));
+  await dialog.getByRole("button", { name: "Umstellen" }).click();
+  expect((await sent).postDataJSON()).toEqual({ current_a: 0 });
+  await expect(limit).toHaveValue("0");
+  await expect(limit.locator("option:checked")).toHaveText("0 A – Ladepause");
+  await expect(card).toContainText("Ladepause: Die Wallbox lädt nicht, bis du hier wieder einen Ladestrom wählst.");
+  await expect(card).not.toContainText("Höchster Ladestrom der Wallbox"); // not 16 A next to the pause
+  // with the car plugged in a restart is possible only during the pause (#671)
+  await expect(card.getByRole("button", { name: "Wallbox neu starten" })).toBeEnabled();
+  await expect(card).not.toContainText("Ein Auto ist angeschlossen.");
 });

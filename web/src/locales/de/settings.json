@@ -384,6 +384,8 @@
     "wallboxWorkModeFrom": "{name}: Betriebsmodus von „{before}“ auf „{mode}“ gestellt.",
     "wallboxUserLimit": "{name}: Ladestrom der Wallbox auf {current} A gestellt.",
     "wallboxUserLimitFrom": "{name}: Ladestrom der Wallbox von {before} A auf {current} A gestellt.",
+    "wallboxUserLimitPause": "{name}: Ladepause an der Wallbox eingestellt (Ladestrom 0 A).",
+    "wallboxUserLimitPauseFrom": "{name}: Ladepause an der Wallbox eingestellt (Ladestrom vorher {before} A).",
     "wallboxRestart": "{name}: Wallbox neu gestartet.",
     "wallboxControlOn": "{name}: Echte Steuerung eingeschaltet. OpenAmpere startet, stoppt und regelt das Laden jetzt selbst.",
     "wallboxControlOff": "{name}: Echte Steuerung ausgeschaltet. Die Lademodi sind wieder eine Simulation.",

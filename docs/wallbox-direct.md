@@ -240,10 +240,12 @@ evcc is still the way (with an evcc sponsor token).
 - OpenAmpere asks it every few seconds over a short connection it closes right afterwards, so the wallbox's own app can
   still connect in between.
 - **Charging current and restart** (#671): on the card under **Geräte** (devices) you can set the wallbox's own
-  charging current (**Ladestrom der Wallbox**) and restart it (**Wallbox neu starten**, not while it charges). Each is
+  charging current (**Ladestrom der Wallbox**) and restart it (**Wallbox neu starten**, not while it charges, and with a car plugged in only during a pause with 0 A). Each is
   written once after a question, only with **Änderungen an Geräten** (changes to devices) set to active, and appears in
-  the control log. The wallbox stores the current permanently: change it when needed, not all the time. If the
-  Ampere.IQ app of EKD still controls the wallbox, it overwrites the current when charging.
+  the control log. The wallbox stores the current permanently: change it when needed, not all the time. **0 A**
+  pauses charging: the wallbox then does not charge at all, also with OpenAmpere off, until you choose a current again.
+  If the Ampere.IQ app of EKD still controls the wallbox, it overwrites the current in solar-based charging; chosen
+  "non-optimised charging" there, it sets it once to the highest current.
 - The values are confirmed on one EKD unit, idle and charging on three phases (#672). A check with **Nur prüfen
   (Bericht)** (check only, report) and a report under **Mehr → Diagnose** help with other units.
 

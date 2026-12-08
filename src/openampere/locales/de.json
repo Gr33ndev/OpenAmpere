@@ -488,6 +488,7 @@
     "unknownChargingModeNamed": "{name}: Unbekannter Lademodus.",
     "unknownWallbox": "Diese Wallbox kennt OpenAmpere noch nicht.",
     "unknownWallboxNamed": "{name}: Diese Wallbox kennt OpenAmpere noch nicht.",
+    "userLimitRange": "Der Ladestrom muss 0 A (Ladepause) oder zwischen 6 und {max_current_a} A liegen.",
     "wallboxDoesNotExist": "Diese Wallbox gibt es nicht.",
     "inverterAddressNamed": "{name}: Das ist die Adresse deines Wechselrichters. Bitte gib die Adresse der Wallbox ein, du findest sie zum Beispiel in der Geräteliste deines Routers.",
     "portUnitRange": "{name}: Der Port muss zwischen 1 und 65535 liegen, die Geräteadresse zwischen 1 und 255.",
@@ -521,6 +522,7 @@
     "userLimitUnknown": "Die Wallbox nennt gerade keine Grenzen für den Ladestrom. Versuche es nach der nächsten Abfrage noch einmal.",
     "userLimitNotTaken": "Die Wallbox hat den Ladestrom nicht übernommen.",
     "restartWhileCharging": "Die Wallbox lädt gerade. Beende die Ladung im Auto oder ziehe den Stecker, dann kannst du sie neu starten.",
+    "restartWhilePlugged": "Ein Auto ist angeschlossen. Stelle den Ladestrom der Wallbox zuerst auf 0 A (Ladepause) oder ziehe den Stecker, dann kannst du sie neu starten.",
     "goeNotAnswering": "Die Wallbox unter {host} antwortet nicht. Prüfe die Adresse und ob sie im WLAN oder per Kabel mit dem Heimnetz verbunden ist.",
     "notGoe": "Unter {host} antwortet ein Gerät, aber nicht wie ein go-e Charger. Prüfe die Adresse. Ist es dein go-e Charger, schalte in der go-e App die lokale HTTP API ein (v2, bei älteren Geräten v1)."
   },

@@ -534,18 +534,21 @@ class NativeWallboxes:
 
     async def set_user_limit(self, wallbox_id: str, current_a, source: str | None = None) -> dict:
         """The stored current limit of the user (Weidmüller 702, #671): written once on request, like the work mode
-        (#464), never by the control. The wallbox's own limits stay the upper bound."""
+        (#464), never by the control. The wallbox's own limits stay the upper bound; 0 A pauses charging until the
+        owner sets a current again."""
         wb, live, reading = self._setting_target(wallbox_id, "user_limit_register")
         try:
             current = int(current_a)
+            if isinstance(current_a, bool) or current != current_a:  # 0.5 or false must not become a stored pause
+                raise ValueError
         except (TypeError, ValueError, OverflowError):  # e.g. a text or Infinity in the JSON
             raise ValueError("Ungültiger Ladestrom.") from None
         max_current_a = reading.user_limit_max_a
         if max_current_a is None:
             raise ValueError("Die Wallbox nennt gerade keine Grenzen für den Ladestrom. Versuche es nach der nächsten "
                              "Abfrage noch einmal.")
-        if not 6 <= current <= max_current_a:
-            raise ValueError(f"Der Ladestrom muss zwischen 6 und {max_current_a} A liegen.")
+        if current != 0 and not 6 <= current <= max_current_a:  # 0 A pauses charging, as the Ampere.IQ app does
+            raise ValueError(f"Der Ladestrom muss 0 A (Ladepause) oder zwischen 6 und {max_current_a} A liegen.")
         before = reading.user_limit_a
         if self.runtime.config.control.dry_run:
             self._log(wb, "user_limit", current, True, "nicht gesendet (Testmodus)", source=source, before=before)
@@ -572,11 +575,16 @@ class NativeWallboxes:
 
     async def restart(self, wallbox_id: str, source: str | None = None) -> dict:
         """Restarts the wallbox (Weidmüller 920, #671) on request, not while it charges: that would cut the charge
-        off under load. It cannot be read back; the wallbox is away for a while and then read as usual."""
+        off under load. With a car plugged in only during a charging pause (0 A): what a restart does to a car that may
+        start charging is unknown, so owners pause first (#671). It cannot be read back; the wallbox is away for a
+        while and then read as usual."""
         wb, live, reading = self._setting_target(wallbox_id, "restart_register")
         if reading.charging:
             raise ValueError("Die Wallbox lädt gerade. Beende die Ladung im Auto oder ziehe den Stecker, dann kannst du sie "
                              "neu starten.")
+        if reading.connected and reading.user_limit_a != 0:
+            raise ValueError("Ein Auto ist angeschlossen. Stelle den Ladestrom der Wallbox zuerst auf 0 A (Ladepause) "
+                             "oder ziehe den Stecker, dann kannst du sie neu starten.")
         if self.runtime.config.control.dry_run:
             self._log(wb, "restart", True, True, "nicht gesendet (Testmodus)", source=source)
             return {"dry_run": True}

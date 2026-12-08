@@ -156,11 +156,12 @@ const WORK_MODE: Record<string, string> = {
 };
 
 /** What a wallbox OpenAmpere only reads tells about itself: its limit, how it starts and whether it switches phases.
- *  ours: OpenAmpere controls it for real (#465), so in the work mode "controlled" it starts the charges itself. */
+ *  ours: OpenAmpere controls it for real (#465), so in the work mode "controlled" it starts the charges itself.
+ *  A stored limit of 0 A is a charging pause (#671): no highest current is shown next to it. */
 function OwnSettings({ r, ours = false }: { r: WallboxReading; ours?: boolean }) {
   return (
     <>
-      {r.max_current_a != null && <><dt>{t("devices.nativeWallbox.maxOfWallbox")}</dt>
+      {r.max_current_a != null && r.user_limit_a !== 0 && <><dt>{t("devices.nativeWallbox.maxOfWallbox")}</dt>
         <dd>{t("devices.nativeWallbox.amps", { current: r.max_current_a })}</dd></>}
       {r.work_mode && <><dt>{t("devices.wallboxDirect.workMode")}</dt>
         <dd>{ours && r.work_mode === "controlled" ? t("devices.wallboxDirect.workModeOpenAmpere") : WORK_MODE[r.work_mode] ?? r.work_mode}</dd></>}
@@ -273,7 +274,7 @@ function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view
   if (!wb.user_limit || r?.user_limit_a == null || r.user_limit_max_a == null) return null;
   const current = r.user_limit_a;
   const steps = Array.from({ length: Math.max(0, r.user_limit_max_a - 5) }, (_, i) => 6 + i);
-  const options = [...new Set([...steps, current])].sort((a, b) => a - b);
+  const options = [...new Set([0, ...steps, current])].sort((a, b) => a - b); // 0 A pauses charging, like the Ampere.IQ app
   const write = async (current_a: number) => {
     setBusy(true);
     try {
@@ -289,16 +290,19 @@ function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view
   };
   return (
     <>
-      <Field label={t("devices.nativeWallbox.userLimitTitle")} hint={t("devices.nativeWallbox.userLimitHint")}>
+      <Field label={t("devices.nativeWallbox.userLimitTitle")}
+        hint={current === 0 ? t("devices.nativeWallbox.userLimitPaused") : t("devices.nativeWallbox.userLimitHint")}>
         <select className="input" value={current} disabled={busy} onChange={(e) => setAsked(Number(e.target.value))}>
-          {options.map((a) => <option key={a} value={a}>{t("devices.nativeWallbox.amps", { current: a })}</option>)}
+          {options.map((a) => <option key={a} value={a}>
+            {a === 0 ? t("devices.nativeWallbox.userLimitPause") : t("devices.nativeWallbox.amps", { current: a })}</option>)}
         </select>
       </Field>
       {asked != null && (
-        <Dialog title={t("devices.nativeWallbox.userLimitQuestion", { current: asked })}
+        <Dialog title={asked === 0 ? t("devices.nativeWallbox.userLimitPauseQuestion")
+          : t("devices.nativeWallbox.userLimitQuestion", { current: asked })}
           confirm={t("devices.nativeWallbox.workModeConfirm")} disabled={busy}
           onCancel={() => setAsked(null)} onConfirm={() => void write(asked)}>
-          <p>{t("devices.nativeWallbox.userLimitStored")}</p>
+          <p>{asked === 0 ? t("devices.nativeWallbox.userLimitPauseExplain") : t("devices.nativeWallbox.userLimitStored")}</p>
           <p>{t("devices.nativeWallbox.userLimitOtherApp")}</p>
           <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>
         </Dialog>
@@ -313,6 +317,7 @@ function RestartWallbox({ wb, onChange }: { wb: NativeWallbox; onChange: (view: 
   const [busy, setBusy] = useState(false);
   const r = wb.online ? wb.reading : null;
   if (!wb.restart || !r) return null;
+  const plugged = r.connected && r.user_limit_a !== 0; // with a car plugged in only during a pause (#671)
   const restart = async () => {
     setBusy(true);
     try {
@@ -328,8 +333,10 @@ function RestartWallbox({ wb, onChange }: { wb: NativeWallbox; onChange: (view: 
   };
   return (
     <>
-      <Button variant="secondary" disabled={busy || r.charging} onClick={() => setAsking(true)}>{t("devices.nativeWallbox.restart")}</Button>
-      {r.charging && <p className="hint">{t("devices.nativeWallbox.restartWhileCharging")}</p>}
+      <Button variant="secondary" disabled={busy || r.charging || plugged} onClick={() => setAsking(true)}>
+        {t("devices.nativeWallbox.restart")}</Button>
+      {r.charging ? <p className="hint">{t("devices.nativeWallbox.restartWhileCharging")}</p>
+        : plugged && <p className="hint">{t("devices.nativeWallbox.restartWhilePlugged")}</p>}
       {asking && (
         <Dialog title={t("devices.nativeWallbox.restartQuestion")} confirm={t("devices.nativeWallbox.restartConfirm")}
           disabled={busy} onCancel={() => setAsking(false)} onConfirm={() => void restart()}>
