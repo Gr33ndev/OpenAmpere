@@ -1432,6 +1432,15 @@ def create_app(runtime: Runtime) -> FastAPI:
             raise HTTPException(400, str(err)) from None
         return {**result, **wallboxes.view()}
 
+    @app.post("/api/wallboxes/{wallbox_id}/phases")
+    async def wallbox_phases(wallbox_id: str, request: Request, body: dict = Body(...)):
+        """The stored phase setting of a Weidmüller wallbox (#671), written once on request."""
+        try:
+            result = await wallboxes.set_phases(wallbox_id, body.get("phases"), source=actor(request))
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from None
+        return {**result, **wallboxes.view()}
+
     @app.post("/api/wallboxes/{wallbox_id}/restart")
     async def wallbox_restart(wallbox_id: str, request: Request):
         """Restarts a Weidmüller wallbox on request (#671), not while it charges."""

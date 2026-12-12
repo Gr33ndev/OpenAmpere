@@ -270,7 +270,7 @@ async def test_a_refused_write_or_another_value_read_back(tmp_path, monkeypatch)
             runtime.storage.close()
 
 
-def test_the_app_sets_the_limit_and_restarts_only_when_logged_in(tmp_path, monkeypatch):
+def test_the_app_sets_the_limit_and_phases_and_restarts_only_when_logged_in(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
     from conftest import login
@@ -290,6 +290,7 @@ def test_the_app_sets_the_limit_and_restarts_only_when_logged_in(tmp_path, monke
 
     async def run():
         wallbox = SimulatedWeidmueller(settable=True)
+        wallbox.regs.update({317: 1, 318: 1})  # three phases
         server, port = await serve(wallbox)
         async with server:
             runtime = Runtime({}, Storage(tmp_path / "t.db"))
@@ -313,7 +314,119 @@ def test_the_app_sets_the_limit_and_restarts_only_when_logged_in(tmp_path, monke
             r = await asyncio.to_thread(web.post, f"/api/wallboxes/{wb['id']}/restart")
             assert r.status_code == 200, r.text
             assert wallbox.restarts == 1
+            r = await asyncio.to_thread(guest.post, f"/api/wallboxes/{wb['id']}/phases", json={"phases": 1})
+            assert r.status_code in (401, 403) and wallbox.writes[-1][0] != 317
+            await created[0].read(created[0].wallboxes[0])
+            r = await asyncio.to_thread(web.post, f"/api/wallboxes/{wb['id']}/phases", json={"phases": 1})
+            assert r.status_code == 200, r.text
+            assert wallbox.regs[317] == 0 and r.json()["wallboxes"][0]["phases"]
+            r = await asyncio.to_thread(web.post, f"/api/wallboxes/{wb['id']}/phases", json={"phases": 2})
+            assert r.status_code == 400 and "1 oder 3" in r.json()["detail"]
             r = await asyncio.to_thread(web.post, "/api/wallboxes/nothere/restart")
             assert r.status_code == 400
             runtime.storage.close()
     asyncio.run(run())
+
+
+def test_the_phases_the_owner_set():
+    regs = SimulatedWeidmueller().regs
+    regs.update({317: 1, 318: 1, 319: 1})
+    assert WeidmuellerAcSmartLive.interpret(regs).phases_set == 3
+    regs[318] = 0  # the load management's phases hold one phase (not stored, #671)
+    assert WeidmuellerAcSmartLive.interpret(regs).phases_set == 1
+    regs.update({317: 0, 318: 1})
+    assert WeidmuellerAcSmartLive.interpret(regs).phases_set == 1
+    regs[319] = 0  # a wallbox connected to one phase cannot switch
+    assert WeidmuellerAcSmartLive.interpret(regs).phases_set is None
+
+
+async def test_the_owner_switches_the_phases_while_idle(tmp_path, monkeypatch):
+    wallbox = SimulatedWeidmueller(settable=True)
+    wallbox.regs.update({317: 1, 318: 1})
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            assert wallboxes.view()["wallboxes"][0]["phases"]
+            assert wallboxes.fresh(wb).phases_set == 3
+            assert await wallboxes.set_phases(wb.id, 1, source="test") == {"dry_run": False, "paused": False}
+            assert (wallbox.regs[317], wallbox.regs[702]) == (0, 16)  # no pause needed without a charge
+            assert wallbox_log(runtime) == [("phases", 1, False, "ok")]
+            assert runtime.storage.control_log(1)[0]["details"]["from"]["value"] == 3
+            # three phases also set the load management's phases, which may still hold one phase
+            wallbox.regs[318] = 0
+            assert await wallboxes.set_phases(wb.id, 3) == {"dry_run": False, "paused": False}
+            assert (wallbox.regs[317], wallbox.regs[318]) == (1, 1)
+            assert [w[:2] for w in wallbox.writes] == [(317, 0), (317, 1), (318, 1)]  # 318 only after 317
+            for wrong in (2, 0, "3", None, True, 3.5):
+                with pytest.raises(ValueError, match="1 oder 3"):
+                    await wallboxes.set_phases(wb.id, wrong)
+        finally:
+            runtime.storage.close()
+
+
+async def test_a_running_charge_pauses_for_the_switch_and_goes_on(tmp_path, monkeypatch):
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
+    wallbox = SimulatedWeidmueller(settable=True, charging=True)
+    wallbox.regs.update({317: 1, 318: 1, 702: 13})
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            assert await wallboxes.set_phases(wb.id, 1, source="test") == {"dry_run": False, "paused": True}
+            # 0 A first, the phases while nothing is offered to the car, then the owner's current again
+            assert wallbox.writes == [(702, 0, 16), (317, 0, 0), (702, 13, 0)]
+            assert wallbox.regs[702] == 13
+            assert wallbox_log(runtime) == [
+                ("user_limit", 0, False, "ok: Ladepause für die Phasenumschaltung"),
+                ("user_limit", 13, False, "ok: Ladung nach der Phasenumschaltung fortgesetzt"), ("phases", 1, False, "ok")]
+        finally:
+            runtime.storage.close()
+
+
+async def test_a_refused_switch_still_resumes_the_charge(tmp_path, monkeypatch):
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
+    wallbox = SimulatedWeidmueller(settable=True, charging=True)
+    wallbox.regs.update({317: 0, 318: 0})
+    wallbox.SETTABLE = (318, 702)  # 317 refused, as a firmware might
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            with pytest.raises(ValueError, match="nicht angenommen"):
+                await wallboxes.set_phases(wb.id, 3)
+            assert (wallbox.regs[317], wallbox.regs[702]) == (0, 16)  # unchanged, and charging again at 16 A
+            assert [e[0] for e in wallbox_log(runtime)] == ["user_limit", "user_limit", "phases"]
+            assert wallbox_log(runtime)[-1][3].startswith("Fehler")
+        finally:
+            runtime.storage.close()
+
+
+async def test_the_phases_need_the_master_switch_and_only_log_in_test_mode(tmp_path, monkeypatch):
+    wallbox = SimulatedWeidmueller(settable=True)
+    wallbox.regs.update({317: 1, 318: 1})
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox, dry_run=True)
+    async with server:
+        wb_id = wallboxes.wallboxes[0].id
+        try:
+            assert await wallboxes.set_phases(wb_id, 1) == {"dry_run": True}
+            assert wallbox.regs[317] == 1 and wallbox.writes == []
+            assert wallbox_log(runtime) == [("phases", 1, True, "nicht gesendet (Testmodus)")]
+            runtime.config.control.enabled = False
+            with pytest.raises(ValueError, match="ausgeschaltet"):
+                await wallboxes.set_phases(wb_id, 1)
+        finally:
+            runtime.storage.close()
+
+
+async def test_no_switch_on_a_wallbox_connected_to_one_phase(tmp_path, monkeypatch):
+    wallbox = SimulatedWeidmueller(settable=True)
+    wallbox.regs.update({317: 0, 319: 0})
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        try:
+            with pytest.raises(ValueError, match="einphasig angeschlossen"):
+                await wallboxes.set_phases(wallboxes.wallboxes[0].id, 3)
+            assert wallbox.writes == []
+        finally:
+            runtime.storage.close()

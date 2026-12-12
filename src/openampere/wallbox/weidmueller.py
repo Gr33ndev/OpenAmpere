@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright the OpenAmpere contributors
 # SPDX-License-Identifier: MIT
 """Weidmüller AC SMART (ECO, VALUE, ADVANCED), sold by EKD as "AMPERE.Charge" (#523): the read-only check (#325) and
-the live view, read only, with two stored settings the owner changes on request (#671).
+the live view, read only, with stored settings the owner changes on request (#671).
 
 Register addresses as facts (nothing copied): Weidmüller's "AC SMART ECO / VALUE / ADVANCED Modbus-Register"
 (2933050000 Rev. 02, 2023-06), public on Weidmüller's website. Holding registers, function code 3, unit id 255, port 502,
@@ -13,7 +13,8 @@ OpenAmpere only shows this wallbox. Control (a satellite box with a load managem
 after reports from real devices: when the controller goes away, the wallbox charges on with its fallback current, like
 the FoxESS charger (#465). On request of the owner it writes once, never on its own (#671): the stored current limit of
 the user (702, what the EKD app sets) and a restart (920, not in the register document; an owner restarted an EKD unit
-with it).
+with it), and the phases (317, stored; for three phases also 318, the load management's phases, which is not
+stored and can hold one phase). A running charge is paused (702 = 0) around a phase switch and resumed afterwards.
 """
 
 from __future__ import annotations
@@ -145,12 +146,15 @@ class WeidmuellerAcSmart(Wallbox):
 
 USER_LIMIT = 702  # current limit of the user, A (stored)
 RESTART = 920  # 1 restarts the wallbox
+PHASES = 317  # 0 one phase, 1 three phases (stored)
+LOAD_MANAGEMENT_PHASES = 318  # the same for the load management (not stored); 1 only while 317 is 1
+INSTALLED_PHASES = 319  # 0 one phase, 1 three phases
 MIN_CURRENT_A = 6
 
 
 class WeidmuellerAcSmartLive:
     """The wallbox as one OpenAmpere shows itself (native.py), read only: never controlled, only the mode "manual".
-    The owner can set its stored current limit and restart it, each written once on request (#671)."""
+    The owner can set its stored current limit and its phases and restart it, each written once on request (#671)."""
     key = WeidmuellerAcSmart.key  # the same key as the check: a readable check fills in the setup
     label = WeidmuellerAcSmart.label
     sold_by = WeidmuellerAcSmart.sold_by
@@ -159,10 +163,12 @@ class WeidmuellerAcSmartLive:
     simulated = False
     modes = ("manual",)
     port, unit = 502, 255
-    # charge controller (300–311), measurements (400–419), energy of the last charge (430–431), limits (700–702)
-    ranges = ((300, 12), (400, 20), (430, 2), (700, 3))
+    # charge controller (300–311), phases (317–319), measurements (400–419), energy of the last charge (430–431),
+    # limits (700–702)
+    ranges = ((300, 12), (PHASES, 3), (400, 20), (430, 2), (700, 3))
     optional = ((FIRMWARE, 6),)
     user_limit_register, restart_register = USER_LIMIT, RESTART
+    phases_register, load_management_phases_register = PHASES, LOAD_MANAGEMENT_PHASES
     maker = "weidmueller"  # for the text of a refused write (modbus.py)
 
     @classmethod
@@ -203,5 +209,8 @@ class WeidmuellerAcSmartLive:
         fixed = [a for a in (values.get(700), values.get(701)) if a]  # the wallbox's and the installation's limit
         if USER_LIMIT in values and fixed and MIN_CURRENT_A <= min(fixed) <= MAX_PLAUSIBLE_A:
             r.user_limit_a, r.user_limit_max_a = values[USER_LIMIT], min(fixed)
+        if values.get(INSTALLED_PHASES) == 1 and values.get(PHASES) in (0, 1):  # only a three-phase one can switch
+            # one phase in either register is one phase: 318 can hold one phase while 317 says three (#671)
+            r.phases_set = 3 if values[PHASES] == 1 and values.get(LOAD_MANAGEMENT_PHASES, 1) == 1 else 1
         r.firmware = text(values, FIRMWARE, 6)
         return r
