@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: MIT
 """What every grid-operator provider offers: its meters and their daily energy.
 
-A provider talks to one grid operator's customer portal. It is synchronous (it runs in a worker thread) and keeps its
-own login session. Errors carry a German message that the app shows as is.
+A provider talks to one grid operator's customer portal, or to a meter reader in the home network (#740). It is
+synchronous (it runs in a worker thread) and keeps its own login session. Errors carry a German message that the app
+shows as is.
 """
 
 from __future__ import annotations
@@ -42,10 +43,26 @@ class Provider(ABC):
     label: ClassVar[str]  # name of the grid operator
     portal: ClassVar[str]  # the customer portal whose login is used
     region: ClassVar[str] = ""  # where the operator runs the grid, helps users pick the right one
+    # "account": a login to a customer portal (username and password); "host": a device in the home network (#740)
+    login: ClassVar[str] = "account"
+    every_s: ClassVar[float | None] = None  # how often to fetch; None: the default for customer portals
 
     def __init__(self, username: str, password: str) -> None:
         self.username = username
         self.password = password
+        # kept between fetches in the database, for a provider that builds its values itself (#740)
+        self.state: dict = {}
+        self.tz = None  # the plant's time zone, for local days
+
+    @classmethod
+    def create(cls, cfg) -> Provider:
+        """The client for the settings `cfg` (MeterConfig)."""
+        return cls(cfg.username, cfg.password)
+
+    @classmethod
+    def ready(cls, cfg) -> bool:
+        """Whether `cfg` has everything this provider needs."""
+        return bool(cfg.username and cfg.password)
 
     @abstractmethod
     def meters(self) -> list[Meter]:
@@ -57,4 +74,4 @@ class Provider(ABC):
 
     @classmethod
     def info(cls) -> dict:
-        return {"key": cls.key, "label": cls.label, "portal": cls.portal, "region": cls.region}
+        return {"key": cls.key, "label": cls.label, "portal": cls.portal, "region": cls.region, "login": cls.login}

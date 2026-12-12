@@ -6,7 +6,8 @@ The grid operator bills by its own meters, not by the inverter. Many operators s
 in their customer portal. OpenAmpere fetches them with the user's portal login and the analysis compares the
 prepayments with these values where they exist.
 
-Grid operators are regional, so every operator is a provider module (see base.Provider) listed in PROVIDERS.
+Grid operators are regional, so every operator is a provider module (see base.Provider) listed in PROVIDERS. A meter
+reader in the home network (IOmeter, #740) is a provider too: it reads the meter itself and needs no operator.
 Adding one: a module with meters() and daily(), an entry here and a test with a fake portal (CONTRIBUTING.md).
 """
 
@@ -19,6 +20,7 @@ from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from .base import Meter, Provider, ProviderAuthError, ProviderError
+from .iometer import IOmeter
 from .netze_bw import NetzeBw
 
 if TYPE_CHECKING:
@@ -26,7 +28,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-PROVIDERS: dict[str, type[Provider]] = {p.key: p for p in (NetzeBw,)}
+PROVIDERS: dict[str, type[Provider]] = {p.key: p for p in (NetzeBw, IOmeter)}
 SYNC_EVERY_S = 3 * 3600  # operators publish the day before at no fixed time
 RETRY_AFTER_ERROR_S = 3600
 BACKFILL_DAYS = 400  # the running billing year and a bit of the one before
@@ -52,7 +54,8 @@ class GridMeter:
 
     @property
     def configured(self) -> bool:
-        return self.cfg.provider in self.providers and bool(self.cfg.username and self.cfg.password)
+        provider = self.providers.get(self.cfg.provider)
+        return bool(provider and provider.ready(self.cfg))
 
     @property
     def label(self) -> str:
@@ -79,10 +82,15 @@ class GridMeter:
                 "active": [i.split(":", 1)[1] for i in active], "synced": self.synced or None,
                 "until": max(ends) if ends else None, "error": self.error, "busy": self.busy}
 
+    def _key(self) -> tuple:
+        return self.cfg.provider, self.cfg.username, self.cfg.password, self.cfg.host
+
     def _provider(self) -> Provider:
-        login = (self.cfg.provider, self.cfg.username, self.cfg.password)
+        login = self._key()
         if self._client is None or self._login != login:  # keep the session while the login stays the same
-            self._client, self._login = self.providers[self.cfg.provider](self.cfg.username, self.cfg.password), login
+            self._client, self._login = self.providers[self.cfg.provider].create(self.cfg), login
+            self._client.state = self.runtime.storage.get_meta(f"grid_meter_state_{self.cfg.provider}") or {}
+        self._client.tz = self.runtime.tz
         return self._client
 
     def _fetch(self, today: date) -> None:
@@ -100,15 +108,18 @@ class GridMeter:
                 days = provider.daily(meter, kind, first, today + timedelta(days=1))
                 # the answer counts for the whole range: a day stored before but incomplete now is unknown again
                 self.runtime.storage.replace_meter_days(stored, kind, first.isoformat(), days)
+        if provider.state:
+            self.runtime.storage.set_meta(f"grid_meter_state_{self.cfg.provider}", provider.state)
 
     async def sync(self, force: bool = False, now: float | None = None) -> None:
         now = time.time() if now is None else now
         if not self.configured or self.busy:
             return
-        login = (self.cfg.provider, self.cfg.username, self.cfg.password)
+        login = self._key()
         if not force and self._refused == login:
             return
-        wait = RETRY_AFTER_ERROR_S if self.error else SYNC_EVERY_S
+        every = self.providers[self.cfg.provider].every_s or SYNC_EVERY_S
+        wait = min(RETRY_AFTER_ERROR_S, every) if self.error else every
         if not force and self.synced and now - self.synced < wait:
             return
         self.busy = True
@@ -122,7 +133,9 @@ class GridMeter:
             self.error = err.message
             log.info("grid meter: %s", err)
         except Exception as err:  # noqa: BLE001 - unexpected portal answer: show it and try again later
-            self.error = "Unerwartete Antwort vom Kundenportal. Bitte später nochmal versuchen."
+            self.error = ("Unerwartete Antwort vom Kundenportal. Bitte später nochmal versuchen."
+                          if self.providers[self.cfg.provider].login == "account"
+                          else "Unerwartete Antwort vom Zählerausleser. Bitte später nochmal versuchen.")
             log.warning("grid meter sync failed: %r", err)
         finally:
             self.synced, self.busy = now, False

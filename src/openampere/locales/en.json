@@ -206,7 +206,8 @@
     "mailRecipientAddresses": "Recipients: please enter only e-mail addresses, one per line, for example name@example.com.",
     "tooManyInverters": "At most {MAX_EXTRA_INVERTERS} further inverters can be added.",
     "sameInverterId": "Two further inverters have the same id.",
-    "inverterInvalid": "The details of the further inverter “{name}” are not valid. Please check the address, port and device address."
+    "inverterInvalid": "The details of the further inverter “{name}” are not valid. Please check the address, port and device address.",
+    "meterHostOnly": "IOmeter address: please enter only the IP address or the name, without http:// and without a path, for example 192.168.178.50."
   },
   "consumers": {
     "addressNotFound": "address not found",
@@ -348,6 +349,12 @@
   },
   "gridmeter": {
     "enterEmailPasswordCustomer": "Please enter the email and password for the customer portal.",
+    "iometerBusy": "The IOmeter is busy right now. OpenAmpere tries again shortly.",
+    "iometerError": "The IOmeter answers with error {status}. Is its firmware up to date?",
+    "iometerHomeNetwork": "The IOmeter must be in the home network. Please enter its IP address in the home network.",
+    "iometerNoCounter": "The IOmeter sends no meter reading. Is the reading head attached to the meter and the meter unlocked (PIN)?",
+    "iometerUnexpectedAnswer": "The IOmeter sent an unexpected answer. Please open an issue.",
+    "iometerUnreachable": "The IOmeter cannot be reached. Please check the address and whether the Bridge is on the Wi-Fi.",
     "loginNetzeBwFailed": "The login at Netze BW failed (error {status}).",
     "loginNetzeBwHaving": "The login at Netze BW is having problems right now (error {status}).",
     "netzeBwAnswerTooLarge": "The Netze BW customer portal sent an unexpectedly large answer.",
