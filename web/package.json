@@ -22,7 +22,7 @@
     "uplot": "^1.6.31"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
