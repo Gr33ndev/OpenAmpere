@@ -107,7 +107,7 @@ registers at 312–316, 433 and 703; OpenAmpere reads no block across them.
 - Whether other firmware versions also give the energy of the charge (430–431) in mWh (one report so far, [#715](https://github.com/Gr33ndev/OpenAmpere/issues/715)).
 - What 11054 holds after power-up (0 on one EKD unit that is no satellite box, [#672](https://github.com/Gr33ndev/OpenAmpere/issues/672)); when 11050 runs out, whether the wallbox then charges with 11054 at all (one owner saw 11052 set to 0 and no fallback current, [#671](https://github.com/Gr33ndev/OpenAmpere/issues/671)).
 - Which phase register a satellite follows, 317 or 318.
-- What else sets 702 back to the highest current: one owner found 16 A again without having opened the Ampere.IQ app
+- What else sets 702 back to the highest current: one owner found 16 A again without a known cause
   ([#671](https://github.com/Gr33ndev/OpenAmpere/issues/671)).
 - Whether the wallbox takes the restart (920) with function code 6 as well as 16.
 - Whether 0 written to 702 by OpenAmpere during a charge stops it at once, as the owner knows it from other clients.
