@@ -245,7 +245,8 @@ evcc is still the way (with an evcc sponsor token).
   the control log. The wallbox stores the current permanently: change it when needed, not all the time. **0 A**
   pauses charging: a running charge stops at once, and the wallbox does not charge at all, also with OpenAmpere off, until you choose a current again.
   If the Ampere.IQ app of EKD still controls the wallbox, it overwrites the current in solar-based charging; chosen
-  "non-optimised charging" there, it sets it once to the highest current and then leaves your choice alone.
+  "non-optimised charging" there, it sets it to the highest current whenever you switch to the wallbox in it. So set the
+  current in OpenAmpere after you have used the Ampere.IQ app.
 - The values are confirmed on one EKD unit, idle and charging on three phases (#672). A check with **Nur prüfen
   (Bericht)** (check only, report) and a report under **Mehr → Diagnose** help with other units.
 

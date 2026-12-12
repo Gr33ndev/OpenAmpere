@@ -340,7 +340,7 @@
     "userLimitHint": "This is a setting in the wallbox itself. It stays when OpenAmpere is off. With 0 A the wallbox does not charge at all (charging paused).",
     "userLimitQuestion": "Set the charging current to {current} A?",
     "userLimitStored": "The wallbox stores the value permanently and then charges with at most this current. Change it only when needed, not all the time: the memory of the wallbox does not take any number of changes.",
-    "userLimitOtherApp": "If the Ampere.IQ app of EKD still controls the wallbox, it keeps setting this value itself in solar-based charging and overwrites your choice. If you choose “non-optimised charging” there, it sets it once to the highest charging current and then leaves your choice alone.",
+    "userLimitOtherApp": "If the Ampere.IQ app of EKD still controls the wallbox, it keeps setting this value itself in solar-based charging and overwrites your choice. If you choose “non-optimised charging” there, it sets it to the highest charging current whenever you switch to the wallbox in it. So set the charging current in OpenAmpere after you have used the Ampere.IQ app.",
     "userLimitPause": "0 A – charging paused",
     "userLimitPaused": "Charging paused: the wallbox does not charge until you choose a charging current here again.",
     "userLimitPauseQuestion": "Pause charging?",
