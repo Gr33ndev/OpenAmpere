@@ -42,6 +42,7 @@ log = logging.getLogger("openampere.simulator")
 
 ILLEGAL_FUNCTION = 1
 ILLEGAL_ADDRESS = 2
+ILLEGAL_VALUE = 3
 GATEWAY_TARGET_FAILED = 11  # what a Modbus proxy/gateway answers when the inverter does not respond
 SERVER_DEVICE_BUSY = 6
 
@@ -1022,15 +1023,16 @@ class SimulatedFoxCharger(SimulatedInverter):
 class SimulatedWeidmueller(SimulatedInverter):
     """Weidmüller AC SMART VALUE (wallbox/weidmueller.py, #523): holding registers, unit 255, values of 4 bytes with
     the low word first. `charging`: a car charges at 16 A on three phases. Refuses every write unless `settable`, which
-    takes the two settings the owner changes on request (#671): the current limit of the user (702, read back) and a
-    restart (920, counted in `restarts`). Keeps every function code in `functions`; like the real wallbox it takes
+    takes the settings the owner changes on request (#671): the current limit of the user (702, read back), the
+    phases (317, and 318 only while 317 is three phases) and a restart (920, counted in `restarts`). Keeps every function code in `functions`; like the real wallbox it takes
     only one connection at a time."""
 
-    SETTABLE = (702, 920)
+    SETTABLE = (317, 318, 702, 920)
 
     def __init__(self, *, unit: int = 255, charging: bool = False, firmware: str = "01.05.00",
                  settable: bool = False) -> None:
         self.unit, self.settable, self.restarts = unit, settable, 0
+        self.writes: list[tuple[int, int, int]] = []  # (address, value, current offered to the car then)
         self.max_connections, self.connections, self.latency_s, self.fault_rate = 1, 0, 0.0, 0.0
         self.map, self.model, self.serial, self.read_only = None, "AC SMART VALUE", "", True
         self.strict_function = False
@@ -1080,8 +1082,13 @@ class SimulatedWeidmueller(SimulatedInverter):
             return bytes([pdu[0] | 0x80, ILLEGAL_ADDRESS])
         if address == 920:
             self.restarts += words[0] == 1
+        elif address == 318 and words[0] == 1 and self.regs[317] == 0:  # three phases only while 317 allows it
+            return bytes([pdu[0] | 0x80, ILLEGAL_VALUE])
         else:
             self.regs[address] = words[0]
+            self.writes.append((address, words[0], self.regs[300]))  # with the current offered at that moment
+            if address == 702 and self.regs[302] == 11:  # charging: 0 A pauses at once, another current goes on
+                self.regs[300] = min(words[0], self.regs[700])
         return pdu[:5]
 
 

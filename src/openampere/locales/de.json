@@ -524,7 +524,11 @@
     "restartWhileCharging": "Die Wallbox lädt gerade. Beende die Ladung im Auto oder ziehe den Stecker, dann kannst du sie neu starten.",
     "restartWhilePlugged": "Ein Auto ist angeschlossen. Stelle den Ladestrom der Wallbox zuerst auf 0 A (Ladepause) oder ziehe den Stecker, dann kannst du sie neu starten.",
     "goeNotAnswering": "Die Wallbox unter {host} antwortet nicht. Prüfe die Adresse und ob sie im WLAN oder per Kabel mit dem Heimnetz verbunden ist.",
-    "notGoe": "Unter {host} antwortet ein Gerät, aber nicht wie ein go-e Charger. Prüfe die Adresse. Ist es dein go-e Charger, schalte in der go-e App die lokale HTTP API ein (v2, bei älteren Geräten v1)."
+    "notGoe": "Unter {host} antwortet ein Gerät, aber nicht wie ein go-e Charger. Prüfe die Adresse. Ist es dein go-e Charger, schalte in der go-e App die lokale HTTP API ein (v2, bei älteren Geräten v1).",
+    "phasesChoose": "Bitte 1 oder 3 Phasen wählen.",
+    "phasesNotSwitchable": "Die Phasen dieser Wallbox lassen sich nicht umschalten: Sie ist einphasig angeschlossen oder nennt ihre Einstellung gerade nicht.",
+    "phasesNotTaken": "Die Wallbox hat die Phasen nicht übernommen.",
+    "phasesStillPaused": "Die Ladung ist noch pausiert (0 A). Stelle den Ladestrom wieder auf {limit} A, damit das Auto weiter lädt."
   },
   "android": {
     "portInUse": "Port {port} wird schon von einer anderen App auf dem Tablet benutzt. Bitte beende oder deinstalliere diese App und starte das Tablet neu.",

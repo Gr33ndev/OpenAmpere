@@ -87,6 +87,7 @@ MODES = ("manual", "off", "pv", "minpv", "now")
 CONTROLLED = ("off", "pv", "minpv", "now")
 CHARGING = ("pv", "minpv", "now")  # modes with their own highest current
 POLL_S = 10.0
+PHASE_PAUSE_S = 10.0  # after pausing a charge, before the phases switch: the car has stopped drawing current (#671)
 FRESH_S = 35.0  # older values are not used to decide anything
 RETRY_S, RETRY_MAX_S = 15.0, 300.0
 SEARCH_AFTER_S, SEARCH_EVERY_S = 120.0, 900.0  # look for a new address of a wallbox that went away
@@ -527,10 +528,10 @@ class NativeWallboxes:
                              "wieder erreichbar ist.")
         return wb, self.live.setdefault(wb.id, Live()), reading
 
-    def _setting_writer(self, wb: NativeWallbox, address: int) -> ModbusWallbox:
+    def _setting_writer(self, wb: NativeWallbox, *addresses: int) -> ModbusWallbox:
         model = MODELS[wb.model]
         return ModbusWallbox(wb.host, wb.port or model.port, wb.unit or model.unit, model.ranges, model.optional,
-                             writable=frozenset({address}), maker=getattr(model, "maker", "foxess"))
+                             writable=frozenset(addresses), maker=getattr(model, "maker", "foxess"))
 
     async def set_user_limit(self, wallbox_id: str, current_a, source: str | None = None) -> dict:
         """The stored current limit of the user (Weidmüller 702, #671): written once on request, like the work mode
@@ -572,6 +573,64 @@ class NativeWallboxes:
             live.reading.user_limit_a = back
         self._log(wb, "user_limit", current, False, "ok", source=source, before=before)
         return {"dry_run": False}
+
+    async def set_phases(self, wallbox_id: str, phases, source: str | None = None) -> dict:
+        """The stored phase setting (Weidmüller 317, #671), written once on request, never by the control. Three
+        phases also set 318, the load management's phases, which may still hold one phase (it is not stored). A
+        charge that runs is paused first (702 = 0) and resumed with the owner's current afterwards, so the phases never
+        switch under load; the pause and the resume are in the control log as well."""
+        wb, live, reading = self._setting_target(wallbox_id, "phases_register")
+        if isinstance(phases, bool) or phases not in (1, 3):
+            raise ValueError("Bitte 1 oder 3 Phasen wählen.")
+        if reading.phases_set is None:
+            raise ValueError("Die Phasen dieser Wallbox lassen sich nicht umschalten: Sie ist einphasig angeschlossen "
+                             "oder nennt ihre Einstellung gerade nicht.")
+        before, limit = reading.phases_set, reading.user_limit_a
+        pause = reading.charging and bool(limit)
+        if self.runtime.config.control.dry_run:
+            self._log(wb, "phases", phases, True, "nicht gesendet (Testmodus)", source=source, before=before)
+            return {"dry_run": True}
+        model = MODELS[wb.model]
+        user, address, extra = model.user_limit_register, model.phases_register, model.load_management_phases_register
+        values = {address: 0} if phases == 1 else {address: 1, extra: 1}  # 318 only while 317 is three phases
+        error, back, resumed = None, {}, None
+        async with live.lock:  # never at the same time as the poll: the wallbox takes only one connection
+            writer = self._setting_writer(wb, user, address, extra)
+            try:
+                if pause:
+                    await writer.write(user, 0)
+                    self._log(wb, "user_limit", 0, False, "ok: Ladepause für die Phasenumschaltung", source=source,
+                              before=limit)
+                    await asyncio.sleep(PHASE_PAUSE_S)
+                back = await writer.set(values)
+            except WallboxUnreachable as err:  # also a refused write or a lost answer
+                error = err.message
+            if pause:  # also after an error: the pause must not stay
+                try:
+                    resumed = await writer.write(user, limit)
+                except WallboxUnreachable as err:
+                    resumed = err
+        live.updated = min(live.updated, time.time() - POLL_S)  # read again with the next poll
+        if pause:
+            ok = resumed == limit
+            self._log(wb, "user_limit", limit, False, "ok: Ladung nach der Phasenumschaltung fortgesetzt" if ok
+                      else f"Fehler: {resumed.message if isinstance(resumed, WallboxUnreachable) else resumed}",
+                      source=source, before=0)
+            if not ok:
+                self._log(wb, "phases", phases, False, f"Fehler: {error}" if error else "ok", source=source,
+                          before=before)
+                raise ValueError(f"Die Ladung ist noch pausiert (0 A). Stelle den Ladestrom wieder auf {limit} A, "
+                                 "damit das Auto weiter lädt.")
+        if error:
+            self._log(wb, "phases", phases, False, f"Fehler: {error}", source=source, before=before)
+            raise ValueError(error)
+        if any(back.get(a) != v for a, v in values.items()):
+            self._log(wb, "phases", phases, False, f"Rücklesen abweichend: {back}", source=source, before=before)
+            raise ValueError("Die Wallbox hat die Phasen nicht übernommen.")
+        if live.reading is not None:
+            live.reading.phases_set = phases
+        self._log(wb, "phases", phases, False, "ok", source=source, before=before)
+        return {"dry_run": False, "paused": pause}
 
     async def restart(self, wallbox_id: str, source: str | None = None) -> dict:
         """Restarts the wallbox (Weidmüller 920, #671) on request, not while it charges: that would cut the charge
@@ -1568,6 +1627,7 @@ class NativeWallboxes:
                 # a stored current limit and a restart, each written once on request (#671)
                 "user_limit": getattr(MODELS[wb.model], "user_limit_register", None) is not None,
                 "restart": getattr(MODELS[wb.model], "restart_register", None) is not None,
+                "phases": getattr(MODELS[wb.model], "phases_register", None) is not None,
                 "simulation": self._plan_view(live.plan) if self.simulates(wb) else None,
             })
         return {"wallboxes": items, "models": [model_info(m) for m in MODELS.values()],

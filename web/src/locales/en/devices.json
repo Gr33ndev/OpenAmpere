@@ -335,7 +335,7 @@
     "workModeSmartbox": "OpenAmpere writes the setting into the wallbox once and reads it back to check. The previous EKD smartbox must be disconnected from the network (LAN cable pulled) or from power for this.",
     "workModeSaved": "The work mode of the wallbox has been changed.",
     "workModeTestMode": "Test mode: the change is in the control log, nothing was sent to the wallbox.",
-    "hintReadOnlySettable": "OpenAmpere does not control this wallbox. It charges as it is set. You can set its charging current and restart it here.",
+    "hintReadOnlySettable": "OpenAmpere does not control this wallbox. It charges as it is set. You can set its charging current and its phases here and restart it.",
     "userLimitTitle": "Charging current of the wallbox",
     "userLimitHint": "This is a setting in the wallbox itself. It stays when OpenAmpere is off. With 0 A the wallbox does not charge at all (charging paused).",
     "userLimitQuestion": "Set the charging current to {current} A?",
@@ -364,7 +364,16 @@
     "realControlNeedsControlled": "OpenAmpere is not controlling the wallbox right now: that works only in the work mode “Controlled”. Change it below.",
     "realControlPlugAndCharge": "OpenAmpere is not controlling the wallbox right now: in the work mode “Plug & Charge” it charges by itself with its own charging current as soon as a car is plugged in. OpenAmpere cannot regulate it in this mode. Set the work mode below to “Controlled” so that OpenAmpere takes over the charging.",
     "realControlOff": "Back to the simulation",
-    "realControlNotPrepared": "OpenAmpere is not controlling the wallbox right now: it did not take the fallback current of 6 A that applies if OpenAmpere fails. OpenAmpere tries again in 15 minutes. If this keeps happening, check the wallbox settings in the “Fox Switch” app or go back to the simulation."
+    "realControlNotPrepared": "OpenAmpere is not controlling the wallbox right now: it did not take the fallback current of 6 A that applies if OpenAmpere fails. OpenAmpere tries again in 15 minutes. If this keeps happening, check the wallbox settings in the “Fox Switch” app or go back to the simulation.",
+    "phasesTitle": "Phases of the wallbox",
+    "phasesHint": "This is a setting in the wallbox itself. It stays when OpenAmpere is off. With one phase the car charges from about 1.4 kW, good for solar power when there is little sun. With three phases it charges from about 4.1 kW and faster.",
+    "phasesOne": "1 phase",
+    "phasesThree": "3 phases",
+    "phasesQuestionOne": "Charge on one phase from now on?",
+    "phasesQuestionThree": "Charge on three phases from now on?",
+    "phasesPause": "The car is charging. OpenAmpere pauses the charge for this (0 A), switches after about 10 seconds and then sets the charging current back to {current} A.",
+    "phasesStored": "The wallbox stores the setting permanently. Change it only when needed, not all the time: the wallbox's memory does not take any number of changes.",
+    "phasesSaved": "The wallbox's phases are switched."
   },
   "ownDeviceCard": {
     "autoHint": "Runs on solar surplus according to your settings.",
