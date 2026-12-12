@@ -248,7 +248,8 @@ Hausverbrauch. Steuern lässt sie sich weiter über evcc (mit einem Sponsortoken
   ins Steuerungsprotokoll ein. Die Wallbox speichert den Ladestrom dauerhaft: Stelle ihn bei Bedarf um, nicht ständig.
   **0 A** ist eine Ladepause: Eine laufende Ladung hört sofort auf, und die Wallbox lädt gar nicht, auch wenn OpenAmpere aus ist, bis du wieder einen
   Ladestrom wählst. Steuert noch die App Ampere.IQ von EKD die Wallbox, überschreibt sie den Ladestrom im solarbasierten
-  Laden; bei „nicht optimiertem Laden“ setzt sie ihn einmal auf den höchsten Ladestrom und lässt danach deine Wahl stehen.
+  Laden; bei „nicht optimiertem Laden“ setzt sie ihn auf den höchsten Ladestrom, sobald du in ihr zur Wallbox wechselst.
+  Stell den Ladestrom deshalb in OpenAmpere ein, nachdem du die App Ampere.IQ benutzt hast.
 - Die Werte sind an einer Wallbox von EKD bestätigt, im Stillstand und beim dreiphasigen Laden (#672). Eine Prüfung mit
   **Nur prüfen (Bericht)** und ein Bericht unter **Mehr → Diagnose** helfen bei anderen Geräten.
 
