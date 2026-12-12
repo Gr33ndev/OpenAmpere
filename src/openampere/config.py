@@ -23,6 +23,8 @@ import yaml
 from . import mail
 from .secretbox import PREFIX as ENCRYPTED_PREFIX
 
+METER_HOST = re.compile(r"[A-Za-z0-9.-]{1,253}|\[[0-9A-Fa-f:.]{2,45}\]")  # host name, IPv4 or [IPv6] (#740)
+
 
 @dataclass
 class InverterConfig:
@@ -188,10 +190,12 @@ class EvccConfig:
 
 @dataclass
 class MeterConfig:
-    # customer portal of the grid operator for the daily meter values (#60): none | netze_bw (see gridmeter.PROVIDERS)
+    # where the daily meter values come from (#60): none | netze_bw (customer portal of the grid operator) | iometer
+    # (a meter reader in the home network, #740); see gridmeter.PROVIDERS
     provider: str = "none"
     username: str = ""
     password: str = ""
+    host: str = ""  # address of a meter reader in the home network
     meter_ids: list = field(default_factory=list)  # meters that count for the billing; empty = all of the account
 
 
@@ -289,8 +293,9 @@ EDITABLE: dict[str, tuple] = {
     "evcc.url": ("url",),
     "evcc.password": ("secret",),
     "evcc.priority": ("choice", "wallbox_first", "devices_first"),
-    "meter.provider": ("choice", "none", "netze_bw"),
+    "meter.provider": ("choice", "none", "netze_bw", "iometer"),
     "meter.username": ("str",),
+    "meter.host": ("str",),
     "meter.password": ("secret",),
     "meter.meter_ids": ("strlist", 10, 100),
     "log.level": ("choice", "debug", "info", "warning"),
@@ -314,7 +319,7 @@ SECRET_TARGETS = {"inverter.token": ("inverter.host",), "inverter.cert_sha256": 
 # protection of the push messages), the e-mail addresses and the mail server (often on the owner's own domain). Facts about the plant (size, battery, commissioning date) stay readable: whoever
 # is on the home network is at the house anyway, and the dashboard and the household need them.
 # The own host names (#437) are a domain of the owner as often as not.
-PRIVATE = {"meter.username", "meter.meter_ids", "notify.ntfy_url", "notify.mail_host", "notify.mail_user",
+PRIVATE = {"meter.username", "meter.meter_ids", "meter.host", "notify.ntfy_url", "notify.mail_host", "notify.mail_user",
            "notify.mail_from", "notify.mail_to", "server.allowed_hosts"}
 
 # Never taken from a backup, the current value stays: a crafted backup could allow a name of an attacker and so open
@@ -504,7 +509,7 @@ LABELS = {
     "notify.mail_user": "Benutzername des Postfachs", "notify.mail_password": "Passwort des Postfachs",
     "notify.mail_from": "Absender", "notify.mail_to": "Empfänger",
     "meter.provider": "Netzbetreiber", "meter.username": "E-Mail für das Kundenportal",
-    "meter.password": "Passwort für das Kundenportal",
+    "meter.password": "Passwort für das Kundenportal", "meter.host": "Adresse des IOmeter",
     "server.allowed_hosts": "Eigene Adressen",
     "inverter.name": "Name des Wechselrichters", "inverter.capacity_kwh": "Speichergröße dieses Wechselrichters",
     "inverters": "Weitere Wechselrichter",
@@ -626,6 +631,9 @@ def validate(changes: dict) -> dict:
         if key == "notify.mail_host" and value and not mail.HOST.fullmatch(value):
             raise ValueError("Mailserver: bitte nur den Namen eintragen, ohne https://, Port oder Pfad, zum Beispiel "
                              "smtp.example.de.")
+        if key == "meter.host" and value and not METER_HOST.fullmatch(value):
+            raise ValueError("Adresse des IOmeter: bitte nur die IP-Adresse oder den Namen eintragen, ohne http:// und "
+                             "ohne Pfad, zum Beispiel 192.168.178.50.")
         if key == "notify.mail_from" and value and not mail.ADDRESS.fullmatch(value):
             raise ValueError("Absender: bitte eine E-Mail-Adresse eintragen, zum Beispiel name@example.de.")
         if key == "notify.mail_to":

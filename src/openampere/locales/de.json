@@ -206,7 +206,8 @@
     "mailRecipientAddresses": "Empfänger: bitte nur E-Mail-Adressen eintragen, eine pro Zeile, zum Beispiel name@example.de.",
     "tooManyInverters": "Es lassen sich höchstens {MAX_EXTRA_INVERTERS} weitere Wechselrichter einbinden.",
     "sameInverterId": "Zwei weitere Wechselrichter haben dieselbe Kennung.",
-    "inverterInvalid": "Die Angaben zum weiteren Wechselrichter „{name}“ sind ungültig. Bitte Adresse, Port und Geräteadresse prüfen."
+    "inverterInvalid": "Die Angaben zum weiteren Wechselrichter „{name}“ sind ungültig. Bitte Adresse, Port und Geräteadresse prüfen.",
+    "meterHostOnly": "Adresse des IOmeter: bitte nur die IP-Adresse oder den Namen eintragen, ohne http:// und ohne Pfad, zum Beispiel 192.168.178.50."
   },
   "consumers": {
     "addressNotFound": "Adresse nicht gefunden",
@@ -348,6 +349,12 @@
   },
   "gridmeter": {
     "enterEmailPasswordCustomer": "Bitte E-Mail und Passwort für das Kundenportal eintragen.",
+    "iometerBusy": "Das IOmeter ist gerade ausgelastet. OpenAmpere versucht es gleich nochmal.",
+    "iometerError": "Das IOmeter antwortet mit Fehler {status}. Ist die Firmware aktuell?",
+    "iometerHomeNetwork": "Das IOmeter muss im Heimnetz sein. Bitte seine IP-Adresse im Heimnetz eintragen.",
+    "iometerNoCounter": "Das IOmeter liefert keinen Zählerstand. Ist der Lesekopf am Zähler angebracht und der Zähler freigeschaltet (PIN)?",
+    "iometerUnexpectedAnswer": "Das IOmeter hat eine unerwartete Antwort geschickt. Bitte ein Issue öffnen.",
+    "iometerUnreachable": "Das IOmeter ist nicht erreichbar. Bitte die Adresse prüfen und ob die Bridge im WLAN ist.",
     "loginNetzeBwFailed": "Die Anmeldung bei Netze BW hat nicht geklappt (Fehler {status}).",
     "loginNetzeBwHaving": "Die Anmeldung bei Netze BW ist gerade gestört (Fehler {status}).",
     "netzeBwAnswerTooLarge": "Das Kundenportal von Netze BW hat eine unerwartet große Antwort geschickt.",
