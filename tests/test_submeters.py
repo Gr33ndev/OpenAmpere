@@ -169,6 +169,12 @@ async def test_a_meter_linked_to_the_relay_of_the_heat_pump_counts_once(tmp_path
     await meters.refresh()
     assert devices.live_power() == {"c:relay": pytest.approx(2000.1)}  # measured, and the meter not listed again
     assert [d["key"] for d in devices.live()] == ["c:relay"]
+    shelly.status = 503
+    await meters.refresh()
+    relay = devices.live()[0]
+    assert relay["power_w"] == 2000.0 and "HTTP-Status 503" in relay["error"]  # entered power again, and why
+    shelly.status = 200
+    await meters.refresh()
     runtime.storage.set_meta("consumers", [{"name": "WP-Relais", "kind": "shelly2", "host": "192.168.1.9", "id": "relay",
                                             "power_w": 2000, "enabled": False}])
     assert devices.live_power() == {"m:wp": pytest.approx(2000.1)}  # the relay disabled: the meter shows it

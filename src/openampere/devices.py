@@ -67,7 +67,9 @@ class Devices:
                 "kind": "heating_rod" if c.adjustable else "switch", "enabled": c.enabled,
                 "power_w": power, "active": bool(power), "on": state.on,
                 "temperature_c": state.temperature_c, "target_c": state.target_c, "status": state.status,
-                "error": state.error, "override": self.surplus.override(c.id), "connected": None,
+                # a linked meter that gives no value: the card says why it shows the entered power again (#752)
+                "error": state.error or (self.submeters.error(c.id) if self.submeters else None),
+                "override": self.surplus.override(c.id), "connected": None,
                 "soc": None, "range_km": None, "addresses_lost": c.addresses_lost,
             })
         for lp in (self.evcc.fresh() or {}).get("loadpoints", []):

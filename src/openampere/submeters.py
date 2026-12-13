@@ -188,6 +188,14 @@ class SubMeters:
                 return max(0.0, reading.power_w)
         return None
 
+    def error(self, consumer_id: str) -> str | None:
+        """Why the meter linked to a switched device gives no value: shown on that device's card (#752)."""
+        for m in self.meters:
+            reading = self.readings.get(m.id)
+            if m.enabled and m.consumer == consumer_id and reading and reading.error:
+                return reading.error
+        return None
+
     def live(self, linked: set[str] = frozenset()) -> list[dict]:
         """linked: switched devices that are set up: a meter linked to one shows its power there, not twice."""
         devices = []
