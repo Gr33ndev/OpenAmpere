@@ -547,5 +547,19 @@
   "android": {
     "portInUse": "Port {port} wird schon von einer anderen App auf dem Tablet benutzt. Bitte beende oder deinstalliere diese App und starte das Tablet neu.",
     "exitCode": "OpenAmpere wurde mit dem Fehlercode {code} beendet. Bitte schick einen Diagnosebericht."
+  },
+  "submeters": {
+    "atMost": "Höchstens {MAX_METERS} Messgeräte.",
+    "invalid": "Ungültige Angaben bei einem Messgerät.",
+    "nameMissing": "Bitte jedem Messgerät einen Namen geben.",
+    "unknownKind": "{name}: Unbekannte Art des Messgeräts.",
+    "ipMissing": "{name}: Bitte die IP-Adresse des Messgeräts angeben.",
+    "channel": "{name}: Der Kanal muss 0, 1 oder 2 sein.",
+    "noPowerEm": "Das Messgerät liefert keine Leistung. Bitte prüfe den Kanal oder stelle die Messart auf „Einphasig (EM1)“.",
+    "noPowerEm1": "Das Messgerät liefert keine Leistung. Bitte prüfe den Kanal oder stelle die Messart auf „Dreiphasig (EM)“.",
+    "invalidPower": "Das Messgerät liefert keinen gültigen Wert für die Leistung.",
+    "unreachable": "Messgerät nicht erreichbar: {reason}.",
+    "httpStatus": "Messgerät nicht erreichbar: das Gerät meldet HTTP-Status {status}.",
+    "password": "Der Shelly verlangt ein Passwort. Bitte schalte in der Shelly-App unter Einstellungen den Passwortschutz (Authentifizierung) aus. OpenAmpere liest nur."
   }
 }

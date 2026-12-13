@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright the OpenAmpere contributors
 # SPDX-License-Identifier: MIT
-"""All extra devices in one place: heating rods and switched loads (OpenAmpere), charge points (evcc) and wallboxes
-OpenAmpere controls itself.
+"""All extra devices in one place: heating rods and switched loads (OpenAmpere), charge points (evcc), wallboxes
+OpenAmpere controls itself and devices only measured by a meter in their supply (#751).
 
 Gives the app one list with live power, records each device's power and energy for the analysis, and
 remembers names so the history keeps its labels after a device was renamed or removed.
@@ -19,12 +19,18 @@ from .periods import bucket_start
 from .runtime import Runtime
 
 class Devices:
-    def __init__(self, runtime: Runtime, surplus: SurplusControl, evcc: Evcc, wallboxes=None, cars=None) -> None:
+    def __init__(self, runtime: Runtime, surplus: SurplusControl, evcc: Evcc, wallboxes=None, cars=None,
+                 submeters=None) -> None:
         self.runtime, self.surplus, self.evcc, self.wallboxes, self.cars = runtime, surplus, evcc, wallboxes, cars
+        self.submeters = submeters
 
     # ---- live --------------------------------------------------------------------
 
     def _consumer_power(self, c) -> float:
+        """Measured by a meter linked to it, if there is one (#751): the entered power is only an estimate."""
+        measured = self.submeters.measured(c.id) if self.submeters else None
+        if measured is not None:
+            return measured
         state = self.surplus.states.get(c.id, State())
         if c.adjustable:
             power = state.actual_w if state.actual_w is not None else state.power_w
@@ -42,7 +48,14 @@ class Devices:
             if wb.enabled:
                 reading = self.wallboxes.fresh(wb)
                 power[f"w:{wb.id}"] = reading.power_w if reading else 0.0
+        for d in self._meters():
+            power[d["key"]] = d["power_w"]
         return power
+
+    def _meters(self) -> list[dict]:
+        """Measured devices, without those linked to an enabled switched device: they show their power there (#751)."""
+        # only enabled ones: a disabled relay is left out of the device list, and the meter must not vanish with it
+        return self.submeters.live({c.id for c in self.surplus.consumers if c.enabled}) if self.submeters else []
 
     def live(self) -> list[dict]:
         devices = []
@@ -54,7 +67,9 @@ class Devices:
                 "kind": "heating_rod" if c.adjustable else "switch", "enabled": c.enabled,
                 "power_w": power, "active": bool(power), "on": state.on,
                 "temperature_c": state.temperature_c, "target_c": state.target_c, "status": state.status,
-                "error": state.error, "override": self.surplus.override(c.id), "connected": None,
+                # a linked meter that gives no value: the card says why it shows the entered power again (#752)
+                "error": state.error or (self.submeters.error(c.id) if self.submeters else None),
+                "override": self.surplus.override(c.id), "connected": None,
                 "soc": None, "range_km": None, "addresses_lost": c.addresses_lost,
             })
         for lp in (self.evcc.fresh() or {}).get("loadpoints", []):
@@ -83,7 +98,8 @@ class Devices:
                 "soc": car["soc"] if car else None, "range_km": car["range_km"] if car else None,
                 "soc_ts": car["soc_ts"] if car else None,
             })
-        return devices
+        # measured devices first: the energy flow shows only the first few, and a heat pump there is the point (#751)
+        return self._meters() + devices
 
     async def record_async(self) -> None:
         self.record()
@@ -135,9 +151,13 @@ class Devices:
         return {"devices": self._labels(keys), "step": step, "entries": entries}
 
     def _order(self, key: str) -> tuple:
-        """Wallboxes first, then OpenAmpere's devices in their configured order."""
+        """Wallboxes first, then OpenAmpere's devices in their configured order, then the measured devices."""
         if key.startswith("evcc:"):
             return (0, key)
+        if key.startswith("m:"):
+            ids = [m.id for m in self.submeters.meters] if self.submeters else []
+            mid = key.removeprefix("m:")
+            return (2, ids.index(mid) if mid in ids else 99, key)
         ids = [c.id for c in self.surplus.consumers]
         cid = key.removeprefix("c:")
         return (1, ids.index(cid) if cid in ids else 99, key)

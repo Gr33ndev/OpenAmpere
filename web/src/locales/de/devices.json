@@ -553,5 +553,33 @@
   "workModeLabel": {
     "feedFirst": "Einspeisung bevorzugt",
     "peakShaving": "Spitzenlast begrenzen"
+  },
+  "subMeters": {
+    "heatPumpName": "Wärmepumpe",
+    "kindLabel": "Shelly-Energiezähler (nur messen)",
+    "measures": "Was misst der Zähler?",
+    "heatPump": "Wärmepumpe",
+    "otherDevice": "Anderes Gerät",
+    "ip": "IP-Adresse des Shelly",
+    "profile": "Messart des Shelly",
+    "profileHint": "Wie der Shelly in seiner eigenen App eingestellt ist. Ein Shelly Pro 3EM misst meist dreiphasig.",
+    "threePhase": "Dreiphasig (EM)",
+    "onePhase": "Einphasig (EM1)",
+    "channelHint": "Beim dreiphasigen Shelly Pro 3EM 0. Einphasig: der Kanal, an dem das Gerät hängt.",
+    "test": "Messwert abfragen",
+    "testOk": "Der Shelly antwortet: gerade {power}.",
+    "readOnlyHint": "OpenAmpere liest den Zähler nur aus und schaltet hier nichts. Für SG-Ready richte das Relais unter „Heizstab und weitere Geräte“ ein.",
+    "remove": "Messgerät entfernen",
+    "removeHint": "Die bisher gespeicherten Werte bleiben in der Auswertung.",
+    "title": "Strommessung einzelner Geräte",
+    "intro": "Hängt ein Energiezähler vor einem Gerät, zum Beispiel ein Shelly Pro 3EM vor der Wärmepumpe, zeigt OpenAmpere dieses Gerät im Energiefluss und in der Auswertung einzeln. Es bleibt Teil des Hausverbrauchs und wird nicht doppelt gezählt.",
+    "empty": "Noch kein Messgerät eingerichtet.",
+    "add": "Messgerät hinzufügen",
+    "measured": "gemessen",
+    "sectionTitle": "Gemessene Geräte",
+    "measuredOff": "gemessen, gerade aus",
+    "linked": "Gehört zu einem geschalteten Gerät",
+    "linkedHint": "Schaltet OpenAmpere dieses Gerät schon, zum Beispiel über das SG-Ready-Relais, wähle es hier. Dann zeigt OpenAmpere dort die gemessene Leistung und zählt das Gerät nicht doppelt.",
+    "notLinked": "Nein, eigenes Gerät"
   }
 }

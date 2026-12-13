@@ -55,6 +55,7 @@ export function deviceStatus(d: Device): string {
     return d.connected === false ? t("devices.deviceStatus.noCarPlugged") : t("devices.deviceStatus.pluggedNotCharging");
   }
   if (d.active) return `${kw(d.power_w)}`;
+  if (d.source === "meter") return t("devices.subMeters.measuredOff"); // only read, never switched (#751)
   if (d.status) return d.status;
   return d.on == null ? t("devices.deviceStatus.waitingSurplus") : t("common.offValue");
 }
@@ -107,6 +108,23 @@ function OwnDeviceCard({ d, today, onChange }: { d: Device; today: number | unde
       <p className="hint">{mode === "auto" ? t("devices.ownDeviceCard.autoHint")
         : mode === "off" ? t("devices.ownDeviceCard.offHint")
         : t("devices.ownDeviceCard.fullPowerHint")}</p>
+      {today != null && <p className="hint">{t("devices.ownDeviceCard.today", { energy: kwh(today) })}</p>}
+    </div>
+  );
+}
+
+/** A device only measured by a meter in its supply (#751): its power and today's energy, nothing to switch. */
+function MeasuredDeviceCard({ d, today }: { d: Device; today: number | undefined }) {
+  return (
+    <div className="card device-card">
+      <div className="device-card-head">
+        <DeviceIcon kind={d.kind} />
+        <div className="grow">
+          <strong>{d.name}</strong>
+          <div className="hint">{d.error ?? t("devices.subMeters.measured")}</div>
+        </div>
+        <div className="device-power">{d.error ? "–" : kw(d.power_w)}</div>
+      </div>
       {today != null && <p className="hint">{t("devices.ownDeviceCard.today", { energy: kwh(today) })}</p>}
     </div>
   );
@@ -211,9 +229,10 @@ export function DevicesTab({ page, snap }: { page: string | null; snap: Snapshot
   if (page === "charging") return <ChargingPage {...nav} />;
 
   const own = (data?.devices ?? []).filter((d) => d.source === "openampere");
+  const measured = (data?.devices ?? []).filter((d) => d.source === "meter");
   const loadpoints = evcc?.state?.loadpoints ?? [];
   const wallboxes = (native?.wallboxes ?? []).filter((w) => w.enabled);
-  const noExtras = data && !own.length && !loadpoints.length && !wallboxes.length;
+  const noExtras = data && !own.length && !measured.length && !loadpoints.length && !wallboxes.length;
   let content: ReactNode = null;
   if (noExtras) {
     content = (
@@ -250,6 +269,12 @@ export function DevicesTab({ page, snap }: { page: string | null; snap: Snapshot
         <>
           <div className="section-title">{t("devices.devicesTab.otherDevicesTitle")}</div>
           {own.map((d) => <OwnDeviceCard key={d.key} d={d} today={data?.today_wh[d.key]} onChange={reload} />)}
+        </>
+      )}
+      {!!measured.length && (
+        <>
+          <div className="section-title">{t("devices.subMeters.sectionTitle")}</div>
+          {measured.map((d) => <MeasuredDeviceCard key={d.key} d={d} today={data?.today_wh[d.key]} />)}
         </>
       )}
       <SurplusOrder />

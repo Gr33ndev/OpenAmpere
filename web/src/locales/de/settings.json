@@ -207,7 +207,9 @@
     "smartHome": "Smart Home",
     "timeout": "Zeitlimit pro Anfrage",
     "timeoutHint": "Hängt der Wechselrichter hinter einem Modbus-Proxy oder im WLAN, kann ein höherer Wert Verbindungsabbrüche vermeiden.",
-    "wallboxWays": "über evcc oder direkt"
+    "wallboxWays": "über evcc oder direkt",
+    "subMeters": "Strommessung einzelner Geräte",
+    "subMetersHint": "Shelly Pro 3EM, zum Beispiel vor der Wärmepumpe"
   },
   "connectionStatus": {
     "addIntegrationStep": "Integration hinzufügen und „Mit OpenAmpere koppeln“ wählen: {link}. Dort eintragen:",

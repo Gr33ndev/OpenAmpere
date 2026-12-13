@@ -16,7 +16,8 @@ off; their power is not read · **Confirmed on a real device:** no
   address for on and one for off.
 - A relay has no time limit: one that OpenAmpere switched on stays on while OpenAmpere is stopped or uninstalled.
 - For an SG Ready heat pump OpenAmpere only switches the relay on the SG Ready contact; what the heat pump does with
-  the signal is set on the heat pump.
+  the signal is set on the heat pump. Its real power can be read from an energy meter in its supply
+  ([shelly/energy-meter.md](../shelly/energy-meter.md)).
 - None of these devices has been confirmed with OpenAmpere on a real system yet.
 
 ## Behaviour

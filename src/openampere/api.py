@@ -36,6 +36,7 @@ from .control import (BatteryControl, ConfirmationRequired, ControlDisabled, Exp
 from .drivers.base import Snapshot
 from .periods import PERIODS, bucket_start, parse_anchor, period_bounds, to_ts
 from .runtime import Runtime
+from .submeters import SubMeters
 from .storage import EXTERNAL, FLOWS, MAX_PV_INPUTS, InvalidBackup, Storage
 from .discovery import Rediscovery
 from .billing import Billing
@@ -287,7 +288,8 @@ def create_app(runtime: Runtime) -> FastAPI:
     wallboxes = NativeWallboxes(runtime)
     surplus = SurplusControl(runtime, evcc, wallboxes)
     cars = Cars(runtime, wallboxes)
-    devices = Devices(runtime, surplus, evcc, wallboxes, cars)
+    submeters = SubMeters(runtime)
+    devices = Devices(runtime, surplus, evcc, wallboxes, cars, submeters)
     notifier = Notifier(runtime, evcc, wallboxes)
     diagnostics = Diagnostics(runtime)
     diagnostics.wallboxes = wallboxes
@@ -334,7 +336,8 @@ def create_app(runtime: Runtime) -> FastAPI:
         sun)."""
         while True:
             await asyncio.sleep(max(5.0, min(runtime.config.inverter.poll_interval, 15.0)))
-            for job in (evcc.refresh, refresh_wallboxes, surplus.tick, refresh_cars, devices.record_async):
+            for job in (evcc.refresh, refresh_wallboxes, surplus.tick, refresh_cars, submeters.refresh,
+                        devices.record_async):
                 try:
                     await job()
                 except asyncio.CancelledError:
@@ -1313,6 +1316,26 @@ def create_app(runtime: Runtime) -> FastAPI:
                                      "Mehr → Verbindung → Heizstab und weitere Geräte neu ein.")
         await surplus.switch(consumer, on, "von Hand geschaltet", time.time(), source=actor(request))
         return surplus.view()
+
+    @app.get("/api/submeters")
+    def get_submeters():
+        return submeters.view()
+
+    @app.put("/api/submeters")
+    def put_submeters(body: dict = Body(...)):
+        try:
+            submeters.save(body.get("meters"))
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from None
+        return submeters.view()
+
+    @app.post("/api/submeters/test")
+    async def test_submeter(body: dict = Body(...)):
+        """Reads a measuring device as entered, before it is saved (#751); only reads, never switches."""
+        try:
+            return {"power_w": await submeters.test(body)}
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from None
 
     @app.post("/api/notify/test")
     async def notify_test():

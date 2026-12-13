@@ -553,5 +553,33 @@
   "workModeLabel": {
     "feedFirst": "Feed-in first",
     "peakShaving": "Peak shaving"
+  },
+  "subMeters": {
+    "heatPumpName": "Heat pump",
+    "kindLabel": "Shelly energy meter (measure only)",
+    "measures": "What does the meter measure?",
+    "heatPump": "Heat pump",
+    "otherDevice": "Other device",
+    "ip": "IP address of the Shelly",
+    "profile": "Profile of the Shelly",
+    "profileHint": "As the Shelly is set in its own app. A Shelly Pro 3EM usually measures three phases.",
+    "threePhase": "Three-phase (EM)",
+    "onePhase": "One-phase (EM1)",
+    "channelHint": "0 for the three-phase Shelly Pro 3EM. One-phase: the channel the device is connected to.",
+    "test": "Read the value now",
+    "testOk": "The Shelly answers: {power} right now.",
+    "readOnlyHint": "OpenAmpere only reads the meter and switches nothing here. For SG Ready, set up the relay under “Immersion heater and other devices”.",
+    "remove": "Remove meter",
+    "removeHint": "The values stored so far stay in the analysis.",
+    "title": "Power of single devices",
+    "intro": "If an energy meter sits in front of a device, for example a Shelly Pro 3EM in front of the heat pump, OpenAmpere shows this device on its own in the energy flow and in the analysis. It stays part of the house consumption and is not counted twice.",
+    "empty": "No meter set up yet.",
+    "add": "Add meter",
+    "measured": "measured",
+    "sectionTitle": "Measured devices",
+    "measuredOff": "measured, off right now",
+    "linked": "Belongs to a switched device",
+    "linkedHint": "If OpenAmpere already switches this device, for example through the SG Ready relay, choose it here. OpenAmpere then shows the measured power there and does not count the device twice.",
+    "notLinked": "No, a device of its own"
   }
 }

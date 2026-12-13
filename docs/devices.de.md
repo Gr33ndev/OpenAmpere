@@ -33,6 +33,7 @@ Die Belege stehen auf der Seite des Geräts. Unter welchem Namen EKD die Geräte
 | [Enphase IQ Gateway mit IQ Battery](devices/enphase/iq-gateway.md) | Noch nicht bestätigt |
 | [RCT Power Storage DC / AC, Power Inverter](devices/rct/power-storage.md) | Noch nicht bestätigt |
 | [Heizstab, Wärmepumpe (SG-Ready)](devices/topics/consumers.md) | Noch nicht bestätigt |
+| [Wärmepumpe oder anderes Gerät mit Shelly-Energiezähler](devices/shelly/energy-meter.md) | Noch nicht bestätigt |
 | [Heizstab my-PV AC ELWA-E, AC ELWA 2, AC THOR](devices/mypv/elwa.md) | ✅ Anzeige an einem AC ELWA 2 bestätigt; Steuerung noch nicht bestätigt |
 | [FoxESS AC EV Charger („Ampere.ChargePro“)](devices/foxess/ac-charger.md) | ✅ Anzeige an zwei Wallboxen von EKD-Anlagen bestätigt, an einer auch beim Laden; Umstellen der Betriebsart bestätigt; Steuerung des Ladens noch nicht bestätigt |
 | [Weidmüller AC SMART („AMPERE.Charge“)](devices/weidmueller/ac-smart.md) | ✅ Anzeige an einer „AMPERE.Charge“ im Stillstand und beim dreiphasigen Laden bestätigt |
@@ -116,6 +117,17 @@ einträgst.
 Beenden setzt OpenAmpere nur regelbare Geräte (wie die Heizstäbe oben) auf 0 W. OpenAmpere gibt Relais keine Zeitbegrenzung mit:
 Sie bleiben, wie sie sind, bis OpenAmpere wieder läuft und sie nach Bedarf schaltet. Bevor du OpenAmpere stoppst oder
 deinstallierst, stelle diese Geräte auf der Seite **Geräte** auf **Aus**.
+
+## Energiezähler vor einem Gerät
+
+Für eine Wärmepumpe oder ein anderes großes Gerät mit eigenem Zähler in der Zuleitung (#751). OpenAmpere liest den
+Zähler nur aus und zeigt das Gerät einzeln im Energiefluss, im Tab „Geräte“ und in der Auswertung. Es bleibt Teil des
+Hausverbrauchs und wird nicht doppelt gezählt. Einrichten unter **Mehr → Verbindung → Strommessung einzelner Geräte**.
+
+| Gerät | So liest OpenAmpere es | Hinweise |
+|---|---|---|
+| Shelly Pro 3EM, 3EM-63 Gen3 (dreiphasig) | `http://<Adresse>/rpc/EM.GetStatus?id=<ID>`, `total_act_power` | Nur lesen, wird nie geschaltet. Details: [devices/shelly/energy-meter.md](devices/shelly/energy-meter.md). |
+| Shelly Pro EM, EM Gen3, Pro 3EM (einphasig) | `http://<Adresse>/rpc/EM1.GetStatus?id=<Kanal>`, `act_power` | Kanal wählbar. Der Shelly 3EM der 1. Generation hat keine RPC-Schnittstelle und funktioniert nicht. |
 
 ## Wallboxen
 
