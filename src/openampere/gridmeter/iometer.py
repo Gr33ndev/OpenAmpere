@@ -87,8 +87,14 @@ class IOmeter(Provider):
         if not counters:
             raise ProviderError("Das IOmeter liefert keinen Zählerstand. Ist der Lesekopf am Zähler angebracht und "
                                 "der Zähler freigeschaltet (PIN)?")
+        now = self.now or clock.time()
+        before = dict(self.state.get("last", {}))
         self.record(moment, counters)
-        if (self.now or clock.time()) - moment.timestamp() > MAX_GAP.total_seconds():
+        # by OpenAmpere's own clock since the reading last moved on, never the Bridge's time against ours: a Bridge
+        # clock that is off (no time server) must not block every fetch
+        if self.state.get("last") != before or "moved_at" not in self.state:
+            self.state["moved_at"] = now
+        elif now - self.state["moved_at"] > MAX_GAP.total_seconds():
             # the Bridge answers, but the Core brings no new readings: every day would stay unknown unnoticed
             raise ProviderError("Das IOmeter liefert seit über einer Stunde keinen neuen Zählerstand. Bitte den "
                                 "Lesekopf am Zähler und die Batterie des IOmeter Core prüfen.")

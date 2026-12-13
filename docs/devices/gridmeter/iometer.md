@@ -27,6 +27,9 @@ and building daily values from them · **Confirmed on a real device:** no (built
 | The answer contains the meter number (`meter.number`). | documented | same |
 | The Bridge serves at most four requests at a time, for all endpoints together, and answers 503 or 408 when it is busy. | documented | same |
 | Firmware with the local API: Core 62 and Bridge 69 or newer. | derived | Home Assistant's IOmeter integration documentation |
+| A real Bridge answers as documented: `meter.reading.time` in UTC with a `Z` suffix, the counters 1.8.0 and 2.8.0 in `Wh` with a resolution of 0.1 Wh (a meter with the PIN entered). | confirmed | An owner's answer pasted in [#740](https://github.com/Gr33ndev/OpenAmpere/issues/740) |
+| The power registers are in W and their OBIS codes use lowercase hex, e.g. `01-00:4c.07.00*ff` next to `10.07.00`, `24.07.00` and `38.07.00`. | confirmed | same |
+| The answer also has `__typename` (`iometer.reading.v1`) and an `installationId`. | confirmed | same |
 
 ## Decisions in OpenAmpere
 
@@ -35,16 +38,17 @@ and building daily values from them · **Confirmed on a real device:** no (built
 | A provider of the grid meter values like a customer portal, with the address of the Bridge instead of a login. | The values serve the same purpose: comparing the advance payments with the meter the operator bills by. | [#740](https://github.com/Gr33ndev/OpenAmpere/issues/740) |
 | Read `/v1/reading` every five minutes, one request at a time. | Enough for the midnight counters; leaves the Bridge's few request slots to other clients. | [#740](https://github.com/Gr33ndev/OpenAmpere/issues/740) |
 | The counter at midnight is interpolated between the last reading before and the first after it, only if they are at most an hour apart; otherwise the day stays unknown, never 0. A lower counter than before (a new meter) bridges no midnight. | A day's energy is the difference of its two midnight counters; a long gap would spread energy over the wrong day. | [#740](https://github.com/Gr33ndev/OpenAmpere/issues/740) |
-| The midnight counters are kept in the database (meta `grid_meter_state_iometer`) for about 400 days; the meter number is not stored. | Survives restarts; the meter number identifies the installation and is not needed. | [#740](https://github.com/Gr33ndev/OpenAmpere/issues/740) |
+| The midnight counters are kept in the database (meta `grid_meter_state_iometer`) for about 400 days; the meter number and the `installationId` are not stored. | Survives restarts; both identify the installation and are not needed. | [#740](https://github.com/Gr33ndev/OpenAmpere/issues/740) |
 | Only an address in the home network is accepted; redirects and proxies are not followed. | The Bridge is a local device; OpenAmpere must not be made to fetch from the internet. | [#740](https://github.com/Gr33ndev/OpenAmpere/issues/740) |
+| No new reading for over an hour, measured by OpenAmpere's own clock since the reading last moved on, is shown as an error. The Bridge's `time` is never compared with OpenAmpere's clock. | Otherwise every day would stay unknown unnoticed; a Bridge clock that is off must not block every fetch. | [#747](https://github.com/Gr33ndev/OpenAmpere/pull/747) |
 | Facts only from the maker's documentation, no code taken over. | Own words. | [#740](https://github.com/Gr33ndev/OpenAmpere/issues/740) |
 
 ## Open questions
 
-- Whether a real Bridge answers exactly as documented (fields, units, time in UTC); not yet seen by the maintainers
+- Whether OpenAmpere's daily values match the meter on a real system; not yet tested
   ([#740](https://github.com/Gr33ndev/OpenAmpere/issues/740)).
 - Whether `meter.reading.time` stays the same while the Core gets no new reading from the meter, or moves on.
-- Whether the meter's counters come with enough resolution (some meters send whole kWh until the PIN is entered).
+- Whether a meter without the PIN entered sends whole kWh only (one meter with the PIN sent 0.1 Wh).
 
 ## Sources
 

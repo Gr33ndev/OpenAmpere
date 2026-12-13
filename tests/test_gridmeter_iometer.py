@@ -110,6 +110,16 @@ def test_a_reading_that_stops_moving_is_an_error(bridge):
         meter.meters()
 
 
+def test_a_bridge_clock_that_is_off_is_no_error(bridge):
+    """#747: only a reading that stops moving by OpenAmpere's clock counts, not the Bridge's time against ours."""
+    meter = bridge.client()
+    meter.now += 5 * 3600  # the Bridge's clock is five hours behind
+    meter.meters()
+    meter.now += 300
+    bridge.reading = answer(datetime(2026, 6, 1, 12, 5, tzinfo=TZ), 1000)  # moves on, still five hours behind
+    assert meter.meters()[0].kinds == ["import"]
+
+
 def test_a_reading_without_counters_is_an_error(bridge):
     bridge.reading = answer(datetime(2026, 6, 1, 12, tzinfo=TZ))
     with pytest.raises(ProviderError, match="keinen Zählerstand"):
