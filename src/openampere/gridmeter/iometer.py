@@ -21,7 +21,7 @@ import json
 import time as clock
 import urllib.error
 import urllib.request
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from ..outbound import fetch_within, in_home_network
@@ -88,11 +88,14 @@ class IOmeter(Provider):
             raise ProviderError("Das IOmeter liefert keinen Zählerstand. Ist der Lesekopf am Zähler angebracht und "
                                 "der Zähler freigeschaltet (PIN)?")
         now = self.now or clock.time()
-        before = dict(self.state.get("last", {}))
-        self.record(moment, counters)
-        # by OpenAmpere's own clock since the reading last moved on, never the Bridge's time against ours: a Bridge
-        # clock that is off (no time server) must not block every fetch
-        if self.state.get("last") != before or "moved_at" not in self.state:
+        # the Bridge's time only says whether the reading is new; it is recorded at OpenAmpere's own time, read every
+        # few minutes: a Bridge clock that is off, or jumps back, must neither skip readings nor move energy into
+        # another day (#747)
+        if moment.isoformat() != self.state.get("bridge_time"):
+            self.state["bridge_time"] = moment.isoformat()
+            self.record(datetime.fromtimestamp(now, timezone.utc), counters)
+            self.state["moved_at"] = now
+        elif "moved_at" not in self.state:
             self.state["moved_at"] = now
         elif now - self.state["moved_at"] > MAX_GAP.total_seconds():
             # the Bridge answers, but the Core brings no new readings: every day would stay unknown unnoticed

@@ -110,6 +110,17 @@ def test_a_reading_that_stops_moving_is_an_error(bridge):
         meter.meters()
 
 
+def test_a_bridge_clock_that_jumps_back_skips_no_reading(bridge):
+    """#747: a new reading counts by its changed time, and is recorded at OpenAmpere's time."""
+    meter = bridge.client()
+    meter.meters()
+    meter.now += 300
+    bridge.reading = answer(datetime(2026, 5, 1, 8, tzinfo=TZ), 1500, 0)  # the Bridge's clock jumped a month back
+    meter.meters()
+    assert meter.state["last"]["import"][1] == 1500
+    assert datetime.fromisoformat(meter.state["last"]["import"][0]).timestamp() == meter.now
+
+
 def test_a_bridge_clock_that_is_off_is_no_error(bridge):
     """#747: only a reading that stops moving by OpenAmpere's clock counts, not the Bridge's time against ours."""
     meter = bridge.client()
@@ -219,7 +230,8 @@ async def test_sync_reads_every_five_minutes_and_keeps_the_midnights(tmp_path, b
     await grid.sync(now=start + 24 * 3600)
     bridge.reading = answer(at(3, 0, 5), 9300, 0)
     await grid.sync(now=start + 24 * 3600 + 600)
-    assert rt.storage.meter_days("import", "2026-06-01", "2026-06-04", ["iometer:meter"]) == {"2026-06-02": 8.1}
+    # recorded at OpenAmpere's time (23:50 and 0:00), not the Bridge's (#747): the counter at midnight is 9300
+    assert rt.storage.meter_days("import", "2026-06-01", "2026-06-04", ["iometer:meter"]) == {"2026-06-02": 8.2}
 
     bridge.status = 503
     await grid.sync(now=start + 24 * 3600 + 1200)
