@@ -87,7 +87,8 @@ class Devices:
                 "soc": car["soc"] if car else None, "range_km": car["range_km"] if car else None,
                 "soc_ts": car["soc_ts"] if car else None,
             })
-        return devices + (self.submeters.live() if self.submeters else [])
+        # measured devices first: the energy flow shows only the first few, and a heat pump there is the point (#751)
+        return (self.submeters.live() if self.submeters else []) + devices
 
     async def record_async(self) -> None:
         self.record()

@@ -119,8 +119,8 @@ house load, so nothing is counted twice. Set up under **Mehr → Verbindung → 
 
 | Device | How OpenAmpere reads it | Notes |
 |---|---|---|
-| Shelly Pro 3EM, 3EM (three-phase profile) | `http://<address>/rpc/EM.GetStatus?id=<id>`, `total_act_power` | Read only, never switched. Details: [devices/shelly/energy-meter.md](devices/shelly/energy-meter.md). |
-| Shelly Pro EM, Pro 3EM (one-phase profile) | `http://<address>/rpc/EM1.GetStatus?id=<channel>`, `act_power` | Channel selectable. |
+| Shelly Pro 3EM, 3EM-63 Gen3 (three-phase profile) | `http://<address>/rpc/EM.GetStatus?id=<id>`, `total_act_power` | Read only, never switched. Details: [devices/shelly/energy-meter.md](devices/shelly/energy-meter.md). |
+| Shelly Pro EM, EM Gen3, Pro 3EM (one-phase profile) | `http://<address>/rpc/EM1.GetStatus?id=<channel>`, `act_power` | Channel selectable. The first-generation Shelly 3EM has no RPC API and does not work. |
 
 ## Wallboxes
 

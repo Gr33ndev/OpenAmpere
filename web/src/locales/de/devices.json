@@ -564,6 +564,7 @@
     "empty": "Noch kein Messgerät eingerichtet.",
     "add": "Messgerät hinzufügen",
     "measured": "gemessen",
-    "sectionTitle": "Gemessene Geräte"
+    "sectionTitle": "Gemessene Geräte",
+    "measuredOff": "gemessen, gerade aus"
   }
 }

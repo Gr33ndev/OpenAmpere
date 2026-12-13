@@ -49,4 +49,13 @@ test("a measured heat pump shows its power on the devices tab", async ({ page, a
   await expect(card.getByRole("radio")).toHaveCount(0); // nothing to switch
   await expect(page.locator(".card.device-card", { hasText: "Sauna" })).toContainText("keine Antwort vom Gerät");
   expect(await layoutProblems(page)).toEqual([]);
+
+  // an idle heat pump reads as measured and off on the overview, not as waiting for surplus
+  const status = await demoRequest<{ devices: Record<string, unknown> }>("GET", "/api/status");
+  api.override("/api/status", { ...status, devices: { ...status.devices, items: [{ ...pump, power_w: 0, active: false }] } });
+  await open(page, "");
+  await page.reload();
+  await expect(page.getByText("gemessen, gerade aus")).toBeVisible();
+  await expect(page.getByText("wartet auf Überschuss")).toHaveCount(0);
+  expect(await layoutProblems(page)).toEqual([]);
 });

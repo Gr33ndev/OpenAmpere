@@ -149,6 +149,8 @@ async def test_a_measured_device_joins_the_device_list_and_its_history(tmp_path,
     history = devices.power(now - 60, now + 120, step=60)
     assert history["devices"] == [{"key": "m:wp", "name": "Wärmepumpe", "kind": "heat_pump"}]
     assert devices._order("m:wp") > devices._order("c:any")  # after OpenAmpere's own devices
+    runtime.storage.set_meta("consumers", [{"name": "Heizstab", "kind": "shelly2", "host": "192.168.1.9", "id": "rod"}])
+    assert [d["key"] for d in devices.live()] == ["m:wp", "c:rod"]  # measured first: the energy flow shows a few only
     runtime.storage.close()
 
 
@@ -165,6 +167,9 @@ def test_the_app_sets_up_and_checks_a_meter(tmp_path, shelly):
     assert bad.status_code == 400 and "IP-Adresse" in bad.json()["detail"]
     assert client.post("/api/submeters/test", json={"name": "WP", "host": "127.0.0.1"}).json() == {
         "power_w": pytest.approx(2000.1)}
+    shelly.status = 401
+    locked = client.post("/api/submeters/test", json={"name": "WP", "host": "127.0.0.1"})
+    assert locked.status_code == 400 and "Passwortschutz" in locked.json()["detail"]
     shelly.status = 500
     failed = client.post("/api/submeters/test", json={"name": "WP", "host": "127.0.0.1"})
     assert failed.status_code == 400 and "HTTP-Status 500" in failed.json()["detail"]

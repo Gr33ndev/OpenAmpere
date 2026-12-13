@@ -564,6 +564,7 @@
     "empty": "No meter set up yet.",
     "add": "Add meter",
     "measured": "measured",
-    "sectionTitle": "Measured devices"
+    "sectionTitle": "Measured devices",
+    "measuredOff": "measured, off right now"
   }
 }

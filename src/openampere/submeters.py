@@ -21,6 +21,7 @@ import logging
 import math
 import secrets
 import time
+import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass, field
 
@@ -109,9 +110,15 @@ def read_power(m: SubMeter) -> float:
     try:
         status, _, _, body = fetch_within(request, timeout=TIMEOUT_S, deadline=DEADLINE_S, limit=LIMIT,
                                           redirect=False, handlers=(urllib.request.ProxyHandler({}),))
+    except urllib.error.HTTPError as err:  # an answer, only not a reading: its status says why
+        err.close()
+        status, body = err.code, b""
     except Exception as err:  # noqa: BLE001 - turned into fixed words, the text could hold the address
         reason = _failure(err)
         raise ValueError(f"Messgerät nicht erreichbar: {reason}.") from None
+    if status == 401:
+        raise ValueError("Der Shelly verlangt ein Passwort. Bitte schalte in der Shelly-App unter Einstellungen den "
+                         "Passwortschutz (Authentifizierung) aus. OpenAmpere liest nur.")
     if status != 200:
         raise ValueError(f"Messgerät nicht erreichbar: das Gerät meldet HTTP-Status {status}.")
     return parse_power(m, body)

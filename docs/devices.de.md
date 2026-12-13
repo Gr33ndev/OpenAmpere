@@ -126,8 +126,8 @@ Hausverbrauchs und wird nicht doppelt gezählt. Einrichten unter **Mehr → Verb
 
 | Gerät | So liest OpenAmpere es | Hinweise |
 |---|---|---|
-| Shelly Pro 3EM, 3EM (dreiphasig) | `http://<Adresse>/rpc/EM.GetStatus?id=<ID>`, `total_act_power` | Nur lesen, wird nie geschaltet. Details: [devices/shelly/energy-meter.md](devices/shelly/energy-meter.md). |
-| Shelly Pro EM, Pro 3EM (einphasig) | `http://<Adresse>/rpc/EM1.GetStatus?id=<Kanal>`, `act_power` | Kanal wählbar. |
+| Shelly Pro 3EM, 3EM-63 Gen3 (dreiphasig) | `http://<Adresse>/rpc/EM.GetStatus?id=<ID>`, `total_act_power` | Nur lesen, wird nie geschaltet. Details: [devices/shelly/energy-meter.md](devices/shelly/energy-meter.md). |
+| Shelly Pro EM, EM Gen3, Pro 3EM (einphasig) | `http://<Adresse>/rpc/EM1.GetStatus?id=<Kanal>`, `act_power` | Kanal wählbar. Der Shelly 3EM der 1. Generation hat keine RPC-Schnittstelle und funktioniert nicht. |
 
 ## Wallboxen
 

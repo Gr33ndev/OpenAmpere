@@ -55,6 +55,7 @@ export function deviceStatus(d: Device): string {
     return d.connected === false ? t("devices.deviceStatus.noCarPlugged") : t("devices.deviceStatus.pluggedNotCharging");
   }
   if (d.active) return `${kw(d.power_w)}`;
+  if (d.source === "meter") return t("devices.subMeters.measuredOff"); // only read, never switched (#751)
   if (d.status) return d.status;
   return d.on == null ? t("devices.deviceStatus.waitingSurplus") : t("common.offValue");
 }
