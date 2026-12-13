@@ -115,7 +115,7 @@
     "maxChargingPower": "Zulässige Ladeleistung des Speichers",
     "maxPowerHint": "Laut Datenblatt, bei kleinen Speichern oft weniger als der Wechselrichter kann, z. B. 5,5 kW bei 6,6 kWh. Leer lassen, wenn unbekannt.",
     "maxPrice": "Höchstpreis (optional)",
-    "maxPriceHint": "Darüber wird nie geladen, auch wenn das Ziel nicht erreicht wird. Darunter lädt OpenAmpere nur in so vielen der günstigsten Viertelstunden, wie es bis zum Ziel braucht, außer du schaltest es darunter um.",
+    "maxPriceHint": "Darüber wird nie geladen, auch wenn das Ziel nicht erreicht wird. Ohne den Schalter unten lädt OpenAmpere nur in so vielen der günstigsten Viertelstunden, wie es bis zum Ziel braucht.",
     "maximum": "Maximal",
     "planned": "Geplant: {times} Uhr.",
     "plannedEnergy": "Geplant: {times} Uhr – etwa {energy} kWh.",
