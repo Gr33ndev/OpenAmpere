@@ -169,6 +169,9 @@ async def test_a_meter_linked_to_the_relay_of_the_heat_pump_counts_once(tmp_path
     await meters.refresh()
     assert devices.live_power() == {"c:relay": pytest.approx(2000.1)}  # measured, and the meter not listed again
     assert [d["key"] for d in devices.live()] == ["c:relay"]
+    runtime.storage.set_meta("consumers", [{"name": "WP-Relais", "kind": "shelly2", "host": "192.168.1.9", "id": "relay",
+                                            "power_w": 2000, "enabled": False}])
+    assert devices.live_power() == {"m:wp": pytest.approx(2000.1)}  # the relay disabled: the meter shows it
     runtime.storage.set_meta("consumers", [])  # the relay removed: the meter shows the device on its own
     assert devices.live_power() == {"m:wp": pytest.approx(2000.1)}
     runtime.storage.close()

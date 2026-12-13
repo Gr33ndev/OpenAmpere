@@ -53,8 +53,9 @@ class Devices:
         return power
 
     def _meters(self) -> list[dict]:
-        """Measured devices, without those linked to a switched device: they show their power there (#751)."""
-        return self.submeters.live({c.id for c in self.surplus.consumers}) if self.submeters else []
+        """Measured devices, without those linked to an enabled switched device: they show their power there (#751)."""
+        # only enabled ones: a disabled relay is left out of the device list, and the meter must not vanish with it
+        return self.submeters.live({c.id for c in self.surplus.consumers if c.enabled}) if self.submeters else []
 
     def live(self) -> list[dict]:
         devices = []
