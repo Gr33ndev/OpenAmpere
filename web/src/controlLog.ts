@@ -68,6 +68,7 @@ function chargingChange(key: string, from: unknown, to: unknown): string {
     case "legal_confirmed": return to ? t("settings.controlLog.legalConfirmed") : t("settings.controlLog.legalWithdrawn");
     case "hold_in_window": return to ? t("settings.controlLog.holdOn") : t("settings.controlLog.holdOff");
     case "hold_below_ct": return change(t("settings.controlLog.holdBelow"), price);
+    case "every_below_max": return to ? t("settings.controlLog.everyBelowMaxOn") : t("settings.controlLog.everyBelowMaxOff");
     default: return key;
   }
 }

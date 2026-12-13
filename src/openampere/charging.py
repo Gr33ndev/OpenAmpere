@@ -90,6 +90,8 @@ class ChargingSettings:
     legal_confirmed: bool = False
     hold_in_window: bool = False  # window: after the target, hold the battery until the window ends (#702)
     hold_below_ct: float | None = None  # cheapest: do not discharge while electricity costs at most this (#725)
+    # cheapest with a maximum price: charge in every quarter hour at or below it, not only the cheapest needed (#749)
+    every_below_max: bool = False
 
 
 def _time_of_day(value) -> float:
@@ -117,7 +119,7 @@ def validate(raw: dict, rated_w: int | None, battery_max_w: int | None = None) -
         s.max_price_ct = None if s.max_price_ct in (None, "") else float(s.max_price_ct)
         s.hold_below_ct = None if s.hold_below_ct in (None, "") else float(s.hold_below_ct)
         # only real yes/no: "false" as text must not switch grid charging on (#242)
-        if not all(isinstance(v, bool) for v in (s.enabled, s.legal_confirmed, s.hold_in_window)):
+        if not all(isinstance(v, bool) for v in (s.enabled, s.legal_confirmed, s.hold_in_window, s.every_below_max)):
             raise ValueError
         # NaN or Infinity in the JSON: a maximum price of NaN would never match and Infinity none at all (#351)
         if not math.isfinite(s.battery_kwh) or any(v is not None and not math.isfinite(v)
@@ -367,8 +369,12 @@ class GridCharging:
         if not candidates:
             return {"quarters": [], "reason": "Keine Preise bis zum Zielzeitpunkt bekannt" if not prices
                     else "Kein Zeitraum unter deinem Höchstpreis"}
-        chosen = sorted(ts for _, ts in sorted(candidates)[:count])
-        return {"quarters": chosen, "reason": "günstigste Viertelstunden", "needed_wh": round(needed_wh),
+        if s.every_below_max and s.max_price_ct is not None:
+            # every quarter hour cheap enough, until the target is reached (#749): uses every price valley
+            chosen, reason = sorted(ts for _, ts in candidates), "jede Viertelstunde bis zu deinem Höchstpreis"
+        else:
+            chosen, reason = sorted(ts for _, ts in sorted(candidates)[:count]), "günstigste Viertelstunden"
+        return {"quarters": chosen, "reason": reason, "needed_wh": round(needed_wh),
                 "prices": {ts: round(p, 2) for p, ts in candidates if ts in chosen}}
 
     def _in_window(self, now: float, start: float, end: float) -> bool:

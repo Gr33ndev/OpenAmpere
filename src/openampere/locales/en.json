@@ -132,6 +132,7 @@
     "logBatteryTakesNoMore": "The battery takes no more charge at {soc} % (the inverter's charge limit or full)",
     "logChargeLimitReached": "Inverter charge limit ({target} %) reached",
     "logCheapestQuarters": "cheapest quarter hours",
+    "logEveryQuarterBelowMax": "every quarter hour up to your maximum price",
     "logFinished": "charging finished: {reason}",
     "logInWindow": "within the charging window",
     "logInverterSwitchedOnAgain": "The inverter had switched OpenAmpere's values on again, for example after a restart",
