@@ -332,10 +332,13 @@ def test_the_phases_the_owner_set():
     regs = SimulatedWeidmueller().regs
     regs.update({317: 1, 318: 1, 319: 1})
     assert WeidmuellerAcSmartLive.interpret(regs).phases_set == 3
-    regs[318] = 0  # the load management's phases hold one phase (not stored, #671)
-    assert WeidmuellerAcSmartLive.interpret(regs).phases_set == 1
+    assert not WeidmuellerAcSmartLive.interpret(regs).phases_temporary
+    regs[318] = 0  # the load management's phases hold one phase (not stored, #671): one phase until a restart
+    reading = WeidmuellerAcSmartLive.interpret(regs)
+    assert reading.phases_set == 1 and reading.phases_temporary
     regs.update({317: 0, 318: 1})
-    assert WeidmuellerAcSmartLive.interpret(regs).phases_set == 1
+    reading = WeidmuellerAcSmartLive.interpret(regs)
+    assert reading.phases_set == 1 and not reading.phases_temporary
     regs[319] = 0  # a wallbox connected to one phase cannot switch
     assert WeidmuellerAcSmartLive.interpret(regs).phases_set is None
 
@@ -387,14 +390,16 @@ async def test_a_running_charge_pauses_for_the_switch_and_goes_on(tmp_path, monk
 async def test_a_plugged_in_car_pauses_too_and_an_unknown_current_refuses(tmp_path, monkeypatch):
     monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
     wallbox = SimulatedWeidmueller(settable=True)
-    wallbox.regs.update({301: ord("B"), 317: 1, 318: 1})  # plugged in, not charging yet in the last reading
+    wallbox.regs.update({317: 1, 318: 0})  # one phase until a restart
     server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
     async with server:
         wb = wallboxes.wallboxes[0]
         try:
-            assert await wallboxes.set_phases(wb.id, 1) == {"dry_run": False, "paused": True}
+            assert not wallboxes.live[wb.id].reading.connected  # no car in the last reading
+            wallbox.regs[301] = ord("B")  # plugged in since: read again right before the switch
+            assert await wallboxes.set_phases(wb.id, 1) == {"dry_run": False, "paused": True}  # stores one phase
             assert [w[:2] for w in wallbox.writes] == [(702, 0), (317, 0), (702, 16)]
-            wallboxes.live[wb.id].reading.user_limit_a = None  # the limits were not plausible
+            wallbox.regs.update({700: 0, 701: 0})  # the limits are not plausible: no current known to go back to
             with pytest.raises(ValueError, match="nennt gerade ihren Ladestrom nicht"):
                 await wallboxes.set_phases(wb.id, 3)
             assert len(wallbox.writes) == 3

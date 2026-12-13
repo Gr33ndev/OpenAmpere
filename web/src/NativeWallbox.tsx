@@ -31,6 +31,7 @@ export type WallboxReading = {
   user_limit_a?: number | null; user_limit_max_a?: number | null;
   /** Weidmüller (#671): the phases set in the wallbox, 1 or 3; null when they cannot be switched. */
   phases_set?: number | null;
+  phases_temporary?: boolean; // one phase only until a restart (Weidmüller 318 is not stored, #671)
 };
 export type NativeWallbox = {
   id: string; name: string; model: string; label: string; host: string; device_id: string | null;
@@ -342,6 +343,12 @@ function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
           <option value={3}>{t("devices.nativeWallbox.phasesThree")}</option>
         </select>
       </Field>
+      {r.phases_temporary && (
+        <Notice kind="warn">
+          <p>{t("devices.nativeWallbox.phasesTemporary")}</p>
+          <Button variant="secondary" disabled={busy} onClick={() => setAsked(1)}>{t("devices.nativeWallbox.phasesStoreOne")}</Button>
+        </Notice>
+      )}
       {asked != null && (
         <Dialog title={asked === 1 ? t("devices.nativeWallbox.phasesQuestionOne") : t("devices.nativeWallbox.phasesQuestionThree")}
           confirm={t("devices.nativeWallbox.workModeConfirm")} disabled={busy}

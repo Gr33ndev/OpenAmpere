@@ -374,7 +374,9 @@
     "phasesPause": "Ein Auto ist angeschlossen. OpenAmpere pausiert die Ladung dafür (0 A), schaltet nach etwa 10 Sekunden um und stellt den Ladestrom danach wieder auf {current} A.",
     "phasesStored": "Die Wallbox speichert die Einstellung dauerhaft. Stelle sie nur bei Bedarf um, nicht ständig: Der Speicher der Wallbox verträgt nicht beliebig viele Änderungen.",
     "phasesSaved": "Die Phasen der Wallbox sind umgestellt.",
-    "hintReadOnlySettablePhases": "OpenAmpere steuert diese Wallbox nicht. Sie lädt so, wie sie eingestellt ist. Ihren Ladestrom und ihre Phasen kannst du hier einstellen und sie neu starten."
+    "hintReadOnlySettablePhases": "OpenAmpere steuert diese Wallbox nicht. Sie lädt so, wie sie eingestellt ist. Ihren Ladestrom und ihre Phasen kannst du hier einstellen und sie neu starten.",
+    "phasesTemporary": "Die Wallbox lädt gerade nur vorübergehend einphasig: Gespeichert sind drei Phasen. Nach einem Neustart oder Stromausfall lädt sie wieder dreiphasig.",
+    "phasesStoreOne": "Einphasig speichern"
   },
   "ownDeviceCard": {
     "autoHint": "Läuft mit Solarüberschuss nach deinen Einstellungen.",

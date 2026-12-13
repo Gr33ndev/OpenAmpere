@@ -212,5 +212,7 @@ class WeidmuellerAcSmartLive:
         if values.get(INSTALLED_PHASES) == 1 and values.get(PHASES) in (0, 1):  # only a three-phase one can switch
             # one phase in either register is one phase: 318 can hold one phase while 317 says three (#671)
             r.phases_set = 3 if values[PHASES] == 1 and values.get(LOAD_MANAGEMENT_PHASES, 1) == 1 else 1
+            # stored three phases, one held by 318 only until a restart: the app offers to store one phase
+            r.phases_temporary = values[PHASES] == 1 and values.get(LOAD_MANAGEMENT_PHASES, 1) == 0
         r.firmware = text(values, FIRMWARE, 6)
         return r

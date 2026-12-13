@@ -467,6 +467,14 @@ test("a Weidmüller wallbox switches its phases after a question", async ({ page
   expect((await sent).postDataJSON()).toEqual({ phases: 1 });
   await expect(page.getByText("Die Phasen der Wallbox sind umgestellt.")).toBeVisible();
   await expect(phases).toHaveValue("1");
+
+  // one phase only through 318, which a restart resets: the card says so and offers to store it
+  const temporary = { ...carport, reading: { ...reading, phases_set: 1, phases_temporary: true } as NativeWallbox["reading"] };
+  api.override("/api/wallboxes", { ...base, wallboxes: [temporary] });
+  await page.reload();
+  await expect(card).toContainText("nur vorübergehend einphasig");
+  await card.getByRole("button", { name: "Einphasig speichern" }).click();
+  await expect(dialog).toContainText("Ab jetzt einphasig laden?");
 });
 
 // #671: 0 A pauses charging, as the Ampere.IQ app does; the question says it stays until a current is chosen again.
