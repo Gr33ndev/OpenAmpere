@@ -58,4 +58,11 @@ test("a measured heat pump shows its power on the devices tab", async ({ page, a
   await expect(page.getByText("gemessen, gerade aus")).toBeVisible();
   await expect(page.getByText("wartet auf Überschuss")).toHaveCount(0);
   expect(await layoutProblems(page)).toEqual([]);
+
+  // a meter that does not answer shows its error on "My system", never "off" (#752)
+  api.override("/api/status", { ...status, devices: { ...status.devices, items: [failing] } });
+  await open(page, "installation");
+  await page.reload();
+  await expect(page.getByText("keine Antwort vom Gerät")).toBeVisible();
+  await expect(page.getByText("gemessen, gerade aus")).toHaveCount(0);
 });
