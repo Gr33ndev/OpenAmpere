@@ -529,5 +529,18 @@
   "android": {
     "portInUse": "Port {port} is already used by another app on the tablet. Please close or uninstall that app and restart the tablet.",
     "exitCode": "OpenAmpere stopped with error code {code}. Please send a diagnostics report."
+  },
+  "submeters": {
+    "atMost": "At most {MAX_METERS} meters.",
+    "invalid": "Invalid details for a meter.",
+    "nameMissing": "Please give every meter a name.",
+    "unknownKind": "{name}: Unknown kind of meter.",
+    "ipMissing": "{name}: Please enter the IP address of the meter.",
+    "channel": "{name}: The channel must be 0, 1 or 2.",
+    "noPowerEm": "The meter does not report a power. Please check the channel or set the profile to “One-phase (EM1)”.",
+    "noPowerEm1": "The meter does not report a power. Please check the channel or set the profile to “Three-phase (EM)”.",
+    "invalidPower": "The meter does not report a valid value for the power.",
+    "unreachable": "Meter not reachable: {reason}.",
+    "httpStatus": "Meter not reachable: the device reports HTTP status {status}."
   }
 }

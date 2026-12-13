@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright the OpenAmpere contributors
 # SPDX-License-Identifier: MIT
-"""All extra devices in one place: heating rods and switched loads (OpenAmpere), charge points (evcc) and wallboxes
-OpenAmpere controls itself.
+"""All extra devices in one place: heating rods and switched loads (OpenAmpere), charge points (evcc), wallboxes
+OpenAmpere controls itself and devices only measured by a meter in their supply (#751).
 
 Gives the app one list with live power, records each device's power and energy for the analysis, and
 remembers names so the history keeps its labels after a device was renamed or removed.
@@ -19,8 +19,10 @@ from .periods import bucket_start
 from .runtime import Runtime
 
 class Devices:
-    def __init__(self, runtime: Runtime, surplus: SurplusControl, evcc: Evcc, wallboxes=None, cars=None) -> None:
+    def __init__(self, runtime: Runtime, surplus: SurplusControl, evcc: Evcc, wallboxes=None, cars=None,
+                 submeters=None) -> None:
         self.runtime, self.surplus, self.evcc, self.wallboxes, self.cars = runtime, surplus, evcc, wallboxes, cars
+        self.submeters = submeters
 
     # ---- live --------------------------------------------------------------------
 
@@ -42,6 +44,8 @@ class Devices:
             if wb.enabled:
                 reading = self.wallboxes.fresh(wb)
                 power[f"w:{wb.id}"] = reading.power_w if reading else 0.0
+        for d in self.submeters.live() if self.submeters else []:
+            power[d["key"]] = d["power_w"]
         return power
 
     def live(self) -> list[dict]:
@@ -83,7 +87,7 @@ class Devices:
                 "soc": car["soc"] if car else None, "range_km": car["range_km"] if car else None,
                 "soc_ts": car["soc_ts"] if car else None,
             })
-        return devices
+        return devices + (self.submeters.live() if self.submeters else [])
 
     async def record_async(self) -> None:
         self.record()
@@ -135,9 +139,13 @@ class Devices:
         return {"devices": self._labels(keys), "step": step, "entries": entries}
 
     def _order(self, key: str) -> tuple:
-        """Wallboxes first, then OpenAmpere's devices in their configured order."""
+        """Wallboxes first, then OpenAmpere's devices in their configured order, then the measured devices."""
         if key.startswith("evcc:"):
             return (0, key)
+        if key.startswith("m:"):
+            ids = [m.id for m in self.submeters.meters] if self.submeters else []
+            mid = key.removeprefix("m:")
+            return (2, ids.index(mid) if mid in ids else 99, key)
         ids = [c.id for c in self.surplus.consumers]
         cid = key.removeprefix("c:")
         return (1, ids.index(cid) if cid in ids else 99, key)

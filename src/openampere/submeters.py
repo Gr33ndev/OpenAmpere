@@ -1,0 +1,187 @@
+# SPDX-FileCopyrightText: Copyright the OpenAmpere contributors
+# SPDX-License-Identifier: MIT
+"""Measuring devices (#751): an energy meter in the supply of one device, e.g. a Shelly Pro 3EM in front of a heat
+pump. OpenAmpere only reads them, it never switches anything here; switching (SG Ready) stays with the switched
+devices in consumers.py.
+
+Their power is part of the house load the inverter measures: the app shows the device on its own and the household as
+what the devices do not use, so nothing is counted twice. A meter that does not answer counts 0 W and shows an error,
+never an old value.
+
+Shelly Gen2 and newer, local RPC API (Shelly's public API documentation):
+- "shelly_em": EM.GetStatus?id=<channel>, total_act_power in W (three-phase profile of the Pro 3EM and 3EM),
+- "shelly_em1": EM1.GetStatus?id=<channel>, act_power in W (one-phase profile, Pro EM, EM Gen3).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import math
+import secrets
+import time
+import urllib.request
+from dataclasses import asdict, dataclass, field
+
+from .consumers import HOST, _failure
+from .outbound import fetch_within
+from .runtime import Runtime
+
+log = logging.getLogger(__name__)
+
+KINDS = ("shelly_em", "shelly_em1")
+MAX_METERS = 8
+TIMEOUT_S, DEADLINE_S, LIMIT = 4, 6, 16_384
+MAX_W = 100_000  # a larger value is a misreading, not a device in a house
+META = "submeters"
+STALE_S = 120  # a reading older than this (the loop stalled) counts as none
+
+
+@dataclass
+class SubMeter:
+    name: str
+    host: str = ""
+    kind: str = "shelly_em"  # shelly_em | shelly_em1
+    channel: int = 0  # the id of the EM or EM1 component
+    heat_pump: bool = True  # shown as a heat pump, otherwise as another device
+    enabled: bool = True
+    id: str = field(default_factory=lambda: secrets.token_hex(4))
+
+
+@dataclass
+class Reading:
+    power_w: float | None = None
+    error: str | None = None
+    at: float = 0.0
+
+
+def validate(raw: object) -> list[SubMeter]:
+    if not isinstance(raw, list) or len(raw) > MAX_METERS:
+        raise ValueError(f"Höchstens {MAX_METERS} Messgeräte.")
+    meters = []
+    for item in raw:
+        try:
+            m = SubMeter(**{k: v for k, v in item.items() if k in SubMeter.__dataclass_fields__})
+            m.name, m.host, m.id = str(m.name).strip()[:40], str(m.host).strip(), str(m.id)
+            m.channel, m.heat_pump, m.enabled = int(m.channel), bool(m.heat_pump), bool(m.enabled)
+        except (AttributeError, TypeError, ValueError):
+            raise ValueError("Ungültige Angaben bei einem Messgerät.") from None
+        if not m.name:
+            raise ValueError("Bitte jedem Messgerät einen Namen geben.")
+        if m.kind not in KINDS:
+            raise ValueError(f"{m.name}: Unbekannte Art des Messgeräts.")
+        if not HOST.fullmatch(m.host):  # becomes part of the address that is read
+            raise ValueError(f"{m.name}: Bitte die IP-Adresse des Messgeräts angeben.")
+        if not 0 <= m.channel <= 2:
+            raise ValueError(f"{m.name}: Der Kanal muss 0, 1 oder 2 sein.")
+        meters.append(m)
+    if len({m.id for m in meters}) != len(meters):
+        raise ValueError("Ungültige Angaben bei einem Messgerät.")
+    return meters
+
+
+def status_url(m: SubMeter) -> str:
+    method = "EM.GetStatus" if m.kind == "shelly_em" else "EM1.GetStatus"
+    return f"http://{m.host}/rpc/{method}?id={m.channel}"
+
+
+def parse_power(m: SubMeter, body: bytes) -> float:
+    """The active power in W; ValueError with a text for the owner when the answer holds none."""
+    try:
+        data = json.loads(body)
+        value = data["total_act_power" if m.kind == "shelly_em" else "act_power"]
+    except (ValueError, TypeError, KeyError):
+        if m.kind == "shelly_em":
+            reason = "Das Messgerät liefert keine Leistung. Bitte prüfe den Kanal oder stelle die Messart auf „Einphasig (EM1)“."
+        else:
+            reason = "Das Messgerät liefert keine Leistung. Bitte prüfe den Kanal oder stelle die Messart auf „Dreiphasig (EM)“."
+        raise ValueError(reason) from None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+            or abs(value) > MAX_W:
+        raise ValueError("Das Messgerät liefert keinen gültigen Wert für die Leistung.")
+    return float(value)
+
+
+def read_power(m: SubMeter) -> float:
+    """Blocking: reads the power once. ValueError with a text for the owner, never the address or the error text."""
+    request = urllib.request.Request(status_url(m), headers={"User-Agent": "OpenAmpere"})
+    try:
+        status, _, _, body = fetch_within(request, timeout=TIMEOUT_S, deadline=DEADLINE_S, limit=LIMIT,
+                                          redirect=False, handlers=(urllib.request.ProxyHandler({}),))
+    except Exception as err:  # noqa: BLE001 - turned into fixed words, the text could hold the address
+        reason = _failure(err)
+        raise ValueError(f"Messgerät nicht erreichbar: {reason}.") from None
+    if status != 200:
+        raise ValueError(f"Messgerät nicht erreichbar: das Gerät meldet HTTP-Status {status}.")
+    return parse_power(m, body)
+
+
+class SubMeters:
+    def __init__(self, runtime: Runtime) -> None:
+        self.runtime = runtime
+        self.readings: dict[str, Reading] = {}
+
+    @property
+    def meters(self) -> list[SubMeter]:
+        """Checked like a change in the app also when read: the stored list may come from a restored backup."""
+        stored = self.runtime.storage.get_meta(META) or []
+        meters = []
+        for raw in stored if isinstance(stored, list) else []:
+            try:
+                meters += validate([raw])
+            except ValueError as err:
+                log.warning("stored measuring device ignored: %s", err)
+        return meters
+
+    def save(self, raw: object) -> list[SubMeter]:
+        meters = validate(raw)
+        self.runtime.storage.set_meta(META, [asdict(m) for m in meters])
+        kept = {m.id for m in meters}
+        self.readings = {k: v for k, v in self.readings.items() if k in kept}
+        return meters
+
+    def view(self) -> dict:
+        return {"meters": [{**asdict(m), "reading": asdict(self.readings.get(m.id, Reading()))} for m in self.meters]}
+
+    async def refresh(self, now: float | None = None) -> None:
+        """All at once and in threads: a meter that does not answer must not hold back the others or the loop."""
+        now = time.time() if now is None else now
+
+        async def read(m: SubMeter) -> None:
+            try:
+                power = await asyncio.to_thread(read_power, m)
+            except ValueError as err:
+                self.readings[m.id] = Reading(None, str(err), now)
+                return
+            self.readings[m.id] = Reading(power, None, now)
+        await asyncio.gather(*(read(m) for m in self.meters if m.enabled))
+
+    @staticmethod
+    async def test(raw: object) -> float:
+        """Reads a meter as entered in the app, before it is saved."""
+        (m,) = validate([raw])
+        return await asyncio.to_thread(read_power, m)
+
+    def power(self, m: SubMeter) -> float:
+        """The power drawn now; 0 W without a reading (no old value). A meter fed backwards counts 0 W too."""
+        reading = self.readings.get(m.id)
+        if reading is None or reading.power_w is None or reading.at < time.time() - STALE_S:
+            return 0.0
+        return max(0.0, reading.power_w)
+
+    def live(self) -> list[dict]:
+        devices = []
+        for m in self.meters:
+            if not m.enabled:
+                continue
+            reading = self.readings.get(m.id, Reading())
+            power = self.power(m)
+            devices.append({
+                "key": f"m:{m.id}", "id": m.id, "source": "meter", "name": m.name,
+                "kind": "heat_pump" if m.heat_pump else "switch", "enabled": True,
+                "power_w": power, "active": power > 0, "on": None, "temperature_c": None, "target_c": None,
+                "status": None, "error": reading.error, "override": None, "connected": None,
+                "soc": None, "range_km": None,
+            })
+        return devices

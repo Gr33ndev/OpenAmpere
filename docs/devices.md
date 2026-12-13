@@ -31,6 +31,7 @@ The evidence is on each device page. What EKD sold the devices as: [sales names 
 | [Enphase IQ Gateway with IQ Battery](devices/enphase/iq-gateway.md) | Not yet confirmed |
 | [RCT Power Storage DC / AC, Power Inverter](devices/rct/power-storage.md) | Not yet confirmed |
 | [Immersion heater, heat pump (SG-Ready)](devices/topics/consumers.md) | Not yet confirmed |
+| [Heat pump or other device with a Shelly energy meter](devices/shelly/energy-meter.md) | Not yet confirmed |
 | [Immersion heater my-PV AC ELWA-E, AC ELWA 2, AC THOR](devices/mypv/elwa.md) | ✅ Monitoring confirmed on one AC ELWA 2; control not yet confirmed |
 | [FoxESS AC EV Charger ("Ampere.ChargePro")](devices/foxess/ac-charger.md) | ✅ Monitoring confirmed on two chargers of EKD systems, on one also while charging; setting the work mode confirmed; control of charging not yet confirmed |
 | [Weidmüller AC SMART ("AMPERE.Charge")](devices/weidmueller/ac-smart.md) | ✅ Monitoring confirmed on an "AMPERE.Charge" while idle and charging on three phases |
@@ -109,6 +110,17 @@ a minimum run time and a minimum pause time. OpenAmpere does not read their powe
 only sets adjustable devices (such as the immersion heaters above) to 0 W. OpenAmpere gives relays no time limit: they keep their
 state until OpenAmpere runs again and switches them as needed. Before you stop or uninstall OpenAmpere, set these
 devices to **Aus** (Off) on the **Geräte** (Devices) page.
+
+## Energy meters in front of a device
+
+For a heat pump or another large device that sits behind its own meter (#751). OpenAmpere only reads the meter and
+shows the device on its own in the energy flow, on the devices tab and in the history; the device stays part of the
+house load, so nothing is counted twice. Set up under **Mehr → Verbindung → Strommessung einzelner Geräte**.
+
+| Device | How OpenAmpere reads it | Notes |
+|---|---|---|
+| Shelly Pro 3EM, 3EM (three-phase profile) | `http://<address>/rpc/EM.GetStatus?id=<id>`, `total_act_power` | Read only, never switched. Details: [devices/shelly/energy-meter.md](devices/shelly/energy-meter.md). |
+| Shelly Pro EM, Pro 3EM (one-phase profile) | `http://<address>/rpc/EM1.GetStatus?id=<channel>`, `act_power` | Channel selectable. |
 
 ## Wallboxes
 

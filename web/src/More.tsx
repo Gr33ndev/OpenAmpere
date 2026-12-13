@@ -20,6 +20,7 @@ import { TemperatureSection } from "./Report";
 import { goBack, navigate } from "./route";
 import { DEVICE_DOCS_URL, inverterDocsUrl } from "./links";
 import { ConsumersPage } from "./ConsumersPage";
+import { SubMetersPage } from "./SubMetersPage";
 import { WallboxPage } from "./WallboxPage";
 import { BillingPage } from "./BillingPage";
 import { GridMeterPage } from "./GridMeterPage";
@@ -173,6 +174,7 @@ export function More({ snap, page }: { snap: Snapshot | null; page: string | nul
     case "export-limit": return <ExportLimitPage onBack={() => goBack("more/installation")} onNavigate={setPage} />;
     // devices are set up under "Verbindung"
     case "device-setup": return <ConsumersPage onBack={() => goBack("more/connection")} />;
+    case "submeters": return <SubMetersPage onBack={() => goBack("more/connection")} />;
     case "wallbox": return <WallboxPage onBack={() => goBack("more/connection")} />;
     case "cars": return <CarsPage onBack={() => goBack("more/connection")} />;
     // moved to "Geräte"; old links still work
