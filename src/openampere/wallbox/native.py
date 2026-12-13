@@ -88,7 +88,8 @@ CONTROLLED = ("off", "pv", "minpv", "now")
 CHARGING = ("pv", "minpv", "now")  # modes with their own highest current
 POLL_S = 10.0
 PHASE_PAUSE_S = 10.0  # after pausing a charge, before the phases switch: the car has stopped drawing current (#671)
-PHASE_PAUSE_META = "wallbox_phase_pause"  # wallbox id -> the owner's current, while a pause for a phase switch runs
+PHASE_PAUSE_META = "wallbox_phase_pause"  # wallbox id -> {"limit", "at"}: the owner's current while a pause runs
+PHASE_PAUSE_KEEP_S = 3600.0  # a pause not resumed by then is the owner's to end: a later 0 A may be their own
 PAUSED_MAX_A = 1.0  # more current than this on a phase after the pause: the car still charges
 FRESH_S = 35.0  # older values are not used to decide anything
 RETRY_S, RETRY_MAX_S = 15.0, 300.0
@@ -560,6 +561,7 @@ class NativeWallboxes:
         try:
             async with live.lock:  # never at the same time as the poll: the wallbox takes only one connection
                 back = await self._setting_writer(wb, address).write(address, current)
+                self._pause_pending(wb.id, None)  # the owner's choice wins over a pause still to be resumed
         except ReadBackFailed as err:
             self._log(wb, "user_limit", current, False, f"unbestätigt: {err.message}", source=source, before=before)
             live.updated = min(live.updated, time.time() - POLL_S)
@@ -665,21 +667,25 @@ class NativeWallboxes:
     def _pause_pending(self, wallbox_id: str, limit: int | None) -> None:
         pending = dict(self.runtime.storage.get_meta(PHASE_PAUSE_META) or {})
         if limit is None:
-            pending.pop(wallbox_id, None)
+            if wallbox_id not in pending:
+                return
+            pending.pop(wallbox_id)
         else:
-            pending[wallbox_id] = limit
+            pending[wallbox_id] = {"limit": limit, "at": time.time()}
         self.runtime.storage.set_meta(PHASE_PAUSE_META, pending)
 
     async def resume_paused(self) -> None:
         """A pause for a phase switch that did not end (OpenAmpere stopped during it, or the wallbox did not answer):
         the owner's current is written back once the wallbox answers, only while it still holds the pause (0 A), so a
-        current the owner chose since stays (#671). Putting back the owner's value is the safe direction: also with
-        the master switch off."""
+        current the owner chose since stays (#671), and only within PHASE_PAUSE_KEEP_S: a 0 A after that may be the
+        owner's own pause. Putting back the owner's value is the safe direction: also with the master switch off."""
         pending = self.runtime.storage.get_meta(PHASE_PAUSE_META) or {}
-        for wb_id, limit in list(pending.items()):
+        for wb_id, entry in list(pending.items()):
             wb = next((w for w in self.wallboxes if w.id == wb_id), None)
             user = getattr(MODELS[wb.model], "user_limit_register", None) if wb else None
-            if wb is None or user is None or not isinstance(limit, int) or not 6 <= limit <= 80:
+            limit, at = (entry.get("limit"), entry.get("at")) if isinstance(entry, dict) else (None, None)
+            if wb is None or user is None or not isinstance(limit, int) or not 6 <= limit <= 80 \
+                    or not isinstance(at, (int, float)) or time.time() - at > PHASE_PAUSE_KEEP_S:
                 self._pause_pending(wb_id, None)
                 continue
             live = self.live.get(wb_id)

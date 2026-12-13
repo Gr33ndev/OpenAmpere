@@ -3,6 +3,7 @@
 """Weidmüller AC SMART, sold by EKD as "AMPERE.Charge" (#523): the read-only check and the live view, never written."""
 
 import asyncio
+import time
 
 import pytest
 
@@ -445,15 +446,29 @@ async def test_a_pause_cut_short_by_a_stop_is_resumed(tmp_path, monkeypatch):
             assert wallbox.regs[702] == 16 and wallbox.regs[317] == 1  # resumed, not switched
 
             # one left over from a stop the resume did not survive: finished after the start
-            runtime.storage.set_meta("wallbox_phase_pause", {wb.id: 13})
+            pending = {wb.id: {"limit": 13, "at": time.time()}}
+            runtime.storage.set_meta("wallbox_phase_pause", pending)
             wallbox.regs[702] = 0
             await wallboxes.retire()
             assert wallbox.regs[702] == 13 and runtime.storage.get_meta("wallbox_phase_pause") == {}
             # a current the owner chose since stays
-            runtime.storage.set_meta("wallbox_phase_pause", {wb.id: 13})
+            runtime.storage.set_meta("wallbox_phase_pause", pending)
             wallbox.regs[702] = 10
             await wallboxes.retire()
             assert wallbox.regs[702] == 10 and runtime.storage.get_meta("wallbox_phase_pause") == {}
+            # after an hour a 0 A may be the owner's own pause: it stays
+            runtime.storage.set_meta("wallbox_phase_pause", {wb.id: {"limit": 13, "at": time.time() - 3700}})
+            wallbox.regs[702] = 0
+            await wallboxes.retire()
+            assert wallbox.regs[702] == 0 and runtime.storage.get_meta("wallbox_phase_pause") == {}
+            # a pause the owner sets through OpenAmpere wins over one still to be resumed
+            runtime.storage.set_meta("wallbox_phase_pause", pending)
+            wallbox.regs[702] = 16
+            await wallboxes.read(wb)
+            await wallboxes.set_user_limit(wb.id, 0)
+            assert runtime.storage.get_meta("wallbox_phase_pause") == {}
+            await wallboxes.retire()
+            assert wallbox.regs[702] == 0
         finally:
             runtime.storage.close()
 
