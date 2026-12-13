@@ -249,7 +249,7 @@ evcc is still the way (with an evcc sponsor token).
   current in OpenAmpere after you have used the Ampere.IQ app.
 - **Phases** (#671): on a wallbox connected to three phases, **Phasen der Wallbox** (phases of the wallbox) switches it
   between one and three phases. With one phase the car charges from about 1.4 kW, good for solar power when there is
-  little sun; with three phases from about 4.1 kW. While a car charges, OpenAmpere first pauses the charge (0 A), switches
+  little sun; with three phases from about 4.1 kW. With a car plugged in, OpenAmpere first pauses the charge (0 A), switches
   after about 10 seconds and then sets the charging current back. The wallbox stores the setting; it is written once
   after a question, like the current, and appears in the control log.
 - The values are confirmed on one EKD unit, idle and charging on three phases (#672). A check with **Nur prüfen

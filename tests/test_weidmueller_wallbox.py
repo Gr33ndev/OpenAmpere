@@ -384,6 +384,24 @@ async def test_a_running_charge_pauses_for_the_switch_and_goes_on(tmp_path, monk
             runtime.storage.close()
 
 
+async def test_a_plugged_in_car_pauses_too_and_an_unknown_current_refuses(tmp_path, monkeypatch):
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
+    wallbox = SimulatedWeidmueller(settable=True)
+    wallbox.regs.update({301: ord("B"), 317: 1, 318: 1})  # plugged in, not charging yet in the last reading
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            assert await wallboxes.set_phases(wb.id, 1) == {"dry_run": False, "paused": True}
+            assert [w[:2] for w in wallbox.writes] == [(702, 0), (317, 0), (702, 16)]
+            wallboxes.live[wb.id].reading.user_limit_a = None  # the limits were not plausible
+            with pytest.raises(ValueError, match="nennt gerade ihren Ladestrom nicht"):
+                await wallboxes.set_phases(wb.id, 3)
+            assert len(wallbox.writes) == 3
+        finally:
+            runtime.storage.close()
+
+
 async def test_a_refused_switch_still_resumes_the_charge(tmp_path, monkeypatch):
     monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
     wallbox = SimulatedWeidmueller(settable=True, charging=True)

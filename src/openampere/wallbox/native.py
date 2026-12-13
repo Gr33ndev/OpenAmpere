@@ -578,7 +578,7 @@ class NativeWallboxes:
         """The stored phase setting (Weidmüller 317, #671), written once on request, never by the control. Three
         phases also set 318, the load management's phases, which may still hold one phase (it is not stored). A
         charge that runs is paused first (702 = 0) and resumed with the owner's current afterwards, so the phases never
-        switch under load; the pause and the resume are in the control log as well."""
+        switch under load (with a car plugged in, as a charge may have started since the last reading); the pause and the resume are in the control log as well."""
         wb, live, reading = self._setting_target(wallbox_id, "phases_register")
         if isinstance(phases, bool) or phases not in (1, 3):
             raise ValueError("Bitte 1 oder 3 Phasen wählen.")
@@ -586,7 +586,12 @@ class NativeWallboxes:
             raise ValueError("Die Phasen dieser Wallbox lassen sich nicht umschalten: Sie ist einphasig angeschlossen "
                              "oder nennt ihre Einstellung gerade nicht.")
         before, limit = reading.phases_set, reading.user_limit_a
-        pause = reading.charging and bool(limit)
+        if reading.connected and limit is None:  # a charge might run, with no current known to go back to
+            raise ValueError("Ein Auto ist angeschlossen, und die Wallbox nennt gerade ihren Ladestrom nicht. Ziehe den "
+                             "Stecker oder versuche es nach der nächsten Abfrage noch einmal.")
+        # with a car plugged in, not only when the last reading saw a charge: one may have started since, or still
+        # draw less than counts as charging (#671)
+        pause = reading.connected and bool(limit)
         if self.runtime.config.control.dry_run:
             self._log(wb, "phases", phases, True, "nicht gesendet (Testmodus)", source=source, before=before)
             return {"dry_run": True}

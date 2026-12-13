@@ -320,7 +320,7 @@ function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
   const [busy, setBusy] = useState(false);
   const r = wb.online ? wb.reading : null;
   if (!wb.phases || r?.phases_set == null) return null;
-  const pause = r.charging && !!r.user_limit_a;
+  const pause = r.connected && !!r.user_limit_a; // with a car plugged in the charge pauses for the switch (#671)
   const write = async (phases: number) => {
     setBusy(true);
     try {
@@ -404,7 +404,8 @@ function ReadOnlyCard({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
         </div>
       </div>
       {wb.online === false && <p className="hint">{t("devices.nativeWallbox.awayHintModbus")}</p>}
-      <p className="hint">{wb.user_limit || wb.restart || wb.phases ? t("devices.nativeWallbox.hintReadOnlySettable")
+      <p className="hint">{wb.phases && r?.phases_set != null ? t("devices.nativeWallbox.hintReadOnlySettablePhases")
+        : wb.user_limit || wb.restart ? t("devices.nativeWallbox.hintReadOnlySettable")
         : t("devices.nativeWallbox.hintReadOnly")}</p>
       {r && (
         <dl className="facts">
