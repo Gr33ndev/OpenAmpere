@@ -11,14 +11,15 @@ import { Button, Dialog, Field, HOST_INPUT, hostText, LoadState, Notice, SubPage
 /** A meter in the supply of one device (#751): OpenAmpere only reads it, it never switches anything. */
 export type SubMeterData = {
   id?: string; name: string; host: string; kind: "shelly_em" | "shelly_em1"; channel: number; heat_pump: boolean;
-  enabled: boolean; reading?: { power_w: number | null; error: string | null; at: number };
+  enabled: boolean; consumer: string; reading?: { power_w: number | null; error: string | null; at: number };
 };
 
 const template = (): SubMeterData => ({ name: t("devices.subMeters.heatPumpName"), host: "", kind: "shelly_em", channel: 0,
-  heat_pump: true, enabled: true });
+  heat_pump: true, enabled: true, consumer: "" });
 
-function Editor({ value, onSave, onCancel, onRemove, busy }: {
-  value: SubMeterData; onSave: (m: SubMeterData) => void; onCancel: () => void; onRemove?: () => void; busy: boolean;
+function Editor({ value, switched, onSave, onCancel, onRemove, busy }: {
+  value: SubMeterData; switched: { id: string; name: string }[]; onSave: (m: SubMeterData) => void; onCancel: () => void;
+  onRemove?: () => void; busy: boolean;
 }) {
   const [m, setM] = useState(value);
   const [removing, setRemoving] = useState(false);
@@ -51,6 +52,14 @@ function Editor({ value, onSave, onCancel, onRemove, busy }: {
           <option value="other">{t("devices.subMeters.otherDevice")}</option>
         </select>
       </Field>
+      {(!!switched.length || !!m.consumer) && (
+        <Field label={t("devices.subMeters.linked")} hint={t("devices.subMeters.linkedHint")}>
+          <select className="input" value={m.consumer} onChange={(e) => set({ consumer: e.target.value })}>
+            <option value="">{t("devices.subMeters.notLinked")}</option>
+            {switched.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Field>
+      )}
       <Field label={t("devices.subMeters.ip")}>
         <input className="input" value={m.host} {...HOST_INPUT} placeholder={t("devices.editor.example", { example: "192.168.178.41" })}
           onChange={(e) => set({ host: hostText(e.target.value) })} />
@@ -90,6 +99,8 @@ function Editor({ value, onSave, onCancel, onRemove, busy }: {
 /** Mehr → Verbindung → Strommessung: meters that show a device on its own (#751). */
 export function SubMetersPage({ onBack }: PageProps) {
   const { data, error, reload, setData } = useResource<{ meters: SubMeterData[] }>("/api/submeters");
+  const { data: consumers } = useResource<{ consumers: { id?: string; name: string }[] }>("/api/consumers");
+  const switched = (consumers?.consumers ?? []).flatMap((c) => (c.id ? [{ id: c.id, name: c.name }] : []));
   const [list, setList] = useState<SubMeterData[] | null>(null);
   const [editing, setEditing] = useState<number | SubMeterData | null>(null);
   const [busy, setBusy] = useState(false);
@@ -113,11 +124,11 @@ export function SubMetersPage({ onBack }: PageProps) {
   if (!list) {
     body = <LoadState error={error} onRetry={reload} />;
   } else if (typeof editing === "number") {
-    body = <Editor value={list[editing]} busy={busy} onCancel={() => setEditing(null)}
+    body = <Editor value={list[editing]} switched={switched} busy={busy} onCancel={() => setEditing(null)}
       onSave={(m) => void persist(list.map((x, i) => (i === editing ? m : x)))}
       onRemove={() => void persist(list.filter((_, i) => i !== editing))} />;
   } else if (editing) {
-    body = <Editor value={editing} busy={busy} onCancel={() => setEditing(null)} onSave={(m) => void persist([...list, m])} />;
+    body = <Editor value={editing} switched={switched} busy={busy} onCancel={() => setEditing(null)} onSave={(m) => void persist([...list, m])} />;
   } else {
     body = (
       <>

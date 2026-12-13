@@ -46,6 +46,7 @@ class SubMeter:
     kind: str = "shelly_em"  # shelly_em | shelly_em1
     channel: int = 0  # the id of the EM or EM1 component
     heat_pump: bool = True  # shown as a heat pump, otherwise as another device
+    consumer: str = ""  # the switched device it measures (e.g. the SG Ready relay of the heat pump), "" for none
     enabled: bool = True
     id: str = field(default_factory=lambda: secrets.token_hex(4))
 
@@ -66,6 +67,7 @@ def validate(raw: object) -> list[SubMeter]:
             m = SubMeter(**{k: v for k, v in item.items() if k in SubMeter.__dataclass_fields__})
             m.name, m.host, m.id = str(m.name).strip()[:40], str(m.host).strip(), str(m.id)
             m.channel, m.heat_pump, m.enabled = int(m.channel), bool(m.heat_pump), bool(m.enabled)
+            m.consumer = str(m.consumer or "")[:40]
         except (AttributeError, TypeError, ValueError):
             raise ValueError("Ungültige Angaben bei einem Messgerät.") from None
         if not m.name:
@@ -177,10 +179,20 @@ class SubMeters:
             return 0.0
         return max(0.0, reading.power_w)
 
-    def live(self) -> list[dict]:
+    def measured(self, consumer_id: str) -> float | None:
+        """The measured power of a switched device a meter is linked to (#751); None without a fresh reading."""
+        for m in self.meters:
+            reading = self.readings.get(m.id)
+            if m.enabled and m.consumer == consumer_id and reading and reading.power_w is not None \
+                    and reading.at >= time.time() - STALE_S:
+                return max(0.0, reading.power_w)
+        return None
+
+    def live(self, linked: set[str] = frozenset()) -> list[dict]:
+        """linked: switched devices that are set up: a meter linked to one shows its power there, not twice."""
         devices = []
         for m in self.meters:
-            if not m.enabled:
+            if not m.enabled or m.consumer in linked:
                 continue
             reading = self.readings.get(m.id, Reading())
             power = self.power(m)

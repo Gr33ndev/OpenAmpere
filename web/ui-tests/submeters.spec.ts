@@ -18,17 +18,17 @@ test("a Shelly energy meter is set up, checked and saved", async ({ page, api })
   const tested = page.waitForRequest((r) => r.url().endsWith("/api/submeters/test"));
   await check.click();
   expect((await tested).postDataJSON()).toEqual({ name: "Wärmepumpe", host: "192.168.178.41", kind: "shelly_em", channel: 0,
-    heat_pump: true, enabled: true });
+    heat_pump: true, enabled: true, consumer: "" });
   await expect(page.getByText("Der Shelly antwortet: gerade 2,00 kW.")).toBeVisible();
   expect(await layoutProblems(page)).toEqual([]);
 
   const saved = { id: "wp", name: "Wärmepumpe", host: "192.168.178.41", kind: "shelly_em", channel: 0, heat_pump: true, enabled: true,
-    reading: { power_w: null, error: null, at: 0 } };
+    consumer: "", reading: { power_w: null, error: null, at: 0 } };
   api.override("/api/submeters", { meters: [saved] });
   const sent = page.waitForRequest((r) => r.url().endsWith("/api/submeters") && r.method() === "PUT");
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await sent).postDataJSON()).toEqual({ meters: [{ name: "Wärmepumpe", host: "192.168.178.41", kind: "shelly_em",
-    channel: 0, heat_pump: true, enabled: true }] });
+    channel: 0, heat_pump: true, enabled: true, consumer: "" }] });
   await expect(page.getByRole("button", { name: /Wärmepumpe.*192\.168\.178\.41/ })).toBeVisible();
 });
 

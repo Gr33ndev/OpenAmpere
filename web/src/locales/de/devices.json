@@ -565,6 +565,9 @@
     "add": "Messgerät hinzufügen",
     "measured": "gemessen",
     "sectionTitle": "Gemessene Geräte",
-    "measuredOff": "gemessen, gerade aus"
+    "measuredOff": "gemessen, gerade aus",
+    "linked": "Gehört zu einem geschalteten Gerät",
+    "linkedHint": "Schaltet OpenAmpere dieses Gerät schon, zum Beispiel über das SG-Ready-Relais, wähle es hier. Dann zeigt OpenAmpere dort die gemessene Leistung und zählt das Gerät nicht doppelt.",
+    "notLinked": "Nein, eigenes Gerät"
   }
 }

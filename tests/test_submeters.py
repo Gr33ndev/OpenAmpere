@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from openampere import submeters as submeters_module
 from openampere.api import create_app
-from openampere.consumers import SurplusControl
+from openampere.consumers import State, SurplusControl
 from openampere.devices import Devices
 from openampere.evcc import Evcc
 from openampere.runtime import Runtime
@@ -151,6 +151,26 @@ async def test_a_measured_device_joins_the_device_list_and_its_history(tmp_path,
     assert devices._order("m:wp") > devices._order("c:any")  # after OpenAmpere's own devices
     runtime.storage.set_meta("consumers", [{"name": "Heizstab", "kind": "shelly2", "host": "192.168.1.9", "id": "rod"}])
     assert [d["key"] for d in devices.live()] == ["m:wp", "c:rod"]  # measured first: the energy flow shows a few only
+    runtime.storage.close()
+
+
+async def test_a_meter_linked_to_the_relay_of_the_heat_pump_counts_once(tmp_path, shelly):
+    """#752: the SG Ready relay (entered 2000 W) and the meter in front of the same heat pump: one device, measured."""
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    evcc = Evcc(runtime)
+    surplus = SurplusControl(runtime, evcc)
+    runtime.storage.set_meta("consumers", [{"name": "WP-Relais", "kind": "shelly2", "host": "192.168.1.9", "id": "relay",
+                                            "power_w": 2000}])
+    surplus.states["relay"] = State(on=True)
+    meters = SubMeters(runtime)
+    meters.save([{"name": "Wärmepumpe", "host": "127.0.0.1", "id": "wp", "consumer": "relay"}])
+    devices = Devices(runtime, surplus, evcc, submeters=meters)
+    assert devices.live_power() == {"c:relay": 2000.0}  # no reading yet: the entered power
+    await meters.refresh()
+    assert devices.live_power() == {"c:relay": pytest.approx(2000.1)}  # measured, and the meter not listed again
+    assert [d["key"] for d in devices.live()] == ["c:relay"]
+    runtime.storage.set_meta("consumers", [])  # the relay removed: the meter shows the device on its own
+    assert devices.live_power() == {"m:wp": pytest.approx(2000.1)}
     runtime.storage.close()
 
 

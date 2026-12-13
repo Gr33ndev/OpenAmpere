@@ -27,6 +27,10 @@ class Devices:
     # ---- live --------------------------------------------------------------------
 
     def _consumer_power(self, c) -> float:
+        """Measured by a meter linked to it, if there is one (#751): the entered power is only an estimate."""
+        measured = self.submeters.measured(c.id) if self.submeters else None
+        if measured is not None:
+            return measured
         state = self.surplus.states.get(c.id, State())
         if c.adjustable:
             power = state.actual_w if state.actual_w is not None else state.power_w
@@ -44,9 +48,13 @@ class Devices:
             if wb.enabled:
                 reading = self.wallboxes.fresh(wb)
                 power[f"w:{wb.id}"] = reading.power_w if reading else 0.0
-        for d in self.submeters.live() if self.submeters else []:
+        for d in self._meters():
             power[d["key"]] = d["power_w"]
         return power
+
+    def _meters(self) -> list[dict]:
+        """Measured devices, without those linked to a switched device: they show their power there (#751)."""
+        return self.submeters.live({c.id for c in self.surplus.consumers}) if self.submeters else []
 
     def live(self) -> list[dict]:
         devices = []
@@ -88,7 +96,7 @@ class Devices:
                 "soc_ts": car["soc_ts"] if car else None,
             })
         # measured devices first: the energy flow shows only the first few, and a heat pump there is the point (#751)
-        return (self.submeters.live() if self.submeters else []) + devices
+        return self._meters() + devices
 
     async def record_async(self) -> None:
         self.record()

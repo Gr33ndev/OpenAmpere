@@ -565,6 +565,9 @@
     "add": "Add meter",
     "measured": "measured",
     "sectionTitle": "Measured devices",
-    "measuredOff": "measured, off right now"
+    "measuredOff": "measured, off right now",
+    "linked": "Belongs to a switched device",
+    "linkedHint": "If OpenAmpere already switches this device, for example through the SG Ready relay, choose it here. OpenAmpere then shows the measured power there and does not count the device twice.",
+    "notLinked": "No, a device of its own"
   }
 }
