@@ -115,7 +115,7 @@
     "maxChargingPower": "Permitted charging power of the battery",
     "maxPowerHint": "According to the datasheet; small batteries often allow less than the inverter can do, e.g. 5.5 kW for 6.6 kWh. Leave empty if unknown.",
     "maxPrice": "Maximum price (optional)",
-    "maxPriceHint": "Never charges above this price, even if the target is not reached.",
+    "maxPriceHint": "It never charges above this, even if the target is not reached. Below it, OpenAmpere charges only in as many of the cheapest quarter hours as it needs to reach the target, unless you change that below.",
     "maximum": "Maximum",
     "planned": "Planned: {times}.",
     "plannedEnergy": "Planned: {times} – about {energy} kWh.",
