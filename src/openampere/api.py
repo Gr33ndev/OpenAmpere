@@ -1173,14 +1173,19 @@ def create_app(runtime: Runtime) -> FastAPI:
     # ---- meter values of the grid operator (#60) -----------------------------
 
     @app.get("/api/gridmeter")
-    def get_gridmeter():
-        return gridmeter.view()
+    def get_gridmeter(request: Request):
+        return translated_gridmeter(request)
+
+    def translated_gridmeter(request: Request) -> dict:
+        """The view with its error in the app's language (#740)."""
+        view = gridmeter.view()
+        return {**view, "error": i18n.translate(view["error"], request.headers.get(i18n.HEADER)) if view["error"] else None}
 
     @app.post("/api/gridmeter/sync")
-    async def sync_gridmeter():
+    async def sync_gridmeter(request: Request):
         """Fetch now, e.g. right after entering the login. The answer says whether it worked."""
         await gridmeter.sync(force=True)
-        return gridmeter.view()
+        return translated_gridmeter(request)
 
     @app.get("/api/billing")
     def get_billing():

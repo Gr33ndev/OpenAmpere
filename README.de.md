@@ -71,7 +71,7 @@ Vollständige Liste: [docs/devices.de.md](docs/devices.de.md), mit dem, was je M
   - Autarkie, Eigenverbrauch, Verbrauch aufgeteilt nach Haushalt und Geräten, geschätzte Ersparnis
 - **Stromtarife:** Festpreis oder dynamischer Tarif (Börsenpreis plus Aufschlag, Deutschland und Österreich) mit Grundpreis, mehrere Tarife mit Startdatum; daraus Ersparnis und Stromkosten unterm Strich.
 - **Abschläge im Blick:** Monatliche Abschläge für Strombezug und Einspeisung eintragen (Mehr → Abschläge). Die Auswertung zeigt den Stand heute: bisherige Kosten und Vergütung gegen die Abschläge bis heute, der laufende Monat anteilig.
-- **Zählerwerte vom Netzbetreiber:** Mit Smart Meter holt OpenAmpere die Tageswerte aus dem Kundenportal des Netzbetreibers (Mehr → Verbindung → Zählerwerte) und rechnet die Abschläge damit. Bisher für Netze BW, weitere Netzbetreiber können als eigenes Modul dazukommen.
+- **Zählerwerte vom Netzbetreiber:** Mit Smart Meter holt OpenAmpere die Tageswerte aus dem Kundenportal des Netzbetreibers (Mehr → Verbindung → Zählerwerte) und rechnet die Abschläge damit. Bisher für Netze BW, weitere Netzbetreiber können als eigenes Modul dazukommen. Unabhängig vom Netzbetreiber liest ein IOmeter im Heimnetz den Zähler selbst aus.
 - **Export:** Energiewerte als CSV-Datei für Excel und Co.
 - **Speicher & Notstrom:** Notstrom-Reserve, Ladegrenzen, Betriebsmodus
 - **Mehrere Wechselrichter:** bis zu fünf weitere Wechselrichter oder Speicher in einer Anlage, auch von verschiedenen Herstellern, jeder mit eigenem Namen. Die Übersicht zeigt die Summe und jeden einzeln, Speicher-Einstellungen gehen pro Wechselrichter. Siehe [Mehrere Wechselrichter](#mehrere-wechselrichter).
