@@ -172,9 +172,9 @@ jobs:
         run: |
           ndk=$(sed -n 's/^NDK_VERSION="\(.*\)".*/\1/p' scripts/android-wheels.sh)
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
-      # the sources and Chaquopy files once per script, lock file and build.gradle.kts (libffi hashes): a download server answering 429 made the job
-      # fail (#753); each file is still checked against its pinned SHA-256 before use. Not in the release, which
-      # downloads afresh
+      # the sources and Chaquopy files once per script, lock file and build.gradle.kts (libffi hashes): a download
+      # server answering 429 made the job fail (#753); each file is still checked against its pinned SHA-256 before
+      # use. Not in the release, which downloads afresh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
