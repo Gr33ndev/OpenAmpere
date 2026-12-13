@@ -132,6 +132,7 @@
     "logBatteryTakesNoMore": "Der Speicher nimmt bei {soc} % keine Ladung mehr an (Ladegrenze des Wechselrichters oder voll)",
     "logChargeLimitReached": "Ladegrenze des Wechselrichters ({target} %) erreicht",
     "logCheapestQuarters": "günstigste Viertelstunden",
+    "logEveryQuarterBelowMax": "jede Viertelstunde bis zu deinem Höchstpreis",
     "logFinished": "Laden beendet: {reason}",
     "logInWindow": "im Ladefenster",
     "logInverterSwitchedOnAgain": "Der Wechselrichter hatte die Werte von OpenAmpere wieder eingeschaltet, zum Beispiel nach einem Neustart",

@@ -1671,7 +1671,9 @@ type ChargingSettings = { enabled: boolean; mode: "cheapest" | "window"; target_
   /** window: after the target, hold the battery until the window ends (#702) */
   hold_in_window?: boolean;
   /** cheapest: do not discharge the battery while electricity costs at most this, ct/kWh (#725) */
-  hold_below_ct?: number | null };
+  hold_below_ct?: number | null;
+  /** cheapest with a maximum price: charge in every quarter hour at or below it (#749) */
+  every_below_max?: boolean };
 export type ChargingView = { settings: ChargingSettings; active: boolean; last_error: string | null;
   /** the battery is held until the end of the window (#702); the inverter can do that (FoxESS) */
   holding?: boolean; hold_possible?: boolean;
@@ -1787,6 +1789,10 @@ export function ChargingPage({ onBack }: PageProps) {
                     onChange={(v) => set({ max_price_ct: v })} />
                     <span>ct/kWh</span></div>
                 </Field>
+                {form.max_price_ct != null && (
+                  <SwitchRow label={t("settings.chargingPage.everyBelowMax")} hint={t("settings.chargingPage.everyBelowMaxHint")}
+                    checked={!!form.every_below_max} onChange={(v) => set({ every_below_max: v })} />
+                )}
                 {(data.hold_possible || form.hold_below_ct != null) && (
                   <Field label={t("settings.chargingPage.holdBelow")} hint={data.hold_possible
                     ? t("settings.chargingPage.holdBelowHint") : t("settings.chargingPage.holdBelowNotPossible")}>

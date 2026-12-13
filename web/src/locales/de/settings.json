@@ -130,7 +130,9 @@
     "title": "Laden aus dem Netz",
     "turnOn": "Einschalten",
     "turnOnTitle": "Laden aus dem Netz einschalten?",
-    "usableCapacity": "Nutzbare Speichergröße"
+    "usableCapacity": "Nutzbare Speichergröße",
+    "everyBelowMax": "In jeder Viertelstunde bis zum Höchstpreis laden",
+    "everyBelowMaxHint": "Aus: OpenAmpere lädt nur in so vielen der günstigsten Viertelstunden, wie es bis zum Ziel braucht. Ein: Es lädt in jeder Viertelstunde, die höchstens den Höchstpreis kostet, bis das Ziel erreicht ist."
   },
   "cloudImportCard": {
     "apiKey": "API-Schlüssel",
@@ -399,7 +401,9 @@
     "ratedPower": "Nennleistung des Wechselrichters von {from} auf {to} geändert (Typenschild).",
     "inverterAccepted": "Neuen Wechselrichter übernommen (Seriennummer {from} → {to}).",
     "batterySettingsAt": "Speicher-Einstellung von „{inverter}“ geändert: {changes}.",
-    "batteryOverwrittenAt": "Ein anderes Gerät hat die Speicher-Einstellung von „{inverter}“ geändert: {changes}."
+    "batteryOverwrittenAt": "Ein anderes Gerät hat die Speicher-Einstellung von „{inverter}“ geändert: {changes}.",
+    "everyBelowMaxOn": "In jeder Viertelstunde bis zum Höchstpreis laden eingeschaltet",
+    "everyBelowMaxOff": "In jeder Viertelstunde bis zum Höchstpreis laden ausgeschaltet"
   },
   "controlPage": {
     "emptyState": "Noch keine Änderungen.",

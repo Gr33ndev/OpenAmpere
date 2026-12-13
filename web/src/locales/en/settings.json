@@ -130,7 +130,9 @@
     "title": "Charging from the grid",
     "turnOn": "Turn on",
     "turnOnTitle": "Turn on charging from the grid?",
-    "usableCapacity": "Usable battery capacity"
+    "usableCapacity": "Usable battery capacity",
+    "everyBelowMax": "Charge in every quarter hour up to the maximum price",
+    "everyBelowMaxHint": "Off: OpenAmpere charges only in as many of the cheapest quarter hours as it needs to reach the target. On: it charges in every quarter hour that costs at most the maximum price, until the target is reached."
   },
   "cloudImportCard": {
     "apiKey": "API key",
@@ -399,7 +401,9 @@
     "ratedPower": "Rated power of the inverter changed from {from} to {to} (type plate).",
     "inverterAccepted": "New inverter taken over (serial number {from} → {to}).",
     "batterySettingsAt": "Battery settings of “{inverter}” changed: {changes}.",
-    "batteryOverwrittenAt": "Another device changed the battery settings of “{inverter}”: {changes}."
+    "batteryOverwrittenAt": "Another device changed the battery settings of “{inverter}”: {changes}.",
+    "everyBelowMaxOn": "Charging in every quarter hour up to the maximum price switched on",
+    "everyBelowMaxOff": "Charging in every quarter hour up to the maximum price switched off"
   },
   "controlPage": {
     "emptyState": "No changes yet.",
