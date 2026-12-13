@@ -1032,6 +1032,7 @@ class SimulatedWeidmueller(SimulatedInverter):
     def __init__(self, *, unit: int = 255, charging: bool = False, firmware: str = "01.05.00",
                  settable: bool = False) -> None:
         self.unit, self.settable, self.restarts = unit, settable, 0
+        self.ignores_pause = False  # True: the car goes on drawing 16 A after a pause, as if 702 had no effect
         self.writes: list[tuple[int, int, int]] = []  # (address, value, current offered to the car then)
         self.max_connections, self.connections, self.latency_s, self.fault_rate = 1, 0, 0.0, 0.0
         self.map, self.model, self.serial, self.read_only = None, "AC SMART VALUE", "", True
@@ -1088,7 +1089,11 @@ class SimulatedWeidmueller(SimulatedInverter):
             self.regs[address] = words[0]
             self.writes.append((address, words[0], self.regs[300]))  # with the current offered at that moment
             if address == 702 and self.regs[302] == 11:  # charging: 0 A pauses at once, another current goes on
+                amps = 16 if self.ignores_pause else min(words[0], self.regs[700])
                 self.regs[300] = min(words[0], self.regs[700])
+                for current in (406, 408, 410):
+                    self._u32(current, amps * 1000)  # mA
+                self._u32(418, amps * 3 * 230 * 1000)  # mW
         return pdu[:5]
 
 

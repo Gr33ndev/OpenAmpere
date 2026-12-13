@@ -529,7 +529,9 @@
     "phasesNotSwitchable": "The phases of this wallbox cannot be switched: it is connected to one phase or does not tell its setting right now.",
     "phasesNotTaken": "The wallbox did not take the phases.",
     "phasesStillPaused": "Charging is still paused (0 A). Set the charging current back to {limit} A so the car charges on.",
-    "phasesNoCurrent": "A car is plugged in, and the wallbox does not tell its charging current right now. Unplug it or try again after the next reading."
+    "phasesNoCurrent": "A car is plugged in, and the wallbox does not tell its charging current right now. Unplug it or try again after the next reading.",
+    "phasesPauseNotTaken": "The wallbox did not take the charging pause. The phases stay as they are; switch them when no car is charging.",
+    "phasesStillCharging": "The car keeps charging despite the charging pause. The phases stay as they are; switch them when no car is charging."
   },
   "android": {
     "portInUse": "Port {port} is already used by another app on the tablet. Please close or uninstall that app and restart the tablet.",

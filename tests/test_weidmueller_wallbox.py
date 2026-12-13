@@ -407,6 +407,57 @@ async def test_a_plugged_in_car_pauses_too_and_an_unknown_current_refuses(tmp_pa
             runtime.storage.close()
 
 
+async def test_no_switch_while_the_car_still_draws_current_after_the_pause(tmp_path, monkeypatch):
+    """#748: the pause is read back and the current measured again before the phases switch."""
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
+    wallbox = SimulatedWeidmueller(charging=True, settable=True)
+    wallbox.regs.update({317: 1, 318: 1})
+    wallbox.ignores_pause = True  # e.g. another client or the firmware: the car goes on drawing 16 A
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            with pytest.raises(ValueError, match="lädt trotz der Ladepause"):
+                await wallboxes.set_phases(wb.id, 1)
+            assert [w[:2] for w in wallbox.writes] == [(702, 0), (702, 16)]  # no phase write, the charge goes on
+            assert wallbox.regs[317] == 1
+            assert runtime.storage.get_meta("wallbox_phase_pause") == {}
+        finally:
+            runtime.storage.close()
+
+
+async def test_a_pause_cut_short_by_a_stop_is_resumed(tmp_path, monkeypatch):
+    """#748: OpenAmpere stops during the pause: the resume still runs, and one left over is finished after a start,
+    only while the wallbox still holds the pause."""
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 30)
+    wallbox = SimulatedWeidmueller(charging=True, settable=True)
+    wallbox.regs.update({317: 1, 318: 1})
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            switch = asyncio.create_task(wallboxes.set_phases(wb.id, 1))
+            while not wallbox.writes:
+                await asyncio.sleep(0.01)
+            switch.cancel()  # OpenAmpere stops during the pause
+            with pytest.raises(asyncio.CancelledError):
+                await switch
+            assert wallbox.regs[702] == 16 and wallbox.regs[317] == 1  # resumed, not switched
+
+            # one left over from a stop the resume did not survive: finished after the start
+            runtime.storage.set_meta("wallbox_phase_pause", {wb.id: 13})
+            wallbox.regs[702] = 0
+            await wallboxes.retire()
+            assert wallbox.regs[702] == 13 and runtime.storage.get_meta("wallbox_phase_pause") == {}
+            # a current the owner chose since stays
+            runtime.storage.set_meta("wallbox_phase_pause", {wb.id: 13})
+            wallbox.regs[702] = 10
+            await wallboxes.retire()
+            assert wallbox.regs[702] == 10 and runtime.storage.get_meta("wallbox_phase_pause") == {}
+        finally:
+            runtime.storage.close()
+
+
 async def test_a_refused_switch_still_resumes_the_charge(tmp_path, monkeypatch):
     monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
     wallbox = SimulatedWeidmueller(settable=True, charging=True)

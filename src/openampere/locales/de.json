@@ -529,7 +529,9 @@
     "phasesNotSwitchable": "Die Phasen dieser Wallbox lassen sich nicht umschalten: Sie ist einphasig angeschlossen oder nennt ihre Einstellung gerade nicht.",
     "phasesNotTaken": "Die Wallbox hat die Phasen nicht übernommen.",
     "phasesStillPaused": "Die Ladung ist noch pausiert (0 A). Stelle den Ladestrom wieder auf {limit} A, damit das Auto weiter lädt.",
-    "phasesNoCurrent": "Ein Auto ist angeschlossen, und die Wallbox nennt gerade ihren Ladestrom nicht. Ziehe den Stecker oder versuche es nach der nächsten Abfrage noch einmal."
+    "phasesNoCurrent": "Ein Auto ist angeschlossen, und die Wallbox nennt gerade ihren Ladestrom nicht. Ziehe den Stecker oder versuche es nach der nächsten Abfrage noch einmal.",
+    "phasesPauseNotTaken": "Die Wallbox hat die Ladepause nicht übernommen. Die Phasen bleiben, wie sie sind; schalte sie um, wenn kein Auto lädt.",
+    "phasesStillCharging": "Das Auto lädt trotz der Ladepause weiter. Die Phasen bleiben, wie sie sind; schalte sie um, wenn kein Auto lädt."
   },
   "android": {
     "portInUse": "Port {port} wird schon von einer anderen App auf dem Tablet benutzt. Bitte beende oder deinstalliere diese App und starte das Tablet neu.",

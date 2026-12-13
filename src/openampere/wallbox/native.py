@@ -88,6 +88,8 @@ CONTROLLED = ("off", "pv", "minpv", "now")
 CHARGING = ("pv", "minpv", "now")  # modes with their own highest current
 POLL_S = 10.0
 PHASE_PAUSE_S = 10.0  # after pausing a charge, before the phases switch: the car has stopped drawing current (#671)
+PHASE_PAUSE_META = "wallbox_phase_pause"  # wallbox id -> the owner's current, while a pause for a phase switch runs
+PAUSED_MAX_A = 1.0  # more current than this on a phase after the pause: the car still charges
 FRESH_S = 35.0  # older values are not used to decide anything
 RETRY_S, RETRY_MAX_S = 15.0, 300.0
 SEARCH_AFTER_S, SEARCH_EVERY_S = 120.0, 900.0  # look for a new address of a wallbox that went away
@@ -610,18 +612,34 @@ class NativeWallboxes:
             pause = now.connected and bool(limit)
             try:
                 if pause:
-                    await writer.write(user, 0)
-                    self._log(wb, "user_limit", 0, False, "ok: Ladepause für die Phasenumschaltung", source=source,
-                              before=limit)
-                    await asyncio.sleep(PHASE_PAUSE_S)
-                back = await writer.set(values)
+                    # remembered first: an OpenAmpere that stops during the pause resumes it after its start
+                    self._pause_pending(wb.id, limit)
+                    paused = await writer.write(user, 0)
+                    if paused != 0:  # another client wrote 702, or the wallbox kept its value
+                        reason = ("Die Wallbox hat die Ladepause nicht übernommen. Die Phasen bleiben, wie sie sind; "
+                                  "schalte sie um, wenn kein Auto lädt.")
+                        error = reason
+                    else:
+                        self._log(wb, "user_limit", 0, False, "ok: Ladepause für die Phasenumschaltung",
+                                  source=source, before=limit)
+                        await asyncio.sleep(PHASE_PAUSE_S)
+                        still = model.interpret(await writer.status())
+                        if any((a or 0) > PAUSED_MAX_A for a in still.current_a):  # never switch under load
+                            reason = ("Das Auto lädt trotz der Ladepause weiter. Die Phasen bleiben, wie sie sind; "
+                                      "schalte sie um, wenn kein Auto lädt.")
+                            error = reason
+                if error is None:
+                    back = await writer.set(values)
             except WallboxUnreachable as err:  # also a refused write or a lost answer
                 error = err.message
-            if pause:  # also after an error: the pause must not stay
-                try:
-                    resumed = await writer.write(user, limit)
-                except WallboxUnreachable as err:
-                    resumed = err
+            finally:
+                if pause:  # also after an error or when OpenAmpere stops now: the pause must not stay
+                    try:
+                        resumed = await asyncio.shield(writer.write(user, limit))
+                    except WallboxUnreachable as err:
+                        resumed = err
+                    if resumed == limit:
+                        self._pause_pending(wb.id, None)
         live.updated = min(live.updated, time.time() - POLL_S)  # read again with the next poll
         if pause:
             ok = resumed == limit
@@ -643,6 +661,41 @@ class NativeWallboxes:
             live.reading.phases_set = phases
         self._log(wb, "phases", phases, False, "ok", source=source, before=before)
         return {"dry_run": False, "paused": pause}
+
+    def _pause_pending(self, wallbox_id: str, limit: int | None) -> None:
+        pending = dict(self.runtime.storage.get_meta(PHASE_PAUSE_META) or {})
+        if limit is None:
+            pending.pop(wallbox_id, None)
+        else:
+            pending[wallbox_id] = limit
+        self.runtime.storage.set_meta(PHASE_PAUSE_META, pending)
+
+    async def resume_paused(self) -> None:
+        """A pause for a phase switch that did not end (OpenAmpere stopped during it, or the wallbox did not answer):
+        the owner's current is written back once the wallbox answers, only while it still holds the pause (0 A), so a
+        current the owner chose since stays (#671). Putting back the owner's value is the safe direction: also with
+        the master switch off."""
+        pending = self.runtime.storage.get_meta(PHASE_PAUSE_META) or {}
+        for wb_id, limit in list(pending.items()):
+            wb = next((w for w in self.wallboxes if w.id == wb_id), None)
+            user = getattr(MODELS[wb.model], "user_limit_register", None) if wb else None
+            if wb is None or user is None or not isinstance(limit, int) or not 6 <= limit <= 80:
+                self._pause_pending(wb_id, None)
+                continue
+            live = self.live.get(wb_id)
+            if live is None or live.lock.locked():  # not read yet, or a switch is running now
+                continue
+            async with live.lock:
+                writer = self._setting_writer(wb, user)
+                try:
+                    held = (await writer.status()).get(user)
+                    back = await writer.write(user, limit) if held == 0 else None
+                except WallboxUnreachable:
+                    continue  # tried again with the next check
+            self._pause_pending(wb_id, None)
+            if back is not None:
+                self._log(wb, "user_limit", limit, False, "ok: Ladung nach einer unterbrochenen Phasenumschaltung "
+                          "fortgesetzt" if back == limit else f"Rücklesen abweichend: {back}", before=0)
 
     async def restart(self, wallbox_id: str, source: str | None = None) -> dict:
         """Restarts the wallbox (Weidmüller 920, #671) on request, not while it charges: that would cut the charge
@@ -1571,6 +1624,7 @@ class NativeWallboxes:
     async def retire(self, now: float | None = None) -> None:
         """Removed, switched off or changed wallboxes OpenAmpere controlled: let go of them once they answer, with
         the address and key they were controlled with; given up after a day without an answer."""
+        await self.resume_paused()
         now = time.time() if now is None else now
         owned = self._owned()
         for wb_id, wb in list(self._retired.items()):
