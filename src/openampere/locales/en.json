@@ -132,6 +132,7 @@
     "logBatteryTakesNoMore": "The battery takes no more charge at {soc} % (the inverter's charge limit or full)",
     "logChargeLimitReached": "Inverter charge limit ({target} %) reached",
     "logCheapestQuarters": "cheapest quarter hours",
+    "logEveryQuarterBelowMax": "every quarter hour up to your maximum price",
     "logFinished": "charging finished: {reason}",
     "logInWindow": "within the charging window",
     "logInverterSwitchedOnAgain": "The inverter had switched OpenAmpere's values on again, for example after a restart",
@@ -206,7 +207,8 @@
     "mailRecipientAddresses": "Recipients: please enter only e-mail addresses, one per line, for example name@example.com.",
     "tooManyInverters": "At most {MAX_EXTRA_INVERTERS} further inverters can be added.",
     "sameInverterId": "Two further inverters have the same id.",
-    "inverterInvalid": "The details of the further inverter “{name}” are not valid. Please check the address, port and device address."
+    "inverterInvalid": "The details of the further inverter “{name}” are not valid. Please check the address, port and device address.",
+    "meterHostOnly": "IOmeter address: please enter only the IP address or the name, without http:// and without a path, for example 192.168.178.50."
   },
   "consumers": {
     "addressNotFound": "address not found",
@@ -348,6 +350,13 @@
   },
   "gridmeter": {
     "enterEmailPasswordCustomer": "Please enter the email and password for the customer portal.",
+    "iometerBusy": "The IOmeter is busy right now. OpenAmpere tries again shortly.",
+    "iometerError": "The IOmeter answers with error {status}. Is its firmware up to date?",
+    "iometerHomeNetwork": "The IOmeter must be in the home network. Please enter its IP address in the home network.",
+    "iometerNoCounter": "The IOmeter sends no meter reading. Is the reading head attached to the meter and the meter unlocked (PIN)?",
+    "iometerStale": "The IOmeter has sent no new meter reading for over an hour. Please check the reading head on the meter and the battery of the IOmeter Core.",
+    "iometerUnexpectedAnswer": "The IOmeter sent an unexpected answer. Please open an issue.",
+    "iometerUnreachable": "The IOmeter cannot be reached. Please check the address and whether the Bridge is on the Wi-Fi.",
     "loginNetzeBwFailed": "The login at Netze BW failed (error {status}).",
     "loginNetzeBwHaving": "The login at Netze BW is having problems right now (error {status}).",
     "netzeBwAnswerTooLarge": "The Netze BW customer portal sent an unexpectedly large answer.",
@@ -359,7 +368,9 @@
     "netzeBwMeterReadings2": "Netze BW, meter readings: no column with energy values found. Please open an issue.",
     "netzeBwRejectsLogin": "Netze BW rejects the login. Please check the email and password.",
     "netzeBwUnexpectedAnswer": "Netze BW, {step}: unexpected answer.",
-    "netzeBwWonT": "Netze BW won't release the {step} despite the login (error {status}). OpenAmpere will try again later."
+    "netzeBwWonT": "Netze BW won't release the {step} despite the login (error {status}). OpenAmpere will try again later.",
+    "unexpectedPortalAnswer": "Unexpected answer from the customer portal. Please try again later.",
+    "unexpectedReaderAnswer": "Unexpected answer from the meter reader. Please try again later."
   },
   "haApp": {
     "integrationFromHacs": "The OpenAmpere integration is already installed, for example through HACS. So the app does not keep it up to date itself. Remove it in HACS and restart the app; then the app takes care of it.",

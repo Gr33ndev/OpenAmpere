@@ -115,7 +115,7 @@
     "maxChargingPower": "Permitted charging power of the battery",
     "maxPowerHint": "According to the datasheet; small batteries often allow less than the inverter can do, e.g. 5.5 kW for 6.6 kWh. Leave empty if unknown.",
     "maxPrice": "Maximum price (optional)",
-    "maxPriceHint": "Never charges above this price, even if the target is not reached.",
+    "maxPriceHint": "It never charges above this, even if the target is not reached. Otherwise OpenAmpere charges only in as many of the cheapest quarter hours as it needs to reach the target. With a maximum price you can also have it charge in every quarter hour up to that price.",
     "maximum": "Maximum",
     "planned": "Planned: {times}.",
     "plannedEnergy": "Planned: {times} – about {energy} kWh.",
@@ -130,7 +130,9 @@
     "title": "Charging from the grid",
     "turnOn": "Turn on",
     "turnOnTitle": "Turn on charging from the grid?",
-    "usableCapacity": "Usable battery capacity"
+    "usableCapacity": "Usable battery capacity",
+    "everyBelowMax": "Charge in every quarter hour up to the maximum price",
+    "everyBelowMaxHint": "Off: OpenAmpere charges only in as many of the cheapest quarter hours as it needs to reach the target. On: it charges in every quarter hour that costs at most the maximum price, until the target is reached."
   },
   "cloudImportCard": {
     "apiKey": "API key",
@@ -401,7 +403,9 @@
     "ratedPower": "Rated power of the inverter changed from {from} to {to} (type plate).",
     "inverterAccepted": "New inverter taken over (serial number {from} → {to}).",
     "batterySettingsAt": "Battery settings of “{inverter}” changed: {changes}.",
-    "batteryOverwrittenAt": "Another device changed the battery settings of “{inverter}”: {changes}."
+    "batteryOverwrittenAt": "Another device changed the battery settings of “{inverter}”: {changes}.",
+    "everyBelowMaxOn": "Charging in every quarter hour up to the maximum price switched on",
+    "everyBelowMaxOff": "Charging in every quarter hour up to the maximum price switched off"
   },
   "controlPage": {
     "emptyState": "No changes yet.",
@@ -640,7 +644,12 @@
     "email": "Email",
     "fetchNow": "Fetch now",
     "fetched": "fetched {date}",
-    "intro": "You are billed by your grid operator's meter. If you have a smart meter, the grid operator shows the daily values in its customer portal. OpenAmpere fetches them there and then compares your advance payments with these values instead of the inverter's.",
+    "host": "IOmeter address",
+    "hostHint": "The IP address of the IOmeter Bridge in your home network, for example 192.168.178.50. You find it in your router's list of devices.",
+    "intro": "You are billed by your grid operator's meter. If you have a smart meter, the grid operator shows the daily values in its customer portal. OpenAmpere fetches them there and then compares your advance payments with these values instead of the inverter's. Without a customer portal, an IOmeter in your home network can also read the meter itself.",
+    "localDelayHint": "OpenAmpere reads the meter every five minutes and builds the daily values from it. A day counts from the first midnight at which OpenAmpere and the IOmeter were running. For a missing day, the inverter's values count.",
+    "localHint": "The IOmeter reads your meter itself, without the grid operator and without a cloud. For this the meter's info interface must be unlocked (PIN from the grid operator).",
+    "localOption": "{name} (meter reader in the home network)",
     "meters": "Meters",
     "metersHint": "Choose the meters that belong to your house connection. A separate meter, e.g. for a heat pump, is billed separately.",
     "moreOperatorsHint": "Every grid operator has its own customer portal, so they are added one by one.",
@@ -651,6 +660,7 @@
     "requestOnGithub": "Request it on GitHub",
     "saveAndFetch": "Save and fetch",
     "savedKeep": "Saved. Leave empty to keep it.",
+    "source": "Source of the meter values",
     "unofficialHint": "Fetching is not an official service of the grid operator. OpenAmpere logs in to the customer portal with your own login details, just as you do in the browser. If the grid operator changes its portal, fetching can stop working without warning. For days without meter readings, the inverter's values count then."
   },
   "installationPage": {

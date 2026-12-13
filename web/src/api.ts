@@ -228,6 +228,7 @@ export type Settings = {
     "evcc.priority": "wallbox_first" | "devices_first";
     "meter.provider": string;
     "meter.username": string | null; // null without login (see hidden)
+    "meter.host": string | null; // null without login (see hidden); a meter reader in the home network (#740)
     "meter.meter_ids": string[] | null; // null without login (see hidden)
     "log.level": "debug" | "info" | "warning";
     "server.allowed_hosts": string[] | null; // null without login (see hidden)

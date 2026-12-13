@@ -74,6 +74,32 @@ async def test_cheapest_quarters_are_chosen(tmp_path):
     assert charging.plan(now, 50)["reason"] == "Kein Zeitraum unter deinem Höchstpreis"
 
 
+async def test_every_quarter_below_the_maximum_price_is_chosen(tmp_path):
+    """#749: on request, every quarter hour at or below the maximum price, not only the cheapest ones needed."""
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    runtime.tariffs.save([{"valid_from": "2020-01-01", "kind": "dynamic", "surcharge_ct": 20, "feed_in_ct": 8}])
+    now = datetime(2026, 6, 1, 20, 0, tzinfo=runtime.tz).timestamp()
+    # two price valleys (about 27 ct) between quarter hours of about 32 ct
+    valleys = [*range(4, 8), *range(24, 28)]
+    runtime.storage.save_prices([(int(now) + i * QUARTER, 60.0 if i in valleys else 100.0) for i in range(40)])
+    charging = GridCharging(runtime)
+    settings = {"enabled": False, "mode": "cheapest", "ready_by": 6, "target_soc": 60, "battery_kwh": 10,
+                "power_w": 4000, "max_price_ct": 28}
+    charging.save(settings)
+    assert charging.plan(now, 50)["quarters"] == [int(now) + 4 * QUARTER, int(now) + 5 * QUARTER]  # only as needed
+
+    charging.save({**settings, "every_below_max": True})
+    plan = charging.plan(now, 50)
+    assert plan["quarters"] == [int(now) + i * QUARTER for i in valleys]
+    assert plan["reason"] == "jede Viertelstunde bis zu deinem Höchstpreis"
+    assert charging.plan(now, 60)["quarters"] == []  # the target still ends it
+    # without a maximum price there is nothing to compare with: the cheapest quarter hours as before
+    charging.save({**settings, "every_below_max": True, "max_price_ct": None})
+    assert len(charging.plan(now, 50)["quarters"]) == 2
+    with pytest.raises(ValueError, match="Ungültige"):
+        charging.save({**settings, "every_below_max": "true"})  # only a real yes/no
+
+
 @pytest.mark.parametrize("mode", ["window", "cheapest"])
 async def test_a_reached_target_starts_charging_again_only_well_below_it(tmp_path, mode):
     """#700: one percent the house takes after the target must not start charging again; on SAJ each start writes the

@@ -115,7 +115,7 @@
     "maxChargingPower": "Zulässige Ladeleistung des Speichers",
     "maxPowerHint": "Laut Datenblatt, bei kleinen Speichern oft weniger als der Wechselrichter kann, z. B. 5,5 kW bei 6,6 kWh. Leer lassen, wenn unbekannt.",
     "maxPrice": "Höchstpreis (optional)",
-    "maxPriceHint": "Darüber wird nie geladen, auch wenn das Ziel nicht erreicht wird.",
+    "maxPriceHint": "Darüber wird nie geladen, auch wenn das Ziel nicht erreicht wird. Sonst lädt OpenAmpere nur in so vielen der günstigsten Viertelstunden, wie es bis zum Ziel braucht. Mit einem Höchstpreis kannst du auch in jeder Viertelstunde bis zu diesem Preis laden lassen.",
     "maximum": "Maximal",
     "planned": "Geplant: {times} Uhr.",
     "plannedEnergy": "Geplant: {times} Uhr – etwa {energy} kWh.",
@@ -130,7 +130,9 @@
     "title": "Laden aus dem Netz",
     "turnOn": "Einschalten",
     "turnOnTitle": "Laden aus dem Netz einschalten?",
-    "usableCapacity": "Nutzbare Speichergröße"
+    "usableCapacity": "Nutzbare Speichergröße",
+    "everyBelowMax": "In jeder Viertelstunde bis zum Höchstpreis laden",
+    "everyBelowMaxHint": "Aus: OpenAmpere lädt nur in so vielen der günstigsten Viertelstunden, wie es bis zum Ziel braucht. Ein: Es lädt in jeder Viertelstunde, die höchstens den Höchstpreis kostet, bis das Ziel erreicht ist."
   },
   "cloudImportCard": {
     "apiKey": "API-Schlüssel",
@@ -401,7 +403,9 @@
     "ratedPower": "Nennleistung des Wechselrichters von {from} auf {to} geändert (Typenschild).",
     "inverterAccepted": "Neuen Wechselrichter übernommen (Seriennummer {from} → {to}).",
     "batterySettingsAt": "Speicher-Einstellung von „{inverter}“ geändert: {changes}.",
-    "batteryOverwrittenAt": "Ein anderes Gerät hat die Speicher-Einstellung von „{inverter}“ geändert: {changes}."
+    "batteryOverwrittenAt": "Ein anderes Gerät hat die Speicher-Einstellung von „{inverter}“ geändert: {changes}.",
+    "everyBelowMaxOn": "In jeder Viertelstunde bis zum Höchstpreis laden eingeschaltet",
+    "everyBelowMaxOff": "In jeder Viertelstunde bis zum Höchstpreis laden ausgeschaltet"
   },
   "controlPage": {
     "emptyState": "Noch keine Änderungen.",
@@ -640,7 +644,12 @@
     "email": "E-Mail",
     "fetchNow": "Jetzt abrufen",
     "fetched": "abgerufen {date}",
-    "intro": "Abgerechnet wird nach dem Zähler deines Netzbetreibers. Hast du ein intelligentes Messsystem (Smart Meter), zeigt der Netzbetreiber die Tageswerte in seinem Kundenportal. OpenAmpere holt sie dort ab und vergleicht deine Abschläge dann mit diesen Werten statt mit denen des Wechselrichters.",
+    "host": "Adresse des IOmeter",
+    "hostHint": "Die IP-Adresse der IOmeter-Bridge in deinem Heimnetz, zum Beispiel 192.168.178.50. Du findest sie in der Geräteliste deines Routers.",
+    "intro": "Abgerechnet wird nach dem Zähler deines Netzbetreibers. Hast du ein intelligentes Messsystem (Smart Meter), zeigt der Netzbetreiber die Tageswerte in seinem Kundenportal. OpenAmpere holt sie dort ab und vergleicht deine Abschläge dann mit diesen Werten statt mit denen des Wechselrichters. Ohne Kundenportal kann auch ein IOmeter in deinem Heimnetz den Zähler selbst auslesen.",
+    "localDelayHint": "OpenAmpere liest den Zählerstand alle fünf Minuten und bildet daraus die Tageswerte. Ein Tag zählt ab der ersten Mitternacht, zu der OpenAmpere und das IOmeter liefen. Fehlt ein Tag, zählen dafür die Werte des Wechselrichters.",
+    "localHint": "Das IOmeter liest deinen Zähler selbst aus, ohne Netzbetreiber und ohne Cloud. Dafür muss die Info-Schnittstelle des Zählers freigeschaltet sein (PIN vom Netzbetreiber).",
+    "localOption": "{name} (Zählerausleser im Heimnetz)",
     "meters": "Zähler",
     "metersHint": "Wähle die Zähler, die zu deinem Hausanschluss gehören. Ein eigener Zähler, z. B. für die Wärmepumpe, wird getrennt abgerechnet.",
     "moreOperatorsHint": "Jeder Netzbetreiber hat ein eigenes Kundenportal, daher kommt einer nach dem anderen dazu.",
@@ -651,6 +660,7 @@
     "requestOnGithub": "Wünsch ihn dir auf GitHub",
     "saveAndFetch": "Speichern und abrufen",
     "savedKeep": "Gespeichert. Leer lassen, um es zu behalten.",
+    "source": "Quelle der Zählerwerte",
     "unofficialHint": "Der Abruf ist kein offizielles Angebot des Netzbetreibers. OpenAmpere meldet sich dafür mit deinen eigenen Zugangsdaten im Kundenportal an, so wie du es im Browser tust. Ändert der Netzbetreiber sein Portal, kann der Abruf ohne Vorwarnung aufhören zu funktionieren. Für Tage ohne Zählerwerte zählen dann die Werte des Wechselrichters."
   },
   "installationPage": {

@@ -33,6 +33,7 @@ released yet. Keep links relative; the build reports a link to a file or heading
 | M-TEC Energy-Butler GEN3 (display only) | [mtec/energy-butler.md](mtec/energy-butler.md) |
 | my-PV AC ELWA heating rod | [mypv/elwa.md](mypv/elwa.md) |
 | Netze BW meter portal | [gridmeter/netze-bw.md](gridmeter/netze-bw.md) |
+| IOmeter meter reader in the home network | [gridmeter/iometer.md](gridmeter/iometer.md) |
 | Shelly energy meters in front of one device (read only) | [shelly/energy-meter.md](shelly/energy-meter.md) |
 | Cars of the Volkswagen group through the EU Data Act portal | [cars/vw-eu-data-act.md](cars/vw-eu-data-act.md) |
 | BMW and MINI cars through BMW CarData | [cars/bmw-cardata.md](cars/bmw-cardata.md) |
