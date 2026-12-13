@@ -625,8 +625,10 @@ class NativeWallboxes:
                         self._log(wb, "user_limit", 0, False, "ok: Ladepause für die Phasenumschaltung",
                                   source=source, before=limit)
                         await asyncio.sleep(PHASE_PAUSE_S)
-                        still = model.interpret(await writer.status())
-                        if any((a or 0) > PAUSED_MAX_A for a in still.current_a):  # never switch under load
+                        # as measured, not as interpreted: a wallbox that reports the pause at once shows 0 A
+                        # there while the car may still draw current; an unknown current counts as current
+                        flowing = model.measured_currents(await writer.status())
+                        if any(a is None or a > PAUSED_MAX_A for a in flowing):  # never switch under load
                             reason = ("Das Auto lädt trotz der Ladepause weiter. Die Phasen bleiben, wie sie sind; "
                                       "schalte sie um, wenn kein Auto lädt.")
                             error = reason
@@ -688,16 +690,18 @@ class NativeWallboxes:
                     or not isinstance(at, (int, float)) or time.time() - at > PHASE_PAUSE_KEEP_S:
                 self._pause_pending(wb_id, None)
                 continue
-            live = self.live.get(wb_id)
-            if live is None or live.lock.locked():  # not read yet, or a switch is running now
+            live, reading = self.live.get(wb_id), self.fresh(wb)
+            # only after a poll found it answering: no extra connection to a wallbox that is away, or that another
+            # client holds (it takes only one)
+            if live is None or reading is None or live.lock.locked():
                 continue
-            async with live.lock:
-                writer = self._setting_writer(wb, user)
-                try:
-                    held = (await writer.status()).get(user)
-                    back = await writer.write(user, limit) if held == 0 else None
-                except WallboxUnreachable:
-                    continue  # tried again with the next check
+            back = None
+            if reading.user_limit_a == 0:  # still the pause; another current is the owner's and stays
+                async with live.lock:
+                    try:
+                        back = await self._setting_writer(wb, user).write(user, limit)
+                    except WallboxUnreachable:
+                        continue  # tried again after the next poll
             self._pause_pending(wb_id, None)
             if back is not None:
                 self._log(wb, "user_limit", limit, False, "ok: Ladung nach einer unterbrochenen Phasenumschaltung "

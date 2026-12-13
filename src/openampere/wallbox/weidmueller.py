@@ -171,6 +171,12 @@ class WeidmuellerAcSmartLive:
     phases_register, load_management_phases_register = PHASES, LOAD_MANAGEMENT_PHASES
     maker = "weidmueller"  # for the text of a refused write (modbus.py)
 
+    @staticmethod
+    def measured_currents(values: dict[int, int]) -> list[float | None]:
+        """The currents per phase as measured, also while the wallbox reports a pause (interpret() sets them to 0
+        then): to check that no current flows before the phases switch (#671)."""
+        return currents(values)
+
     @classmethod
     def interpret(cls, values: dict[int, int]) -> Reading:
         r = Reading()

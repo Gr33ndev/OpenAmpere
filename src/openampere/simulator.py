@@ -1088,9 +1088,10 @@ class SimulatedWeidmueller(SimulatedInverter):
         else:
             self.regs[address] = words[0]
             self.writes.append((address, words[0], self.regs[300]))  # with the current offered at that moment
-            if address == 702 and self.regs[302] == 11:  # charging: 0 A pauses at once, another current goes on
+            if address == 702 and self.regs[302] in (11, 12):  # charging: 0 A pauses at once, another current goes on
                 amps = 16 if self.ignores_pause else min(words[0], self.regs[700])
                 self.regs[300] = min(words[0], self.regs[700])
+                self.regs[302] = 12 if words[0] == 0 else 11  # reports the pause at once (EVSE paused)
                 for current in (406, 408, 410):
                     self._u32(current, amps * 1000)  # mA
                 self._u32(418, amps * 3 * 230 * 1000)  # mW

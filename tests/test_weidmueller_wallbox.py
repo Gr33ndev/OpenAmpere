@@ -427,6 +427,39 @@ async def test_no_switch_while_the_car_still_draws_current_after_the_pause(tmp_p
             runtime.storage.close()
 
 
+async def test_no_switch_while_current_flows_though_the_wallbox_reports_the_pause(tmp_path, monkeypatch):
+    """#748: the currents as measured count, not the reading that sets them to 0 once the wallbox reports a pause."""
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
+    wallbox = SimulatedWeidmueller(charging=True, settable=True)
+    wallbox.regs.update({317: 1, 318: 1})
+    wallbox.ignores_pause = True  # reports the pause (302 = 12), the car still draws 16 A
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            with pytest.raises(ValueError, match="lädt trotz der Ladepause"):
+                await wallboxes.set_phases(wb.id, 1)
+            assert wallbox.regs[317] == 1
+        finally:
+            runtime.storage.close()
+
+
+async def test_a_leftover_pause_waits_for_a_poll(tmp_path, monkeypatch):
+    """#748: no extra connection while the wallbox is away: the resume waits until a poll found it answering."""
+    wallbox = SimulatedWeidmueller(settable=True)
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            runtime.storage.set_meta("wallbox_phase_pause", {wb.id: {"limit": 13, "at": time.time()}})
+            wallbox.regs[702] = 0
+            wallboxes.live[wb.id].updated = 0  # the last poll is old: the wallbox may be away
+            await wallboxes.retire()
+            assert wallbox.regs[702] == 0 and wb.id in runtime.storage.get_meta("wallbox_phase_pause")
+        finally:
+            runtime.storage.close()
+
+
 async def test_a_pause_cut_short_by_a_stop_is_resumed(tmp_path, monkeypatch):
     """#748: OpenAmpere stops during the pause: the resume still runs, and one left over is finished after a start,
     only while the wallbox still holds the pause."""
@@ -449,16 +482,19 @@ async def test_a_pause_cut_short_by_a_stop_is_resumed(tmp_path, monkeypatch):
             pending = {wb.id: {"limit": 13, "at": time.time()}}
             runtime.storage.set_meta("wallbox_phase_pause", pending)
             wallbox.regs[702] = 0
+            await wallboxes.read(wb)  # resumed only after a poll found it answering
             await wallboxes.retire()
             assert wallbox.regs[702] == 13 and runtime.storage.get_meta("wallbox_phase_pause") == {}
             # a current the owner chose since stays
             runtime.storage.set_meta("wallbox_phase_pause", pending)
             wallbox.regs[702] = 10
+            await wallboxes.read(wb)  # resumed only after a poll found it answering
             await wallboxes.retire()
             assert wallbox.regs[702] == 10 and runtime.storage.get_meta("wallbox_phase_pause") == {}
             # after an hour a 0 A may be the owner's own pause: it stays
             runtime.storage.set_meta("wallbox_phase_pause", {wb.id: {"limit": 13, "at": time.time() - 3700}})
             wallbox.regs[702] = 0
+            await wallboxes.read(wb)  # resumed only after a poll found it answering
             await wallboxes.retire()
             assert wallbox.regs[702] == 0 and runtime.storage.get_meta("wallbox_phase_pause") == {}
             # a pause the owner sets through OpenAmpere wins over one still to be resumed
@@ -467,6 +503,7 @@ async def test_a_pause_cut_short_by_a_stop_is_resumed(tmp_path, monkeypatch):
             await wallboxes.read(wb)
             await wallboxes.set_user_limit(wb.id, 0)
             assert runtime.storage.get_meta("wallbox_phase_pause") == {}
+            await wallboxes.read(wb)  # resumed only after a poll found it answering
             await wallboxes.retire()
             assert wallbox.regs[702] == 0
         finally:
