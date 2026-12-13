@@ -644,6 +644,8 @@ class NativeWallboxes:
                         resumed = err
                     if resumed == limit:
                         self._pause_pending(wb.id, None)
+                    else:
+                        live.updated = 0  # resume_paused() must wait for a reading taken after the pause
         live.updated = min(live.updated, time.time() - POLL_S)  # read again with the next poll
         if pause:
             ok = resumed == limit
@@ -680,7 +682,11 @@ class NativeWallboxes:
         """A pause for a phase switch that did not end (OpenAmpere stopped during it, or the wallbox did not answer):
         the owner's current is written back once the wallbox answers, only while it still holds the pause (0 A), so a
         current the owner chose since stays (#671), and only within PHASE_PAUSE_KEEP_S: a 0 A after that may be the
-        owner's own pause. Putting back the owner's value is the safe direction: also with the master switch off."""
+        owner's own pause. It switches charging on again, so only with the master switch on and outside test mode
+        (AGENTS.md); with it off the pause stays until the owner sets a current, as the error message says."""
+        control = self.runtime.config.control
+        if not control.enabled or control.dry_run:
+            return
         pending = self.runtime.storage.get_meta(PHASE_PAUSE_META) or {}
         for wb_id, entry in list(pending.items()):
             wb = next((w for w in self.wallboxes if w.id == wb_id), None)
@@ -693,7 +699,8 @@ class NativeWallboxes:
             live, reading = self.live.get(wb_id), self.fresh(wb)
             # only after a poll found it answering: no extra connection to a wallbox that is away, or that another
             # client holds (it takes only one)
-            if live is None or reading is None or live.lock.locked():
+            # a reading from before the pause would still show the owner's current: wait for one taken after it
+            if live is None or reading is None or live.lock.locked() or live.updated <= at:
                 continue
             back = None
             if reading.user_limit_a == 0:  # still the pause; another current is the owner's and stays

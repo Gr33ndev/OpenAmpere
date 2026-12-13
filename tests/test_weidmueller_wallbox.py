@@ -506,6 +506,17 @@ async def test_a_pause_cut_short_by_a_stop_is_resumed(tmp_path, monkeypatch):
             await wallboxes.read(wb)  # resumed only after a poll found it answering
             await wallboxes.retire()
             assert wallbox.regs[702] == 0
+            # a reading from before the pause (it still shows the owner's current) decides nothing
+            await wallboxes.read(wb)
+            runtime.storage.set_meta("wallbox_phase_pause", {wb.id: {"limit": 13, "at": time.time() + 1}})
+            await wallboxes.retire()
+            assert wb.id in runtime.storage.get_meta("wallbox_phase_pause")
+            # with the master switch off it switches nothing on: the pause stays until the owner sets a current
+            runtime.storage.set_meta("wallbox_phase_pause", pending)
+            runtime.config.control.enabled = False
+            await wallboxes.read(wb)
+            await wallboxes.retire()
+            assert wallbox.regs[702] == 0 and wb.id in runtime.storage.get_meta("wallbox_phase_pause")
         finally:
             runtime.storage.close()
 
