@@ -508,7 +508,7 @@ LABELS = {
     "notify.mail_host": "Mailserver", "notify.mail_port": "Port des Mailservers",
     "notify.mail_user": "Benutzername des Postfachs", "notify.mail_password": "Passwort des Postfachs",
     "notify.mail_from": "Absender", "notify.mail_to": "Empfänger",
-    "meter.provider": "Netzbetreiber", "meter.username": "E-Mail für das Kundenportal",
+    "meter.provider": "Quelle der Zählerwerte", "meter.username": "E-Mail für das Kundenportal",
     "meter.password": "Passwort für das Kundenportal", "meter.host": "Adresse des IOmeter",
     "server.allowed_hosts": "Eigene Adressen",
     "inverter.name": "Name des Wechselrichters", "inverter.capacity_kwh": "Speichergröße dieses Wechselrichters",

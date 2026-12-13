@@ -127,13 +127,18 @@ class Billing:
         inverter_in_meter = meter_kwh = 0.0
         deviation = None
         if meter:
-            inverter_in_meter = (self.storage.energy_sum(ts(meter_from), min(ts(meter_to), now)).get(field) or 0) / 1000
+            # the inverter's energy only of the days the meter covers: a day missing in between (an IOmeter that
+            # was away around midnight, #740) keeps the inverter's value instead of counting as 0
+            inverter_days = {d: (self.storage.energy_sum(ts(date.fromisoformat(d)),
+                                                         min(ts(date.fromisoformat(d) + timedelta(days=1)), now))
+                                 .get(field) or 0) / 1000 for d in meter}
+            inverter_in_meter = sum(inverter_days.values())
             meter_kwh = sum(meter.values())
             # how far the inverter is off: only over days that both recorded
             both_from = max(meter_from, recorded_from)
             both = [d for d in self.storage.energy_days(ts(both_from), ts(meter_to), tz) if d in meter]
             if len(both) >= 7 and len(both) >= 0.9 * (meter_to - both_from).days:
-                inv = (self.storage.energy_sum(ts(both_from), ts(meter_to)).get(field) or 0) / 1000
+                inv = sum(inverter_days[d] for d in both)
                 ref = sum(meter[d] for d in both)
                 deviation = round((inv - ref) / ref * 100, 1) if ref > 1 else None
 

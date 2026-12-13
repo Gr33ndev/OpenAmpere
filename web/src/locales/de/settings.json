@@ -640,7 +640,7 @@
     "fetched": "abgerufen {date}",
     "host": "Adresse des IOmeter",
     "hostHint": "Die IP-Adresse der IOmeter-Bridge in deinem Heimnetz, zum Beispiel 192.168.178.50. Du findest sie in der Geräteliste deines Routers.",
-    "intro": "Abgerechnet wird nach dem Zähler deines Netzbetreibers. Hast du ein intelligentes Messsystem (Smart Meter), zeigt der Netzbetreiber die Tageswerte in seinem Kundenportal. OpenAmpere holt sie dort ab und vergleicht deine Abschläge dann mit diesen Werten statt mit denen des Wechselrichters.",
+    "intro": "Abgerechnet wird nach dem Zähler deines Netzbetreibers. Hast du ein intelligentes Messsystem (Smart Meter), zeigt der Netzbetreiber die Tageswerte in seinem Kundenportal. OpenAmpere holt sie dort ab und vergleicht deine Abschläge dann mit diesen Werten statt mit denen des Wechselrichters. Ohne Kundenportal kann auch ein IOmeter in deinem Heimnetz den Zähler selbst auslesen.",
     "localDelayHint": "OpenAmpere liest den Zählerstand alle fünf Minuten und bildet daraus die Tageswerte. Ein Tag zählt ab der ersten Mitternacht, zu der OpenAmpere und das IOmeter liefen. Fehlt ein Tag, zählen dafür die Werte des Wechselrichters.",
     "localHint": "Das IOmeter liest deinen Zähler selbst aus, ohne Netzbetreiber und ohne Cloud. Dafür muss die Info-Schnittstelle des Zählers freigeschaltet sein (PIN vom Netzbetreiber).",
     "localOption": "{name} (Zählerausleser im Heimnetz)",
@@ -654,6 +654,7 @@
     "requestOnGithub": "Wünsch ihn dir auf GitHub",
     "saveAndFetch": "Speichern und abrufen",
     "savedKeep": "Gespeichert. Leer lassen, um es zu behalten.",
+    "source": "Quelle der Zählerwerte",
     "unofficialHint": "Der Abruf ist kein offizielles Angebot des Netzbetreibers. OpenAmpere meldet sich dafür mit deinen eigenen Zugangsdaten im Kundenportal an, so wie du es im Browser tust. Ändert der Netzbetreiber sein Portal, kann der Abruf ohne Vorwarnung aufhören zu funktionieren. Für Tage ohne Zählerwerte zählen dann die Werte des Wechselrichters."
   },
   "installationPage": {

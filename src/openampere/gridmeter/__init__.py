@@ -93,8 +93,9 @@ class GridMeter:
         self._client.tz = self.runtime.tz
         return self._client
 
-    def _fetch(self, today: date) -> None:
+    def _fetch(self, today: date, now: float | None = None) -> None:
         provider = self._provider()
+        provider.now = now
         meters = provider.meters()
         self.runtime.storage.set_meta(f"grid_meters_{self.cfg.provider}", [m.to_dict() for m in meters])
         chosen = [m for m in meters if m.id in self.cfg.meter_ids] or meters
@@ -124,7 +125,7 @@ class GridMeter:
             return
         self.busy = True
         try:
-            await asyncio.to_thread(self._fetch, datetime.fromtimestamp(now, self.runtime.tz).date())
+            await asyncio.to_thread(self._fetch, datetime.fromtimestamp(now, self.runtime.tz).date(), now)
             self.error, self._refused = None, None
         except ProviderAuthError as err:
             self.error, self._refused = err.message, login
@@ -133,9 +134,11 @@ class GridMeter:
             self.error = err.message
             log.info("grid meter: %s", err)
         except Exception as err:  # noqa: BLE001 - unexpected portal answer: show it and try again later
-            self.error = ("Unerwartete Antwort vom Kundenportal. Bitte später nochmal versuchen."
-                          if self.providers[self.cfg.provider].login == "account"
-                          else "Unerwartete Antwort vom Zählerausleser. Bitte später nochmal versuchen.")
+            if self.providers[self.cfg.provider].login == "account":
+                reason = "Unerwartete Antwort vom Kundenportal. Bitte später nochmal versuchen."
+            else:
+                reason = "Unerwartete Antwort vom Zählerausleser. Bitte später nochmal versuchen."
+            self.error = reason  # "reason": scripts/i18n_messages.py finds the texts
             log.warning("grid meter sync failed: %r", err)
         finally:
             self.synced, self.busy = now, False

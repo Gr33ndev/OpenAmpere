@@ -94,7 +94,7 @@ export function GridMeterPage({ onBack }: PageProps) {
       {settings && view && hidden("meter.username") && <LoginToSee />}
       {settings && view && !hidden("meter.username") && (
         <div className="card form">
-          <Field label={t("common.gridOperator")} locked={locked("meter.provider")}
+          <Field label={t("settings.gridMeterPage.source")} locked={locked("meter.provider")}
             hint={local ? t("settings.gridMeterPage.localHint")
               : chosen ? t("settings.gridMeterPage.regionHint", { region: chosen.region, portal: chosen.portal })
               : t("settings.gridMeterPage.operatorHint")}>

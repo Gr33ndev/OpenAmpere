@@ -60,6 +60,8 @@ class Bridge:
     def client(self) -> IOmeter:
         meter = IOmeter("127.0.0.1", port=self.port)
         meter.tz = TZ
+        stamp = self.reading["meter"]["reading"]["time"].replace("Z", "+00:00")
+        meter.now = datetime.fromisoformat(stamp).timestamp() + 60  # a minute after the reading
         return meter
 
 
@@ -98,6 +100,14 @@ def test_meters_lists_the_counters_the_meter_sends(bridge):
     assert bridge.paths == ["/v1/reading"]
     bridge.reading = answer(datetime(2026, 6, 1, 12, 5, tzinfo=TZ), 1000)
     assert bridge.client().meters()[0].kinds == ["import"]
+
+
+def test_a_reading_that_stops_moving_is_an_error(bridge):
+    meter = bridge.client()
+    meter.meters()
+    meter.now += 2 * 3600  # the Bridge still answers with the same reading two hours later
+    with pytest.raises(ProviderError, match="keinen neuen Zählerstand"):
+        meter.meters()
 
 
 def test_a_reading_without_counters_is_an_error(bridge):
@@ -211,3 +221,21 @@ def test_not_configured_without_an_address(tmp_path):
     rt = Runtime({}, Storage(tmp_path / "t.db"))
     rt.config.meter.provider = "iometer"
     assert not GridMeter(rt).configured
+
+
+def test_the_app_shows_the_error_in_its_language(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from conftest import login
+    from openampere import i18n
+    from openampere.api import create_app
+
+    monkeypatch.setattr("openampere.gridmeter.iometer.in_home_network", lambda host: False)
+    rt = Runtime({}, Storage(tmp_path / "t.db"))
+    rt.config.meter.provider, rt.config.meter.host = "iometer", "meter.example.org"
+    web = login(TestClient(create_app(rt), base_url="https://testserver"))
+    answer = web.post("/api/gridmeter/sync", headers={"x-openampere": "1", i18n.HEADER: "en"}).json()
+    assert answer["error"] == ("The IOmeter must be in the home network. Please enter its IP address in the home "
+                               "network.")
+    assert "Heimnetz" in web.get("/api/gridmeter").json()["error"]  # German without the header
+    rt.storage.close()

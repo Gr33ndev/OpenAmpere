@@ -353,6 +353,7 @@
     "iometerError": "Das IOmeter antwortet mit Fehler {status}. Ist die Firmware aktuell?",
     "iometerHomeNetwork": "Das IOmeter muss im Heimnetz sein. Bitte seine IP-Adresse im Heimnetz eintragen.",
     "iometerNoCounter": "Das IOmeter liefert keinen Zählerstand. Ist der Lesekopf am Zähler angebracht und der Zähler freigeschaltet (PIN)?",
+    "iometerStale": "Das IOmeter liefert seit über einer Stunde keinen neuen Zählerstand. Bitte den Lesekopf am Zähler und die Batterie des IOmeter Core prüfen.",
     "iometerUnexpectedAnswer": "Das IOmeter hat eine unerwartete Antwort geschickt. Bitte ein Issue öffnen.",
     "iometerUnreachable": "Das IOmeter ist nicht erreichbar. Bitte die Adresse prüfen und ob die Bridge im WLAN ist.",
     "loginNetzeBwFailed": "Die Anmeldung bei Netze BW hat nicht geklappt (Fehler {status}).",
@@ -366,7 +367,9 @@
     "netzeBwMeterReadings2": "Netze BW, Messwerte: keine Spalte mit Energiewerten gefunden. Bitte ein Issue öffnen.",
     "netzeBwRejectsLogin": "Netze BW lehnt die Anmeldung ab. Bitte E-Mail und Passwort prüfen.",
     "netzeBwUnexpectedAnswer": "Netze BW, {step}: unerwartete Antwort.",
-    "netzeBwWonT": "Netze BW gibt die {step} trotz Anmeldung nicht frei (Fehler {status}). OpenAmpere versucht es später nochmal."
+    "netzeBwWonT": "Netze BW gibt die {step} trotz Anmeldung nicht frei (Fehler {status}). OpenAmpere versucht es später nochmal.",
+    "unexpectedPortalAnswer": "Unerwartete Antwort vom Kundenportal. Bitte später nochmal versuchen.",
+    "unexpectedReaderAnswer": "Unerwartete Antwort vom Zählerausleser. Bitte später nochmal versuchen."
   },
   "haApp": {
     "integrationFromHacs": "Die Integration OpenAmpere ist schon installiert, zum Beispiel über HACS. Die App hält sie deshalb nicht selbst aktuell. Entferne sie in HACS und starte die App neu, dann übernimmt das die App.",

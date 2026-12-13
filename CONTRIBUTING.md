@@ -268,7 +268,13 @@ Every grid operator has its own customer portal. To add another grid operator:
 3. A test with a mocked portal as in `tests/test_gridmeter.py`, without real credentials.
 4. Name the source for the endpoints and login in the module docs and in `NOTICE`. Prefer official interfaces.
 
-Storage, fetching every six hours, meter selection and billing are the same for all grid operators.
+Storage, fetching every three hours, meter selection and billing are the same for all grid operators.
+
+A meter reader in the home network (like `iometer.py`, #740) is a provider too. It sets `login = "host"` and
+overrides `create()` and `ready()` to take the address from `meter.host` instead of a login, sets `every_s` to read
+more often, and keeps what it needs between fetches in `self.state` (stored in the database by `GridMeter`). A meter
+has no history: such a provider builds the daily values itself from readings around each midnight, and a day it could
+not build stays unknown, never 0 (the billing then counts the inverter's value for it).
 
 ### Third-party code and trademarks
 

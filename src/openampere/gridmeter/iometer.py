@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import time as clock
 import urllib.error
 import urllib.request
 from datetime import date, datetime, time, timedelta
@@ -87,6 +88,10 @@ class IOmeter(Provider):
             raise ProviderError("Das IOmeter liefert keinen Zählerstand. Ist der Lesekopf am Zähler angebracht und "
                                 "der Zähler freigeschaltet (PIN)?")
         self.record(moment, counters)
+        if (self.now or clock.time()) - moment.timestamp() > MAX_GAP.total_seconds():
+            # the Bridge answers, but the Core brings no new readings: every day would stay unknown unnoticed
+            raise ProviderError("Das IOmeter liefert seit über einer Stunde keinen neuen Zählerstand. Bitte den "
+                                "Lesekopf am Zähler und die Batterie des IOmeter Core prüfen.")
         return [Meter(id="meter", name=self.label, kinds=[k for k in OBIS if k in counters])]
 
     def record(self, moment: datetime, counters: dict[str, float]) -> None:

@@ -53,6 +53,7 @@ class Provider(ABC):
         # kept between fetches in the database, for a provider that builds its values itself (#740)
         self.state: dict = {}
         self.tz = None  # the plant's time zone, for local days
+        self.now: float | None = None  # the time of the fetch (set by GridMeter), None: the clock
 
     @classmethod
     def create(cls, cfg) -> Provider:

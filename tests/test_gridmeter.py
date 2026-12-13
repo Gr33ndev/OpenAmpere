@@ -276,13 +276,14 @@ class StubMeter:
         return ["netze_bw:m1"]
 
 
-def billing_with_meter(tmp_path, inverter_from: date, inverter_days: int, meter_from: date, meter_days: int):
+def billing_with_meter(tmp_path, inverter_from: date, inverter_days: int, meter_from: date, meter_days: int,
+                       gaps: tuple[int, ...] = ()):
     storage = Storage(tmp_path / "b.db")
     tariffs = Tariffs(storage, lambda: (30.0, 8.0))
     tariffs.save([{"valid_from": "2025-01-01", "price_ct": 30, "feed_in_ct": 8, "base_fee_eur_month": 12}])
     storage.import_energy(daily_rows(inverter_from, inverter_days, grid_import=10_000), "local")
     storage.save_meter_days("netze_bw:m1", "import",
-                            {(meter_from + timedelta(days=i)).isoformat(): 11.0 for i in range(meter_days)})
+                            {(meter_from + timedelta(days=i)).isoformat(): 11.0 for i in range(meter_days) if i not in gaps})
     storage.save_meter_days("netze_bw:other", "import", {"2026-01-01": 999.0})  # not chosen: ignored
     bill = Billing(storage, tariffs, StubMeter())
     bill.save({"import": {"start_month": 1, "payments": [{"from": "2026-01", "eur": 50}]}})
@@ -297,6 +298,15 @@ def test_billing_uses_the_meter_values(tmp_path):
     assert year["meter"] == {"source": "Netze BW", "from": "2026-01-01", "until": "2026-06-29", "kwh": 1980.0,
                              "deviation_percent": -9.1}
     assert year["missing_days"] == 0 and year["estimated_before"] is None
+
+
+def test_a_day_missing_in_the_meter_values_keeps_the_inverters_value(tmp_path):
+    # an IOmeter that was away around midnight leaves single days unknown (#740): they count with the inverter's 10
+    # kWh, not as 0
+    year = billing_with_meter(tmp_path, date(2026, 1, 1), 181, date(2026, 1, 1), 180, gaps=(40, 41, 100))
+    assert year["so_far_kwh"] == pytest.approx(177 * 11 + 4 * 10, abs=0.1)
+    assert year["meter"]["kwh"] == 177 * 11.0
+    assert year["meter"]["deviation_percent"] == -9.1  # only over the days both have
 
 
 def test_meter_values_fill_the_time_before_the_recording(tmp_path):
