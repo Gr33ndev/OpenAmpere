@@ -65,6 +65,9 @@ class Reading:
     # may take (the limits of the wallbox and of its installation); None: not settable
     user_limit_a: int | None = None
     user_limit_max_a: int | None = None
+    # the phases the owner set in a stored setting (Weidmüller 317 with 318, #671), 1 or 3; None: not settable
+    phases_set: int | None = None
+    phases_temporary: bool = False  # one phase only through a setting that is not stored (Weidmüller 318)
 
     def phases(self) -> int:
         """Phases to calculate with: those that charge now, otherwise all that are connected."""

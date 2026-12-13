@@ -29,6 +29,9 @@ export type WallboxReading = {
   phase_switch_min?: number | null;
   /** Weidmüller (#671): the stored current limit the owner can set, and the highest value it may take. */
   user_limit_a?: number | null; user_limit_max_a?: number | null;
+  /** Weidmüller (#671): the phases set in the wallbox, 1 or 3; null when they cannot be switched. */
+  phases_set?: number | null;
+  phases_temporary?: boolean; // one phase only until a restart (Weidmüller 318 is not stored, #671)
 };
 export type NativeWallbox = {
   id: string; name: string; model: string; label: string; host: string; device_id: string | null;
@@ -44,8 +47,8 @@ export type NativeWallbox = {
   simulated?: boolean; simulation?: WallboxSimulation | null;
   /** The work modes OpenAmpere can set on the wallbox itself (#464), e.g. to unlock a FoxESS charger. */
   work_modes?: WorkMode[];
-  /** A stored current limit and a restart OpenAmpere writes once on request (#671, Weidmüller). */
-  user_limit?: boolean; restart?: boolean;
+  /** A stored current limit, the phases and a restart OpenAmpere writes once on request (#671, Weidmüller). */
+  user_limit?: boolean; restart?: boolean; phases?: boolean;
   /** FoxESS: real control can be switched on by the owner (#465); `control`: it is on. */
   controllable?: boolean; control?: boolean;
   /** Real control held back: the charger did not take the fallback current of 6 A (#465). */
@@ -311,6 +314,54 @@ function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view
   );
 }
 
+/** The stored phase setting of the wallbox (#671): written once after the owner confirms; a running charge pauses
+ *  for the switch and goes on afterwards. */
+function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: WallboxesView) => void }) {
+  const [asked, setAsked] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const r = wb.online ? wb.reading : null;
+  if (!wb.phases || r?.phases_set == null) return null;
+  const pause = r.connected && !!r.user_limit_a; // with a car plugged in the charge pauses for the switch (#671)
+  const write = async (phases: number) => {
+    setBusy(true);
+    try {
+      const result = await postJson<WallboxesView & { dry_run: boolean }>(`/api/wallboxes/${wb.id}/phases`, { phases });
+      onChange(result);
+      toast(result.dry_run ? t("devices.nativeWallbox.workModeTestMode") : t("devices.nativeWallbox.phasesSaved"));
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(false);
+      setAsked(null);
+    }
+  };
+  return (
+    <>
+      <Field label={t("devices.nativeWallbox.phasesTitle")} hint={t("devices.nativeWallbox.phasesHint")}>
+        <select className="input" value={r.phases_set} disabled={busy} onChange={(e) => setAsked(Number(e.target.value))}>
+          <option value={1}>{t("devices.nativeWallbox.phasesOne")}</option>
+          <option value={3}>{t("devices.nativeWallbox.phasesThree")}</option>
+        </select>
+      </Field>
+      {r.phases_temporary && (
+        <Notice kind="warn">
+          <p>{t("devices.nativeWallbox.phasesTemporary")}</p>
+          <Button variant="secondary" disabled={busy} onClick={() => setAsked(1)}>{t("devices.nativeWallbox.phasesStoreOne")}</Button>
+        </Notice>
+      )}
+      {asked != null && (
+        <Dialog title={asked === 1 ? t("devices.nativeWallbox.phasesQuestionOne") : t("devices.nativeWallbox.phasesQuestionThree")}
+          confirm={t("devices.nativeWallbox.workModeConfirm")} disabled={busy}
+          onCancel={() => setAsked(null)} onConfirm={() => void write(asked)}>
+          {pause && <p>{t("devices.nativeWallbox.phasesPause", { current: r.user_limit_a ?? 0 })}</p>}
+          <p>{t("devices.nativeWallbox.phasesStored")}</p>
+          <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 /** A restart of the wallbox (#671), on request and not while it charges. */
 function RestartWallbox({ wb, onChange }: { wb: NativeWallbox; onChange: (view: WallboxesView) => void }) {
   const [asking, setAsking] = useState(false);
@@ -360,7 +411,8 @@ function ReadOnlyCard({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
         </div>
       </div>
       {wb.online === false && <p className="hint">{t("devices.nativeWallbox.awayHintModbus")}</p>}
-      <p className="hint">{wb.user_limit || wb.restart ? t("devices.nativeWallbox.hintReadOnlySettable")
+      <p className="hint">{wb.phases && r?.phases_set != null ? t("devices.nativeWallbox.hintReadOnlySettablePhases")
+        : wb.user_limit || wb.restart ? t("devices.nativeWallbox.hintReadOnlySettable")
         : t("devices.nativeWallbox.hintReadOnly")}</p>
       {r && (
         <dl className="facts">
@@ -371,6 +423,7 @@ function ReadOnlyCard({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
       )}
       <WorkModeSetting wb={wb} onChange={onChange} />
       <UserLimitSetting wb={wb} onChange={onChange} />
+      <PhaseSetting wb={wb} onChange={onChange} />
       <RestartWallbox wb={wb} onChange={onChange} />
     </div>
   );

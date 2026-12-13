@@ -437,6 +437,46 @@ test("a Weidmüller wallbox gets its current limit after a question and can be r
   await expect(card).toContainText("Während einer Ladung lässt sich die Wallbox nicht neu starten.");
 });
 
+// #671: the phases of a Weidmüller wallbox are switched after a question; with a car plugged in it says that the
+// charge pauses and goes on with the owner's current
+test("a Weidmüller wallbox switches its phases after a question", async ({ page, api }) => {
+  const base = await view();
+  const reading = { ...READING, state: "plugged_in", charging: false, power_w: 0, current_a: [0, 0, 0], active_phases: 0,
+    set_current_a: 13, max_current_a: 13, steps_a: [6, 7, 8, 9, 10, 11, 12, 13], temperature_c: null,
+    user_limit_a: 13, user_limit_max_a: 16, phases_set: 3 } as NativeWallbox["reading"];
+  const carport: NativeWallbox = { id: "demo0004", name: "Einfahrt", model: "weidmueller_ac_smart", label: "Weidmüller AC SMART",
+    host: "192.168.178.62", device_id: "", local_key_set: true, max_current_a: 16, mode: "manual", enabled: true,
+    mode_current_a: {}, stop_after_min: 10, port: 502, unit: 255, read_only: true, simulated: false, modes: ["manual"],
+    online: true, offline_since: null, updated: Math.floor(Date.now() / 1000), error: null, controlled: false,
+    user_limit: true, restart: true, phases: true, reading };
+  api.override("/api/wallboxes", { ...base, wallboxes: [carport] });
+  const changed = { ...carport, reading: { ...reading, phases_set: 1 } as NativeWallbox["reading"] };
+  api.override("/api/wallboxes/demo0004/phases", { dry_run: false, paused: true, ...base, wallboxes: [changed] });
+  await open(page, "devices");
+  const card = page.locator(".card.wallbox", { hasText: "Einfahrt" });
+  await expect(card).toContainText("Ihren Ladestrom und ihre Phasen kannst du hier einstellen");
+  const phases = card.getByLabel("Phasen der Wallbox");
+  await expect(phases).toHaveValue("3");
+  await phases.selectOption("1");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Ab jetzt einphasig laden?");
+  await expect(dialog).toContainText("wieder auf 13 A");
+  expect(await layoutProblems(page)).toEqual([]);
+  const sent = page.waitForRequest((r) => r.url().endsWith("/api/wallboxes/demo0004/phases"));
+  await dialog.getByRole("button", { name: "Umstellen" }).click();
+  expect((await sent).postDataJSON()).toEqual({ phases: 1 });
+  await expect(page.getByText("Die Phasen der Wallbox sind umgestellt.")).toBeVisible();
+  await expect(phases).toHaveValue("1");
+
+  // one phase only through 318, which a restart resets: the card says so and offers to store it
+  const temporary = { ...carport, reading: { ...reading, phases_set: 1, phases_temporary: true } as NativeWallbox["reading"] };
+  api.override("/api/wallboxes", { ...base, wallboxes: [temporary] });
+  await page.reload();
+  await expect(card).toContainText("nur vorübergehend einphasig");
+  await card.getByRole("button", { name: "Einphasig speichern" }).click();
+  await expect(dialog).toContainText("Ab jetzt einphasig laden?");
+});
+
 // #671: 0 A pauses charging, as the Ampere.IQ app does; the question says it stays until a current is chosen again.
 // With a car plugged in a restart waits for the pause.
 test("a Weidmüller wallbox can be paused with 0 A", async ({ page, api }) => {
