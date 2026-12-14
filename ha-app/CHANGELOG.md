@@ -4,6 +4,26 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.48.0 (2026-12-14)
+
+### Neu
+
+- **devices:** Read a heat pump's power from a Shelly energy meter (#752)
+- **wallbox:** Switch the AC Smart between one and three phases (#748)
+- **gridmeter:** Read the meter through an IOmeter in the home network (#747)
+- **charging:** Option to charge in every quarter hour up to the maximum price (#750)
+
+### Behoben
+
+- **wallbox:** Say that the Ampere.IQ app sets the AC Smart to its highest current again (#746)
+
+### Weitere Änderungen
+
+- **android:** Retry downloads longer and cache them in ci (#754)
+- **deps-web:** Bump @fontsource-variable/dm-sans from 5.3.0 to 5.3.1 in /web (#744)
+- **deps-web:** Bump @biomejs/biome from 2.6.9 to 2.6.10 in /web (#743)
+- **deps-web:** Bump vite from 8.4.1 to 8.4.2 in /web in the vite group (#742)
+
 ## 0.47.0 (2026-12-08)
 
 ### Neu
@@ -165,20 +185,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 ### Neu
 
 - **android:** Drop the built-in updater, play protect blocks it (#611)
-
-## 0.40.0 (2026-11-07)
-
-### Neu
-
-- **cars:** Read bmw and mini cars (#606)
-- **report:** Show the average power of quarter hours without readings (#607)
-- **notify:** Send notifications by e-mail (#599)
-- **wallbox:** Read a go-e charger natively (#598)
-
-### Weitere Änderungen
-
-- **android:** Explain play protect warnings and the developer verification (#609)
-- **deps-web:** Bump @vitejs/plugin-react from 6.1.2 to 6.2.1 in /web in the vite group (#603)
-- **deps-web:** Bump @biomejs/biome from 2.6.3 to 2.6.4 in /web (#604)
-- Mark writing the on-grid depth as confirmed on the saj 3p-x e2 (#602)
-- **saj:** Confirm the house power balance on a 0x005e (#593)

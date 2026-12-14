@@ -1,6 +1,57 @@
 {
   "versions": [
     {
+      "version": "0.48.0",
+      "date": "2026-12-14",
+      "first": false,
+      "groups": {
+        "feat": [
+          {
+            "scope": "devices",
+            "text": "Read a heat pump's power from a Shelly energy meter (#752)"
+          },
+          {
+            "scope": "wallbox",
+            "text": "Switch the AC Smart between one and three phases (#748)"
+          },
+          {
+            "scope": "gridmeter",
+            "text": "Read the meter through an IOmeter in the home network (#747)"
+          },
+          {
+            "scope": "charging",
+            "text": "Option to charge in every quarter hour up to the maximum price (#750)"
+          }
+        ],
+        "fix": [
+          {
+            "scope": "wallbox",
+            "text": "Say that the Ampere.IQ app sets the AC Smart to its highest current again (#746)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": "android",
+            "text": "Retry downloads longer and cache them in ci (#754)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @fontsource-variable/dm-sans from 5.3.0 to 5.3.1 in /web (#744)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @biomejs/biome from 2.6.9 to 2.6.10 in /web (#743)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump vite from 8.4.1 to 8.4.2 in /web in the vite group (#742)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.47.0",
       "date": "2026-12-08",
       "first": false,
