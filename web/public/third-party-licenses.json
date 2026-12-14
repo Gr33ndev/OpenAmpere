@@ -129,7 +129,7 @@
     },
     {
      "name": "fastapi",
-     "version": "0.165.2",
+     "version": "0.168.1",
      "license": "MIT",
      "url": "https://github.com/fastapi/fastapi",
      "texts": [
@@ -147,7 +147,7 @@
     },
     {
      "name": "idna",
-     "version": "3.21",
+     "version": "3.22",
      "license": "BSD-3-Clause",
      "url": "https://github.com/kjd/idna",
      "texts": [
@@ -248,7 +248,7 @@
     },
     {
      "name": "uvicorn",
-     "version": "0.56.0",
+     "version": "0.57.0",
      "license": "BSD-3-Clause",
      "url": "https://uvicorn.dev/",
      "texts": [
