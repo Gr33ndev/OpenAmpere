@@ -220,9 +220,10 @@
         "en": "power read through a Shelly energy meter"
       },
       "confirmed": {
-        "de": "Noch nicht bestätigt",
-        "en": "Not yet confirmed"
+        "de": "Anzeige an einem Pro 3EM (dreiphasig) vor einer Wärmepumpe bestätigt; andere Modelle noch nicht bestätigt",
+        "en": "Monitoring confirmed on one Pro 3EM (three-phase) in front of a heat pump; other models not yet confirmed"
       },
+      "check": true,
       "state": "read",
       "next": "deviceReport",
       "page": "docs/devices/shelly/energy-meter.md"

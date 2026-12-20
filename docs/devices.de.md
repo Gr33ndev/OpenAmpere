@@ -33,7 +33,7 @@ Die Belege stehen auf der Seite des Geräts. Unter welchem Namen EKD die Geräte
 | [Enphase IQ Gateway mit IQ Battery](devices/enphase/iq-gateway.md) | Noch nicht bestätigt |
 | [RCT Power Storage DC / AC, Power Inverter](devices/rct/power-storage.md) | Noch nicht bestätigt |
 | [Heizstab, Wärmepumpe (SG-Ready)](devices/topics/consumers.md) | Noch nicht bestätigt |
-| [Wärmepumpe oder anderes Gerät mit Shelly-Energiezähler](devices/shelly/energy-meter.md) | Noch nicht bestätigt |
+| [Wärmepumpe oder anderes Gerät mit Shelly-Energiezähler](devices/shelly/energy-meter.md) | ✅ Anzeige an einem Pro 3EM (dreiphasig) vor einer Wärmepumpe bestätigt; andere Modelle noch nicht bestätigt |
 | [Heizstab my-PV AC ELWA-E, AC ELWA 2, AC THOR](devices/mypv/elwa.md) | ✅ Anzeige an einem AC ELWA 2 bestätigt; Steuerung noch nicht bestätigt |
 | [FoxESS AC EV Charger („Ampere.ChargePro“)](devices/foxess/ac-charger.md) | ✅ Anzeige an zwei Wallboxen von EKD-Anlagen bestätigt, an einer auch beim Laden; Umstellen der Betriebsart bestätigt; Steuerung des Ladens noch nicht bestätigt |
 | [Weidmüller AC SMART („AMPERE.Charge“)](devices/weidmueller/ac-smart.md) | ✅ Anzeige an einer „AMPERE.Charge“ im Stillstand und beim dreiphasigen Laden bestätigt |

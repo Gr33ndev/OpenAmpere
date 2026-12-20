@@ -5,7 +5,8 @@
 
 **Applies to:** Shelly energy meters of the second generation and newer with an `EM` or `EM1` component, e.g. a Shelly
 Pro 3EM in the supply of a heat pump; not the first-generation Shelly 3EM, which has no RPC API · **OpenAmpere:** measuring devices, `src/openampere/submeters.py` · **Support:**
-read only (power), never switched · **Confirmed on a real device:** no
+read only (power), never switched · **Confirmed on a real device:** partly (a Pro 3EM in the three-phase profile in
+front of a heat pump; the one-phase profile and the other models not)
 
 ## Summary
 
@@ -24,7 +25,8 @@ read only (power), never switched · **Confirmed on a real device:** no
 | In the three-phase profile (the default of the Pro 3EM) `GET http://<address>/rpc/EM.GetStatus?id=<id>` answers with `total_act_power`, the active power of all phases in W. | documented | Shelly Gen2 API documentation, components EM and Pro 3EM |
 | In the one-phase profile there is one `EM1` component per channel; `GET http://<address>/rpc/EM1.GetStatus?id=<id>` answers with `act_power` in W. | documented | Shelly Gen2 API documentation, components EM1 and Pro 3EM |
 | `EMData.GetStatus` holds the energy counters (`total_act`, `total_act_ret` in Wh). | documented | Shelly Gen2 API documentation, component EMData; tested by the owner in [discussion #741](https://github.com/Gr33ndev/OpenAmpere/discussions/741) |
-| `EM.GetStatus?id=0` and `EMData.GetStatus?id=0` answer locally without a login on a Pro 3EM in front of a heat pump. | open | Owner's test described in [discussion #741](https://github.com/Gr33ndev/OpenAmpere/discussions/741); not yet with OpenAmpere |
+| `EM.GetStatus?id=0` and `EMData.GetStatus?id=0` answer locally without a login on a Pro 3EM in front of a heat pump. | confirmed | Owner's test described in [discussion #741](https://github.com/Gr33ndev/OpenAmpere/discussions/741) |
+| OpenAmpere 0.48.0 reads a Pro 3EM in the three-phase profile (`EM`, channel 0) in front of a heat pump: the power in the energy flow matched the manufacturer's app, and the history is stored. | confirmed | Owner's report in [discussion #741](https://github.com/Gr33ndev/OpenAmpere/discussions/741), [#761](https://github.com/Gr33ndev/OpenAmpere/issues/761) |
 
 ## Decisions in OpenAmpere
 
@@ -40,8 +42,8 @@ read only (power), never switched · **Confirmed on a real device:** no
 
 ## Open questions
 
-- No Shelly energy meter has been confirmed with OpenAmpere on a real system yet
-  ([#751](https://github.com/Gr33ndev/OpenAmpere/issues/751)).
+- The one-phase profile (`EM1`) and the Pro EM, 3EM-63 Gen3 and EM Gen3 have not been confirmed with OpenAmpere on a
+  real system yet ([#761](https://github.com/Gr33ndev/OpenAmpere/issues/761)).
 - Whether a Shelly with a login set up (digest authentication) needs to be supported.
 - The first-generation Shelly 3EM (`/emeter/<n>`) is not supported; whether owners need it.
 
