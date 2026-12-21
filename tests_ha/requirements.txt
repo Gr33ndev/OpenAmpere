@@ -4,3 +4,6 @@
 #   .venv-ha/bin/pytest tests_ha
 # The pinned versions with hashes are in requirements.lock, made from this file by scripts/lock.sh.
 pytest-homeassistant-custom-component==0.13.367
+# habluetooth 10 removed util.recover_adapter, which this test plugin still patches: every test fails in its setup.
+# Drop the cap once a version of the plugin works with habluetooth 10.
+habluetooth<10
