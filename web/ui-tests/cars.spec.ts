@@ -38,7 +38,7 @@ test("the setup lists the car without its password and explains the portal", asy
   await open(page, "more/cars");
   await expect(page.getByText("CUPRA · …0001 · Mobile Wallbox")).toBeVisible();
   await page.getByText("Einmalig im Browser: das EU-Data-Act-Portal einrichten").click();
-  await expect(page.getByRole("link", { name: "eu-data-act.drivesomethinggreater.com" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "eu-data-act.vwgroup-datahub.com" })).toBeVisible();
   await page.getByRole("button", { name: "Ändern" }).click();
   await expect(page.getByLabel("Passwort")).toHaveValue("");
   await expect(page.getByText("Ausgewählt ist das Auto mit der Fahrgestellnummer …0001.", { exact: false })).toBeVisible();
