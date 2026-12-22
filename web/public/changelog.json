@@ -1,6 +1,68 @@
 {
   "versions": [
     {
+      "version": "0.48.1",
+      "date": "2026-12-22",
+      "first": false,
+      "groups": {
+        "feat": [],
+        "fix": [
+          {
+            "scope": "cars",
+            "text": "Log in to the moved eu data act portal of the vw group (#771)"
+          },
+          {
+            "scope": "wallbox",
+            "text": "Wait after switching the phases before charging goes on (#770)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": "cars",
+            "text": "Describe the steps in the eu data act portal in detail (#773)"
+          },
+          {
+            "scope": "readme",
+            "text": "Show the star history (#775)"
+          },
+          {
+            "scope": "deps",
+            "text": "Update Python dependencies (#764)"
+          },
+          {
+            "scope": "devices",
+            "text": "Record an saj 0x005e with the iq box behind a modbus proxy (#767)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @types/react from 19.3.3 to 19.3.4 in /web (#759)"
+          },
+          {
+            "scope": "deps",
+            "text": "Update Python dependencies (#756)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @biomejs/biome from 2.6.10 to 2.6.11 in /web (#758)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump vite from 8.4.2 to 8.4.4 in /web in the vite group (#757)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @playwright/test from 1.65.2 to 1.66.0 in /web (#760)"
+          },
+          {
+            "scope": "devices",
+            "text": "Confirm the shelly pro 3em on a real system (#762)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.48.0",
       "date": "2026-12-14",
       "first": false,

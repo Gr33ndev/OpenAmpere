@@ -4,6 +4,26 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.48.1 (2026-12-22)
+
+### Behoben
+
+- **cars:** Log in to the moved eu data act portal of the vw group (#771)
+- **wallbox:** Wait after switching the phases before charging goes on (#770)
+
+### Weitere Änderungen
+
+- **cars:** Describe the steps in the eu data act portal in detail (#773)
+- **readme:** Show the star history (#775)
+- **deps:** Update Python dependencies (#764)
+- **devices:** Record an saj 0x005e with the iq box behind a modbus proxy (#767)
+- **deps-web:** Bump @types/react from 19.3.3 to 19.3.4 in /web (#759)
+- **deps:** Update Python dependencies (#756)
+- **deps-web:** Bump @biomejs/biome from 2.6.10 to 2.6.11 in /web (#758)
+- **deps-web:** Bump vite from 8.4.2 to 8.4.4 in /web in the vite group (#757)
+- **deps-web:** Bump @playwright/test from 1.65.2 to 1.66.0 in /web (#760)
+- **devices:** Confirm the shelly pro 3em on a real system (#762)
+
 ## 0.48.0 (2026-12-14)
 
 ### Neu
@@ -179,9 +199,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 - **devices:** Record owner confirmations for saj, solarmax, go-e and m-tec (#618)
 - **cars:** Use long refresh tokens in the bmw fake service (#614)
 - **deps:** Update Python dependencies (#612)
-
-## 0.41.0 (2026-11-07)
-
-### Neu
-
-- **android:** Drop the built-in updater, play protect blocks it (#611)
