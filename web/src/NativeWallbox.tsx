@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright the OpenAmpere contributors
 // SPDX-License-Identifier: MIT
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { postJson, putJson, useResource } from "./api";
 import { DeviceSearch } from "./DeviceSearch";
 import { kw, num, timeZone } from "./format";
@@ -314,16 +314,36 @@ function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view
   );
 }
 
+const PHASE_PAUSE_S = 10, PHASE_SETTLE_S = 15; // as in native.py: before and after the switch, with a car plugged in
+
+/** Counts down while the server pauses the charge, switches and waits (#769). An estimate: the answer ends it. */
+function PhaseProgress({ current }: { current: number }) {
+  const [left, setLeft] = useState((current ? PHASE_PAUSE_S : 0) + PHASE_SETTLE_S);
+  useEffect(() => {
+    const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <Notice>
+      <p>{current ? t("devices.nativeWallbox.phasesRunningPause", { current }) : t("devices.nativeWallbox.phasesRunning")}</p>
+      <p><b>{left ? t("devices.nativeWallbox.phasesLeft", { seconds: left }) : t("devices.nativeWallbox.phasesAlmost")}</b></p>
+    </Notice>
+  );
+}
+
 /** The stored phase setting of the wallbox (#671): written once after the owner confirms; a running charge pauses
  *  for the switch and goes on afterwards. */
 function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: WallboxesView) => void }) {
   const [asked, setAsked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null); // the current to go back to, 0: no pause needed
   const r = wb.online ? wb.reading : null;
   if (!wb.phases || r?.phases_set == null) return null;
   const pause = r.connected && !!r.user_limit_a; // with a car plugged in the charge pauses for the switch (#671)
   const write = async (phases: number) => {
+    setAsked(null);
     setBusy(true);
+    setProgress(r.connected ? r.user_limit_a ?? 0 : null);
     try {
       const result = await postJson<WallboxesView & { dry_run: boolean }>(`/api/wallboxes/${wb.id}/phases`, { phases });
       onChange(result);
@@ -332,7 +352,7 @@ function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
       toast((e as Error).message, "error");
     } finally {
       setBusy(false);
-      setAsked(null);
+      setProgress(null);
     }
   };
   return (
@@ -343,7 +363,8 @@ function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
           <option value={3}>{t("devices.nativeWallbox.phasesThree")}</option>
         </select>
       </Field>
-      {r.phases_temporary && (
+      {progress != null && <PhaseProgress current={progress} />}
+      {r.phases_temporary && !busy && (
         <Notice kind="warn">
           <p>{t("devices.nativeWallbox.phasesTemporary")}</p>
           <Button variant="secondary" disabled={busy} onClick={() => setAsked(1)}>{t("devices.nativeWallbox.phasesStoreOne")}</Button>
@@ -354,6 +375,7 @@ function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
           confirm={t("devices.nativeWallbox.workModeConfirm")} disabled={busy}
           onCancel={() => setAsked(null)} onConfirm={() => void write(asked)}>
           {pause && <p>{t("devices.nativeWallbox.phasesPause", { current: r.user_limit_a ?? 0 })}</p>}
+          {r.connected && !r.user_limit_a && <p>{t("devices.nativeWallbox.phasesWait")}</p>}
           <p>{t("devices.nativeWallbox.phasesStored")}</p>
           <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>
         </Dialog>

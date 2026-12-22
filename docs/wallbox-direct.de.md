@@ -253,7 +253,7 @@ Hausverbrauch. Steuern lässt sie sich weiter über evcc (mit einem Sponsortoken
 - **Phasen** (#671): Bei einer dreiphasig angeschlossenen Wallbox schaltest du unter **Phasen der Wallbox** zwischen einer
   und drei Phasen um. Mit einer Phase lädt das Auto schon ab etwa 1,4 kW, gut für Solarstrom bei wenig Sonne; mit drei
   Phasen ab etwa 4,1 kW. Ist ein Auto angeschlossen, pausiert OpenAmpere die Ladung erst (0 A), schaltet nach etwa 10 Sekunden
-  um und stellt den Ladestrom danach wieder ein. Die Wallbox speichert die Einstellung; OpenAmpere schreibt sie wie den
+  um, wartet noch einmal etwa 15 Sekunden und stellt den Ladestrom danach wieder ein. Die Wallbox speichert die Einstellung; OpenAmpere schreibt sie wie den
   Ladestrom einmal nach einer Rückfrage und trägt sie ins Steuerungsprotokoll ein.
 - Die Werte sind an einer Wallbox von EKD bestätigt, im Stillstand und beim dreiphasigen Laden (#672). Eine Prüfung mit
   **Nur prüfen (Bericht)** und ein Bericht unter **Mehr → Diagnose** helfen bei anderen Geräten.
