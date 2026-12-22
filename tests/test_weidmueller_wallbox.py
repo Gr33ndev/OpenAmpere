@@ -14,6 +14,7 @@ from openampere.simulator import SimulatedWeidmueller
 from openampere.storage import Storage
 from openampere.wallbox import WallboxCheck
 from openampere.wallbox import modbus as wallbox_modbus
+from openampere.wallbox.base import WallboxUnreachable
 from openampere.wallbox.native import MODELS, NativeWallboxes
 from openampere.wallbox.weidmueller import WeidmuellerAcSmartLive
 
@@ -424,6 +425,36 @@ async def test_no_current_until_the_wallbox_had_time_to_switch(tmp_path, monkeyp
             runtime.storage.close()
 
 
+async def test_a_lost_answer_to_the_switch_waits_too(tmp_path, monkeypatch):
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_SETTLE_S", 0.3)
+    wallbox = SimulatedWeidmueller(settable=True, charging=True)
+    wallbox.regs.update({317: 1, 318: 1, 702: 13})
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb, lost, make = wallboxes.wallboxes[0], [], wallboxes._setting_writer
+
+        def losing(*args):
+            writer = make(*args)
+            write = writer.set
+
+            async def written_but_no_answer(values):
+                back = await write(values)
+                if 317 not in values:
+                    return back
+                lost.append(time.monotonic())
+                raise WallboxUnreachable("keine Antwort")
+            writer.set = written_but_no_answer
+            return writer
+        monkeypatch.setattr(wallboxes, "_setting_writer", losing)
+        try:
+            with pytest.raises(ValueError, match="keine Antwort"):
+                await wallboxes.set_phases(wb.id, 1)
+            assert time.monotonic() - lost[0] >= 0.3 and wallbox.regs[702] == 13
+        finally:
+            runtime.storage.close()
+
+
 async def test_a_stop_after_the_switch_does_not_shorten_the_wait(tmp_path, monkeypatch):
     monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
     monkeypatch.setattr("openampere.wallbox.native.PHASE_SETTLE_S", 0.4)
@@ -442,6 +473,9 @@ async def test_a_stop_after_the_switch_does_not_shorten_the_wait(tmp_path, monke
             with pytest.raises(asyncio.CancelledError):
                 await switch
             assert wallbox.regs[702] == 13 and runtime.storage.get_meta("wallbox_phase_pause") == {}
+            assert wallbox_log(runtime) == [
+                ("user_limit", 0, False, "ok: Ladepause für die Phasenumschaltung"),
+                ("user_limit", 13, False, "ok: Ladung nach der Phasenumschaltung fortgesetzt"), ("phases", 1, False, "ok")]
             # killed right after the switch and started again: the rest of the wait counts too
             monkeypatch.setattr("openampere.wallbox.native.PHASE_SETTLE_S", 15)
             runtime.storage.set_meta("wallbox_phase_pause", {wb.id: {"limit": 13, "at": time.time()}})

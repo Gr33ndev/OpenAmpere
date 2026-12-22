@@ -599,7 +599,8 @@ class NativeWallboxes:
         model = MODELS[wb.model]
         user, address, extra = model.user_limit_register, model.phases_register, model.load_management_phases_register
         values = {address: 0} if phases == 1 else {address: 1, extra: 1}  # 318 only while 317 is three phases
-        error, back, resumed, pause, limit, sent = None, {}, None, False, None, False
+        error, back, resumed, pause, limit = None, {}, None, False, None
+        sent = stopped = False
         async with live.lock:  # never at the same time as the poll: the wallbox takes only one connection
             writer = self._setting_writer(wb, user, address, extra)
             try:
@@ -637,10 +638,15 @@ class NativeWallboxes:
                                       "schalte sie um, wenn kein Auto lädt.")
                             error = reason
                 if error is None:
+                    if pause:
+                        self._pause_pending(wb.id, limit)  # resume_paused() counts the wait from the switch
                     sent = True  # from here on the wallbox may switch, also when its answer is lost
                     back = await writer.set(values)
             except WallboxUnreachable as err:  # also a refused write or a lost answer
                 error = err.message
+            except asyncio.CancelledError:
+                stopped = True
+                raise
             finally:
                 # also after an error or when OpenAmpere stops now: the pause must not stay. A stop during the wait does
                 # not shorten it; if OpenAmpere is gone before its end, resume_paused() goes on after the start
@@ -649,6 +655,7 @@ class NativeWallboxes:
                 try:
                     resumed = await asyncio.shield(end)
                 except asyncio.CancelledError:
+                    stopped = True
                     resumed = await end
                     raise
                 finally:
@@ -656,12 +663,17 @@ class NativeWallboxes:
                         self._pause_pending(wb.id, None)
                     elif pause:
                         live.updated = 0  # resume_paused() must wait for a reading taken after the pause
+                    if stopped:  # nothing below runs any more, and what was written belongs in the control log
+                        if pause:
+                            self._log_resume(wb, limit, resumed, source)
+                        if sent:
+                            done = all(back.get(a) == v for a, v in values.items())
+                            self._log(wb, "phases", phases, False, "ok" if done else "gesendet, OpenAmpere wurde beendet",
+                                      source=source, before=before)
         live.updated = min(live.updated, time.time() - POLL_S)  # read again with the next poll
         if pause:
             ok = resumed == limit
-            self._log(wb, "user_limit", limit, False, "ok: Ladung nach der Phasenumschaltung fortgesetzt" if ok
-                      else f"Fehler: {resumed.message if isinstance(resumed, WallboxUnreachable) else resumed}",
-                      source=source, before=0)
+            self._log_resume(wb, limit, resumed, source)
             if not ok:
                 self._log(wb, "phases", phases, False, f"Fehler: {error}" if error else "ok", source=source,
                           before=before)
@@ -689,6 +701,11 @@ class NativeWallboxes:
             return await writer.write(user, limit)
         except WallboxUnreachable as err:
             return err
+
+    def _log_resume(self, wb: NativeWallbox, limit: int, resumed, source: str | None) -> None:
+        self._log(wb, "user_limit", limit, False, "ok: Ladung nach der Phasenumschaltung fortgesetzt" if resumed == limit
+                  else f"Fehler: {resumed.message if isinstance(resumed, WallboxUnreachable) else resumed}",
+                  source=source, before=0)
 
     def _pause_pending(self, wallbox_id: str, limit: int | None) -> None:
         pending = dict(self.runtime.storage.get_meta(PHASE_PAUSE_META) or {})

@@ -314,8 +314,6 @@ function UserLimitSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view
   );
 }
 
-/** The stored phase setting of the wallbox (#671): written once after the owner confirms; a running charge pauses
- *  for the switch and goes on afterwards. */
 const PHASE_PAUSE_S = 10, PHASE_SETTLE_S = 15; // as in native.py: before and after the switch, with a car plugged in
 
 /** Counts down while the server pauses the charge, switches and waits (#769). An estimate: the answer ends it. */
@@ -333,6 +331,8 @@ function PhaseProgress({ current }: { current: number }) {
   );
 }
 
+/** The stored phase setting of the wallbox (#671): written once after the owner confirms; a running charge pauses
+ *  for the switch and goes on afterwards. */
 function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: WallboxesView) => void }) {
   const [asked, setAsked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -375,6 +375,7 @@ function PhaseSetting({ wb, onChange }: { wb: NativeWallbox; onChange: (view: Wa
           confirm={t("devices.nativeWallbox.workModeConfirm")} disabled={busy}
           onCancel={() => setAsked(null)} onConfirm={() => void write(asked)}>
           {pause && <p>{t("devices.nativeWallbox.phasesPause", { current: r.user_limit_a ?? 0 })}</p>}
+          {r.connected && !r.user_limit_a && <p>{t("devices.nativeWallbox.phasesWait")}</p>}
           <p>{t("devices.nativeWallbox.phasesStored")}</p>
           <p>{t("devices.nativeWallbox.workModeSmartbox")}</p>
         </Dialog>

@@ -380,7 +380,8 @@
     "phasesRunningPause": "The charge is paused for the switch (0 A). OpenAmpere then sets the charging current back to {current} A.",
     "phasesRunning": "The wallbox is switching its phases. Set the charging current again only after that.",
     "phasesLeft": "About {seconds} s left",
-    "phasesAlmost": "Almost done …"
+    "phasesAlmost": "Almost done …",
+    "phasesWait": "A car is plugged in. OpenAmpere waits about 15 seconds after the switch. Set the charging current again only after that."
   },
   "ownDeviceCard": {
     "autoHint": "Runs on solar surplus according to your settings.",

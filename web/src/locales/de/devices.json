@@ -380,7 +380,8 @@
     "phasesRunningPause": "Die Ladung ist für die Umstellung pausiert (0 A). Danach stellt OpenAmpere den Ladestrom wieder auf {current} A.",
     "phasesRunning": "Die Wallbox stellt die Phasen um. Stelle den Ladestrom erst danach wieder ein.",
     "phasesLeft": "Noch etwa {seconds} s",
-    "phasesAlmost": "Gleich fertig …"
+    "phasesAlmost": "Gleich fertig …",
+    "phasesWait": "Ein Auto ist angeschlossen. OpenAmpere wartet nach der Umstellung etwa 15 Sekunden. Stelle den Ladestrom erst danach wieder ein."
   },
   "ownDeviceCard": {
     "autoHint": "Läuft mit Solarüberschuss nach deinen Einstellungen.",
