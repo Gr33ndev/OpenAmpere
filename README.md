@@ -613,6 +613,15 @@ The registers used for writing come from community documentation and have not ye
 
 Bug reports, device diagnostics and ideas are welcome – even without programming skills. First an issue, then the pull request; details in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Star history
+
+<a href="https://www.star-history.com/?repos=gr33ndev%2Fopenampere&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=gr33ndev%2Fopenampere&amp;type=date&amp;theme=dark&amp;legend=top-left">
+    <img src="https://api.star-history.com/svg?repos=gr33ndev%2Fopenampere&amp;type=date&amp;legend=top-left" width="600" alt="Chart of the project's GitHub stars over time">
+  </picture>
+</a>
+
 ## License
 
 [MIT](LICENSE). Notes on the sources and trademarks used are in [NOTICE](NOTICE), and the licenses of all bundled open-source components are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). This file is generated with `scripts/third_party_licenses.py`. Please regenerate it when dependencies change.
