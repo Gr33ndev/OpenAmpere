@@ -3,20 +3,22 @@
 """Cars of the Volkswagen group (Volkswagen, Audi, Skoda, Seat, CUPRA) through the EU Data Act portal (#401).
 
 Since June 2026 the apps' own interfaces refuse every client but the manufacturer's apps. Under the EU Data Act the
-group offers owners their car's data on eu-data-act.drivesomethinggreater.com. It is not a live interface: once the
+group offers owners their car's data on eu-data-act.vwgroup-datahub.com. It is not a live interface: once the
 owner has given consent in a browser, linked the car and started a continuous data request, the portal stores a
 dataset about every 15 minutes, a zip archive with one JSON document of data points. Reading the car means
 downloading the datasets that are new and taking the values out.
 
 The login is the web login of the brand's account (a form, then the portal's session cookies), there is no token
-that lasts, so the password is kept (encrypted). The flow, the client ids per brand and the names of the data points
-follow evcc's vehicle/vw/eudataact (MIT, itself based on ioBroker.vw-connect, MIT; see NOTICE), no code taken over.
+that lasts, so the password is kept (encrypted). The portal starts the login itself and names the address at the
+identity service: since version 2.0.0 (December 2026) it refuses a login it did not start (#768). The flow and the
+names of the data points follow evcc's vehicle/vw/eudataact (MIT, itself based on ioBroker.vw-connect, MIT; see NOTICE), no code taken over.
 
 What is known about the portal (evcc, #401):
   - while the car sleeps the portal stores "…_no_content_found.zip" placeholders
   - the list answers 404 until the first dataset was delivered, the data request 404 until the owner started one
   - the time stamps of single data points are not reliable; the time of the dataset counts
-  - VW interjects a marketing consent page after the login now and then; it can be skipped without consenting
+  - VW interjects a marketing consent page after the login now and then; the one of the older login can be skipped
+    without consenting, the newer one the owner answers in a browser
 """
 
 from __future__ import annotations
@@ -25,7 +27,6 @@ import io
 import json
 import logging
 import re
-import secrets
 import zipfile
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -40,16 +41,15 @@ from .base import CarData, Delivery, Source, SourceAuthError, SourceError, Sourc
 
 log = logging.getLogger(__name__)
 
-PORTAL_URL = "https://eu-data-act.drivesomethinggreater.com"
-IDENTITY_URL = "https://identity.vwgroup.io"
-SCOPE = "openid cars profile"
-# the identity client of the portal per brand and the brand's name in the login state (evcc, ioBroker.vw-connect)
-BRANDS = {
-    "volkswagen": ("Volkswagen", "9b58543e-1c15-4193-91d5-8a14145bebb0@apps_vw-dilab_com", "VOLKSWAGEN_PASSENGER_CARS"),
-    "audi": ("Audi", "cc29b87a-5e9a-4362-aecf-5adea6b01bbb@apps_vw-dilab_com", "AUDI"),
-    "skoda": ("Škoda", "3ea88bf9-1d4e-4a68-b3ad-4098c1f1d246@apps_vw-dilab_com", "SKODA"),
-    "seat": ("SEAT", "f85e5b69-e3b2-43aa-9c0d-1b7d0e0b576f@apps_vw-dilab_com", "SEAT"),
-    "cupra": ("CUPRA", "f85e5b69-e3b2-43aa-9c0d-1b7d0e0b576f@apps_vw-dilab_com", "CUPRA"),
+PORTAL_URL = "https://eu-data-act.vwgroup-datahub.com"
+# the identity service: which of its hosts and which login form a brand gets is up to the portal
+IDENTITY_URLS = ("https://identity.vwgroup.io", "https://group.identity.vwgroup.io")
+BRANDS = {  # the name of the brand in the app and at the portal
+    "volkswagen": ("Volkswagen", "VOLKSWAGEN_PASSENGER_CARS"),
+    "audi": ("Audi", "AUDI"),
+    "skoda": ("Škoda", "SKODA"),
+    "seat": ("SEAT", "SEAT"),
+    "cupra": ("CUPRA", "CUPRA"),
 }
 BACKFILL = 8  # datasets read when OpenAmpere looks for the first time: the last two hours
 MAX_PER_LOOK = 96  # after a long pause only the last day is caught up, to go easy on the portal
@@ -76,25 +76,25 @@ CHARGING_STATES = ("charging", "conservationcharging", "charge_state_conservatio
 
 
 class _Form(HTMLParser):
-    """The login form of the identity page (id emailPasswordForm): its action and fields."""
+    """A form of the identity page: its action and fields. Without an id: the fields of the whole page."""
 
-    def __init__(self, html: str, form_id: str) -> None:
+    def __init__(self, html: str, form_id: str | None = None) -> None:
         super().__init__()
         self.form_id = form_id
         self.action: str | None = None
         self.fields: dict[str, str] = {}
-        self._inside = False
+        self._inside = form_id is None
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "form" and attrs.get("id") == self.form_id and self.action is None:
+        if tag == "form" and self.form_id and attrs.get("id") == self.form_id and self.action is None:
             self._inside, self.action = True, attrs.get("action") or ""
         elif tag == "input" and self._inside and attrs.get("name"):
-            self.fields[attrs["name"]] = attrs.get("value") or ""
+            self.fields.setdefault(attrs["name"], attrs.get("value") or "")
 
     def handle_endtag(self, tag):
-        if tag == "form":
+        if tag == "form" and self.form_id:
             self._inside = False
 
 
@@ -114,21 +114,31 @@ def credentials_page(html: str) -> dict:
     return page if isinstance(page, dict) else {}
 
 
-class _Redirects(HTTPRedirectHandler):
-    """Follows the redirects of the login only between the identity service and the portal and stops before the
-    portal's user page and the marketing consent page (they are not needed, and consent is never given)."""
+def _origin(url: str) -> str:
+    """Scheme and host of an address, with port and user info if it has them: only an exact match counts."""
+    target = urlparse(url)
+    return f"{target.scheme}://{target.netloc.lower()}"
 
-    def __init__(self, client: VwEuDataAct) -> None:
-        self.client = client
+
+class _Redirects(HTTPRedirectHandler):
+    """Follows the redirects of the login only between the identity service and the portal. With `landing` (after the
+    password) it stops before the portal's page and the marketing consent page: they are not needed, the session
+    cookie is already set, and consent is never given."""
+
+    max_redirections = 20  # the login alone takes about eight
+
+    def __init__(self, client: VwEuDataAct, landing: bool) -> None:
+        self.client, self.landing = client, landing
         self.stopped: str | None = None
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001 - urllib's signature
         target = urlparse(newurl)
-        if self.client.user_page(target) or self.client.marketing_page(target):
+        if self.landing and (_origin(newurl) == self.client.portal_url and target.path.endswith(".html")
+                             or self.client.marketing_page(newurl)):
             self.stopped = newurl
             return None  # urllib raises an HTTPError with the redirect, the address is kept here
-        if target.scheme != self.client.scheme or target.hostname not in self.client.login_hosts:
-            log.info("EU Data Act login: redirect to an unexpected host refused")
+        if _origin(newurl) not in (self.client.portal_url, *self.client.identity_urls):
+            log.info("EU Data Act login: redirect to an unexpected host refused (%s)", target.hostname)
             raise SourceError("Die Anmeldung leitet an eine unerwartete Adresse weiter. Bitte ein Issue öffnen.")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -223,14 +233,11 @@ class VwEuDataAct(Source):
     label = "EU-Data-Act-Portal (Volkswagen-Konzern)"
 
     def __init__(self, brand: str, username: str, password: str, portal_url: str = PORTAL_URL,
-                 identity_url: str = IDENTITY_URL, timeout: float = 30) -> None:
+                 identity_urls: tuple[str, ...] = IDENTITY_URLS, timeout: float = 30) -> None:
         super().__init__(brand, username, password)
         if brand not in BRANDS:
             raise SourceAuthError("Diese Marke kennt OpenAmpere noch nicht.")
-        self.portal_url, self.identity_url, self.timeout = portal_url.rstrip("/"), identity_url.rstrip("/"), timeout
-        self.scheme = urlparse(self.portal_url).scheme
-        self.portal_host = urlparse(self.portal_url).hostname
-        self.login_hosts = {self.portal_host, urlparse(self.identity_url).hostname}
+        self.portal_url, self.identity_urls, self.timeout = portal_url, identity_urls, timeout
         self.cookies = CookieJar()
         self.logged_in = False
         self._requests: dict[str, str] = {}  # VIN -> identifier of its data request
@@ -238,39 +245,31 @@ class VwEuDataAct(Source):
     @classmethod
     def info(cls) -> dict:
         return {"key": cls.key, "label": cls.label, "login": cls.login_kind,
-                "brands": [{"key": key, "label": label} for key, (label, _, _) in BRANDS.items()]}
+                "brands": [{"key": key, "label": label} for key, (label, _) in BRANDS.items()]}
 
     # ---- addresses -------------------------------------------------------------
 
-    def user_page(self, url) -> bool:
-        """The portal's page after a successful login, e.g. /content/euda/de/de/user.html."""
-        return (url.scheme == self.scheme and url.hostname == self.portal_host
-                and bool(re.fullmatch(r"/content/euda/[^/]+/[^/]+/user\.html", url.path)))
-
-    def marketing_page(self, url) -> bool:
-        return url.hostname == urlparse(self.identity_url).hostname and "/consent/marketing/" in url.path
+    def marketing_page(self, url: str) -> bool:
+        return _origin(url) in self.identity_urls and "/consent/marketing/" in urlparse(url).path
 
     def identity_address(self, url: str) -> str:
-        """An address built from values of the login page: only on the identity service, so e-mail and password go
-        nowhere else (an action like "@other.example/x" would otherwise name another host)."""
-        target = urlparse(url)
-        if (target.scheme != self.scheme or target.hostname != urlparse(self.identity_url).hostname
-                or target.username is not None or target.password is not None
-                or target.netloc != urlparse(self.identity_url).netloc):
-            log.info("EU Data Act login: the login page names an unexpected address")
+        """An address built from values of the login or the portal: only on the identity service, so e-mail and
+        password go nowhere else (an action like "@other.example/x" would otherwise name another host)."""
+        if _origin(url) not in self.identity_urls:
+            log.info("EU Data Act login: the login names an unexpected address")
             raise SourceError("Die Anmeldung leitet an eine unerwartete Adresse weiter. Bitte ein Issue öffnen.")
         return url
 
     # ---- HTTP ----------------------------------------------------------------
 
     def _open(self, url: str, data: dict | None = None, headers: dict | None = None, *, follow: bool = False,
-              limit: int = MAX_PAGE_BYTES) -> tuple[int, str, bytes]:
+              landing: bool = False, limit: int = MAX_PAGE_BYTES) -> tuple[int, str, bytes]:
         """status, the address of the answer (after redirects; a stopped redirect: its target) and the body."""
         body = urlencode(data).encode() if data is not None else None
         request = Request(url, data=body, headers={"User-Agent": USER_AGENT, **(headers or {}),
                                                    **({"Content-Type": "application/x-www-form-urlencoded"}
                                                       if body is not None else {})})
-        redirects = _Redirects(self)
+        redirects = _Redirects(self, landing)
         try:
             status, final, _, answer = fetch_within(request, timeout=self.timeout, deadline=DEADLINE_S,
                                                     limit=limit + 1, redirect=follow,
@@ -295,17 +294,55 @@ class VwEuDataAct(Source):
             raise SourceAuthError("Bitte E-Mail und Passwort des Kontos der Marke eintragen.")
         self.cookies = CookieJar()
         self.logged_in = False
-        _, client_id, state = BRANDS[self.brand]
-        query = {"client_id": client_id, "response_type": "code", "scope": SCOPE, "state": f"de__en__{state}",
-                 "redirect_uri": f"{self.portal_url}/login", "prompt": "login", "nonce": secrets.token_urlsafe(32)}
-        status, url, page = self._open(f"{self.identity_url}/oidc/v1/authorize?{urlencode(query)}", follow=True)
-        form = _Form(page.decode("utf-8", "replace"), "emailPasswordForm")
-        if status >= 400 or not form.action:
-            log.info("EU Data Act login: HTTP %s without the login form", status)
+        url, html = self._login_page()
+        if _Form(html, "emailPasswordForm").action:
+            status, final = self._password_in_two_steps(url, html)
+        else:
+            status, final = self._password_in_one_step(url, html)
+        if self.marketing_page(final):  # skipped without consenting: straight to its callback
+            callback = self.identity_address((parse_qs(urlparse(final).query).get("callback") or [""])[0])
+            target = urlparse(callback)
+            if target.path not in ("/oidc/v1/oauth/client/callback", "/oidc/v1/oauth/client/callback/success"):
+                raise SourceError("Die Anmeldung leitet an eine unerwartete Adresse weiter. Bitte ein Issue öffnen.")
+            status, final, _ = self._open(target._replace(query=urlencode(parse_qs(target.query), doseq=True)).geturl(),
+                                          follow=True, landing=True)
+        self._check_landing(status, final)
+        self.logged_in = True
+        log.info("logged in to the EU Data Act portal")
+
+    def _login_page(self) -> tuple[str, str]:
+        """The page of the identity service that asks for the login, with its address. The portal starts the login and
+        ties it to its session; it hands the address over to a script on its page redirect.html."""
+        query = urlencode({"brand": BRANDS[self.brand][1], "method": "login"})
+        status, url, page = self._open(f"{self.portal_url}/services/redirect/authentication?{query}",
+                                       headers={"Referer": f"{self.portal_url}/de/en/login.html"}, follow=True)
+        authorize = parse_qs(urlparse(url).query).get("redirect") if _origin(url) == self.portal_url else None
+        if status < 400 and authorize:
+            status, url, page = self._open(self.identity_address(authorize[0]), follow=True)
+        if status >= 400 or _origin(url) not in self.identity_urls:
+            log.info("EU Data Act login: HTTP %s without the login page", status)
+            if status == 429 or status >= 500:
+                raise SourceError(f"Die Anmeldung ist gerade gestört (Fehler {status}).")
             raise SourceError("Die Anmeldeseite hat sich geändert. Bitte ein Issue öffnen.")
+        return url, page.decode("utf-8", "replace")
+
+    def _password_in_one_step(self, url: str, html: str) -> tuple[int, str]:
+        """The newer login (Auth0): e-mail and password on one page. These three fields are enough: evcc sends the
+        same ones and tested them with an Audi account (evcc-io/evcc#37280)."""
+        state = _Form(html).fields.get("state")
+        if not state:
+            log.info("EU Data Act login: a login page without a known form")
+            raise SourceError("Die Anmeldeseite hat sich geändert. Bitte ein Issue öffnen.")
+        status, final, _ = self._open(self.identity_address(f"{_origin(url)}/u/login?{urlencode({'state': state})}"), {
+            "state": state, "username": self.username, "password": self.password}, follow=True, landing=True)
+        return status, final
+
+    def _password_in_two_steps(self, url: str, html: str) -> tuple[int, str]:
+        """The older login: the e-mail first, then a page with the values for the password step."""
+        form = _Form(html, "emailPasswordForm")
         if not form.action.startswith("/") or form.action.startswith("//"):
             raise SourceError("Die Anmeldung leitet an eine unerwartete Adresse weiter. Bitte ein Issue öffnen.")
-        identifier = self.identity_address(self.identity_url + form.action)
+        identifier = self.identity_address(_origin(url) + form.action)
         status, _, page = self._open(identifier, {
             "_csrf": form.fields.get("_csrf", ""), "relayState": form.fields.get("relayState", ""),
             "hmac": form.fields.get("hmac", ""), "email": self.username}, follow=True)
@@ -319,36 +356,39 @@ class VwEuDataAct(Source):
             raise SourceAuthError("Die Anmeldung wurde abgelehnt. Bitte die E-Mail-Adresse prüfen.")
         if not model.get("identifierUrl") or not model.get("postAction"):
             raise SourceError("Die Anmeldeseite hat sich geändert. Bitte ein Issue öffnen.")
-        status, final, _ = self._open(self.identity_address(identifier.replace(str(model["identifierUrl"]),
-                                                                               str(model["postAction"]))), {
+        address = identifier.replace(str(model["identifierUrl"]), str(model["postAction"]))
+        status, final, _ = self._open(self.identity_address(address), {
             "_csrf": idk.get("csrf_token", ""), "relayState": model.get("relayState", ""),
-            "hmac": model.get("hmac", ""), "email": self.username, "password": self.password}, follow=True)
-        target = urlparse(final)
-        if self.marketing_page(target):  # skipped without consenting: straight to its callback
-            callback = urlparse((parse_qs(target.query).get("callback") or [""])[0])
-            if (callback.scheme != self.scheme or callback.hostname != urlparse(self.identity_url).hostname
-                    or callback.path not in ("/oidc/v1/oauth/client/callback", "/oidc/v1/oauth/client/callback/success")):
-                raise SourceError("Die Anmeldung leitet an eine unerwartete Adresse weiter. Bitte ein Issue öffnen.")
-            status, final, _ = self._open(callback._replace(query=urlencode(parse_qs(callback.query), doseq=True))
-                                          .geturl(), follow=True)
-            target = urlparse(final)
-        if status >= 400 and not self.user_page(target):
+            "hmac": model.get("hmac", ""), "email": self.username, "password": self.password},
+            follow=True, landing=True)
+        return status, final
+
+    def _check_landing(self, status: int, final: str) -> None:
+        """Whether the login ended on a page of the portal; otherwise the error says what is missing."""
+        path, at_identity = urlparse(final).path, _origin(final) in self.identity_urls
+        if status >= 400:
             log.info("EU Data Act login: password step HTTP %s", status)
-            if status in (400, 401, 403):
+            if at_identity and status in (400, 401, 403):
                 raise SourceAuthError("Die Anmeldung wurde abgelehnt. Bitte E-Mail und Passwort prüfen.")
             raise SourceError(f"Die Anmeldung ist gerade gestört (Fehler {status}).")
-        if any(part in target.path for part in ("signin-service", "/consent", "/error", "/terms")):
-            # the identity service asks for the password again or the portal for consent first
-            if "signin-service" in target.path and "/consent" not in target.path:
-                raise SourceAuthError("Die Anmeldung wurde abgelehnt. Bitte E-Mail und Passwort prüfen.")
-            raise SourceSetupError("Bitte einmal im Browser auf eu-data-act.drivesomethinggreater.com anmelden, "
+        if at_identity and (path == "/u/login" or "signin-service" in path and "/consent" not in path):
+            raise SourceAuthError("Die Anmeldung wurde abgelehnt. Bitte E-Mail und Passwort prüfen.")
+        if at_identity and path.startswith("/v2/login/ui/"):  # country, terms, consent, marketing: the owner decides
+            log.info("EU Data Act login: the identity service asks something first")
+            raise SourceSetupError("Der Volkswagen-Konzern fragt nach der Anmeldung erst etwas ab, zum Beispiel "
+                                   "Nutzungsbedingungen oder Werbung. Bitte einmal im Browser auf "
+                                   "eu-data-act.vwgroup-datahub.com anmelden und die Fragen beantworten. Werbung kannst du "
+                                   "dabei ablehnen.")
+        if any(part in path for part in ("signin-service", "/consent", "/error", "/terms")):
+            # the portal or the identity service asks for consent first
+            raise SourceSetupError("Bitte einmal im Browser auf eu-data-act.vwgroup-datahub.com anmelden, "
                                    "zustimmen, das Auto verknüpfen und eine fortlaufende Datenanfrage (alle 15 Minuten) "
                                    "starten.")
-        if not self.user_page(target):
-            log.info("EU Data Act login: ended on an unexpected page")
+        # the portal sends a login it refuses back to its login page
+        if _origin(final) != self.portal_url or path.rsplit("/", 1)[-1] in ("login", "callbacklogin", "login.html"):
+            log.info("EU Data Act login: ended on an unexpected page (%s%s)", urlparse(final).hostname,
+                     path if _origin(final) == self.portal_url else "")
             raise SourceError("Die Anmeldung endete auf einer unerwarteten Seite. Bitte ein Issue öffnen.")
-        self.logged_in = True
-        log.info("logged in to the EU Data Act portal")
 
     # ---- data ----------------------------------------------------------------
 

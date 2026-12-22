@@ -27,7 +27,7 @@ from openampere import cars as cars_module
 from openampere import privacy
 from openampere.api import create_app
 from openampere.cars import Cars, CarData, Delivery, Source, SourceAuthError, SourceSetupError, validate
-from openampere.cars.vw_euda import VwEuDataAct, credentials_page, interpret, points, read_dataset
+from openampere.cars.vw_euda import BRANDS, VwEuDataAct, credentials_page, interpret, points, read_dataset
 from openampere.devices import Devices
 from openampere.runtime import Runtime
 from openampere.storage import SCHEMA_VERSION, Storage
@@ -67,6 +67,10 @@ class Portal:
         self.downloads: list[str] = []
         self.requested: list[str] = []
         self.foreign_redirect = False
+        self.old_login = True  # Volkswagen's e-mail and password in two steps; otherwise one page on the second host
+        self.question = False  # the newer login asks about marketing first
+        self.refuses = False  # the portal sends the login back to its own login page
+        self.authorize_at: str | None = None  # another address than the identity service in the portal's redirect
         self.form_action = "/signin-service/v1/c1/login/identifier"
         self.post_action = "login/authenticate"
         self.identifier_url = "login/identifier"
@@ -99,8 +103,16 @@ class Portal:
                 query = {k: v[0] for k, v in parse_qs(url.query).items()}
                 portal.requested.append(f"{host}{url.path}")
                 if host == "localhost":
+                    if url.path == "/authorize" and self.server is portal.second:
+                        return self._send(302, headers={"Location": "/u/login?state=S1"})
+                    if url.path == "/u/login" and self.server is portal.second:
+                        return self._send(200, '<form method="POST"><input type="hidden" name="state" value="S1"/>'
+                                               '<input name="username"><input name="password"></form>')
+                    if url.path == "/authorize/resume" and self.server is portal.second:
+                        return self._send(302, headers={"Location": f"{portal.base}/login?code=C1"})
+                    if url.path == "/v2/login/ui/marketing-consent":
+                        return self._send(200, "<html>marketing</html>")
                     if url.path == "/oidc/v1/authorize":
-                        assert query["redirect_uri"] == f"{portal.base}/login" and query["prompt"] == "login"
                         return self._send(302, headers={"Location": f"{portal.identity}/signin-service/v1/signin/c1"})
                     if url.path == "/signin-service/v1/signin/c1":
                         return self._send(200, '<html><form id="other" action="/x"></form>'
@@ -114,7 +126,19 @@ class Portal:
                     if url.path.startswith("/consent/marketing/"):
                         raise AssertionError("the marketing page must not be fetched")
                     return self._send(404)
+                if url.path == "/services/redirect/authentication":  # the portal starts the login itself (#768)
+                    assert query == {"brand": "CUPRA", "method": "login"}
+                    assert self.headers.get("Referer") == f"{portal.base}/de/en/login.html"
+                    start = portal.authorize_at or (f"{portal.identity}/oidc/v1/authorize" if portal.old_login
+                                                    else f"{portal.identity2}/authorize")
+                    return self._send(302, headers={"Location": "/de/en/redirect.html?" + urlencode({"redirect": start}),
+                                                    "Set-Cookie": "started=1; Path=/"})
+                if url.path == "/de/en/redirect.html":
+                    return self._send(200, "<html>script</html>")
+                if url.path == "/login" and portal.refuses:
+                    return self._send(302, headers={"Location": "/de/en/login.html"})
                 if url.path == "/login" and query.get("code") in ("C1", "C2"):
+                    assert "started=1" in self.headers.get("Cookie", "")
                     if not portal.consent:
                         return self._send(302, headers={"Location": f"{portal.base}/consent"})
                     sid = f"s{portal.logins}"
@@ -169,12 +193,22 @@ class Portal:
                         return self._send(302, headers={"Location": f"{portal.identity}/consent/marketing/x?"
                                                                     + urlencode({"callback": callback})})
                     return self._send(302, headers={"Location": f"{portal.base}/login?code=C1"})
+                if host == "localhost" and url.path == "/u/login" and self.server is portal.second:
+                    assert form["state"] == "S1" and form["username"] == EMAIL and url.query == "state=S1"
+                    if form["password"] != PASSWORD:
+                        return self._send(400, "<html>wrong password</html>")
+                    portal.logins += 1
+                    return self._send(302, headers={"Location": "/v2/login/ui/marketing-consent" if portal.question
+                                                    else "/authorize/resume?state=S1"})
                 return self._send(404)
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         port = self.server.server_address[1]
         self.base, self.identity = f"http://127.0.0.1:{port}", f"http://localhost:{port}"
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.second = ThreadingHTTPServer(("127.0.0.1", 0), Handler)  # the identity service's second host
+        self.identity2 = f"http://localhost:{self.second.server_address[1]}"
+        for server in (self.server, self.second):
+            threading.Thread(target=server.serve_forever, daemon=True).start()
 
     def add(self, ts: float, values: dict | None) -> None:
         """A dataset delivered at ts; None: the placeholder while the car sleeps."""
@@ -182,7 +216,8 @@ class Portal:
         self.files.append((ts, name, b"" if values is None else dataset(values)))
 
     def client(self, password: str = PASSWORD) -> VwEuDataAct:
-        return VwEuDataAct("cupra", EMAIL, password, portal_url=self.base, identity_url=self.identity, timeout=5)
+        return VwEuDataAct("cupra", EMAIL, password, portal_url=self.base,
+                           identity_urls=(self.identity, self.identity2), timeout=5)
 
 
 @pytest.fixture
@@ -190,6 +225,7 @@ def portal():
     p = Portal()
     yield p
     p.server.shutdown()
+    p.second.shutdown()
 
 
 # ---- the EU Data Act client ---------------------------------------------------------------------------------------
@@ -198,6 +234,39 @@ def test_login_lists_the_cars_of_the_account_without_opening_the_user_page(porta
     client = portal.client()
     assert client.vehicles() == [{"vin": VIN, "name": "Born"}]  # the entry without a valid VIN is left out
     assert client.logged_in and portal.logins == 1
+
+
+def test_the_newer_login_on_the_second_host(portal):
+    """#768: since version 2.0.0 the portal starts the login and names the host and the form of the brand."""
+    portal.old_login = False
+    assert portal.client().vehicles() == [{"vin": VIN, "name": "Born"}]
+    with pytest.raises(SourceAuthError, match="E-Mail und Passwort"):
+        portal.client("falsch").vehicles()
+    portal.question = True  # answered by the owner in a browser, never by OpenAmpere
+    with pytest.raises(SourceSetupError, match="Fragen beantworten"):
+        portal.client().vehicles()
+
+
+def test_a_login_the_portal_sends_back_is_no_login(portal):
+    portal.refuses = True
+    client = portal.client()
+    with pytest.raises(cars_module.SourceError, match="unerwarteten Seite"):
+        client.vehicles()
+    assert not client.logged_in
+
+
+@pytest.mark.parametrize("address", ["http://example.invalid/authorize", "http://localhost@example.invalid/authorize",
+                                     "https://localhost/authorize", "//example.invalid/authorize"])
+def test_a_login_the_portal_starts_somewhere_else_is_refused(portal, address):
+    portal.authorize_at = address
+    with pytest.raises(cars_module.SourceError, match="unerwartete Adresse"):
+        portal.client().vehicles()
+    assert portal.logins == 0
+
+
+def test_every_brand_has_its_name_at_the_portal():
+    assert {key: name for key, (_, name) in BRANDS.items()} == {
+        "volkswagen": "VOLKSWAGEN_PASSENGER_CARS", "audi": "AUDI", "skoda": "SKODA", "seat": "SEAT", "cupra": "CUPRA"}
 
 
 def test_the_marketing_page_is_skipped_without_consenting(portal):

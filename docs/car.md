@@ -26,7 +26,7 @@ delivers state of charge and range ([evcc.md](evcc.md)).
 
 ## Set up the portal (once, in a browser)
 
-1. Open [eu-data-act.drivesomethinggreater.com](https://eu-data-act.drivesomethinggreater.com) and log in with your
+1. Open [eu-data-act.vwgroup-datahub.com](https://eu-data-act.vwgroup-datahub.com) and log in with your
    brand account.
 2. Confirm the consent to the data transfer.
 3. Link your car to the account if it is not listed there yet.

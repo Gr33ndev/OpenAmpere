@@ -4,7 +4,7 @@
 > with the Volkswagen group or its brands, not legal advice. See [Device knowledge](../README.md).
 
 **Applies to:** cars of Volkswagen, Audi, Škoda, SEAT and CUPRA with an account at the brand, through the group's EU
-Data Act portal `eu-data-act.drivesomethinggreater.com` · **Sold as:** – · **OpenAmpere:** car source `vw_euda`,
+Data Act portal `eu-data-act.vwgroup-datahub.com` · **Sold as:** – · **OpenAmpere:** car source `vw_euda`,
 `src/openampere/cars/vw_euda.py` · **Support:** reading state of charge, range, odometer, plug and charging state
 (read-only) · **Confirmed on a real device:** no (built from evcc's client; not yet tested against the real portal by
 the maintainers, [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401))
@@ -18,15 +18,20 @@ the maintainers, [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401))
 - The owner has to do one step in a browser first: log in, give consent, link the car and start a continuous data
   request. Without it the portal delivers nothing; the first data can take hours.
 - The login is the web login of the brand account. There is no token that lasts, so the password is kept.
-- The same portal and the same endpoints serve all five brands; only the identity client of the login differs.
+- The same portal and the same endpoints serve all five brands; only the login page differs.
 
 ## Behaviour
 
 | Fact | Status | Source |
 |---|---|---|
 | The app interfaces refuse other clients since early June 2026: the CUPRA/SEAT interface asks for an app-check token only the official app can create (HTTP 403), Volkswagen and Audi a client assertion. | derived | WulfgarW/pycupra (README); evcc-io/evcc#30324 |
-| The login is an OIDC authorization code flow at `identity.vwgroup.io` with the portal's client id per brand (CUPRA and SEAT share one), redirect `…/login` of the portal, scope `openid cars profile`, `prompt=login`. A form `emailPasswordForm` takes the e-mail, then a page with the script object `window._IDK` gives the values for the password step. The redirects end on the portal's user page `/content/euda/<country>/<language>/user.html` with the session cookies. | derived | evcc-io/evcc `vehicle/vw/eudataact`, based on TA2k/ioBroker.vw-connect |
-| After the login the identity service sometimes shows a marketing consent page (`/consent/marketing/…`). Its `callback` parameter continues the login without consenting. | derived | evcc-io/evcc (vwidentity, #29760 there) |
+| The portal moved in November 2026 from `eu-data-act.drivesomethinggreater.com` to `eu-data-act.vwgroup-datahub.com`. The old address redirects (301) to the new one. | confirmed (addresses requested without a login, December 2026) | [#768](https://github.com/Gr33ndev/OpenAmpere/issues/768); evcc-io/evcc#36333 |
+| Since version 2.0.0 (mid-December 2026) the portal refuses a login it did not start and sends it back to its page `login.html`. | derived | evcc-io/evcc#37280 |
+| The login starts at `GET /services/redirect/authentication?brand=<brand>&method=login` with the portal's `/de/en/login.html` as referer. It redirects to the portal's `redirect.html`; the parameter `redirect` there holds the address at the identity service (OIDC authorization code flow, redirect `…/login` of the portal, scope `openid cars profile`, `prompt=login`). | confirmed (up to the login page, all five brands, December 2026) | [#768](https://github.com/Gr33ndev/OpenAmpere/issues/768); evcc-io/evcc#37280 |
+| Host and form of the login page differ per brand: Volkswagen `identity.vwgroup.io` with the older form `emailPasswordForm`, SEAT and CUPRA the same host with the newer page `/u/login`, Audi and Škoda `/u/login` at `group.identity.vwgroup.io`. | confirmed (login pages only, December 2026) | [#768](https://github.com/Gr33ndev/OpenAmpere/issues/768) |
+| The older form takes the e-mail, then a page with the script object `window._IDK` gives the values for the password step. The newer page takes `state`, `username` and `password` in one step. | derived | evcc-io/evcc `vehicle/vw/eudataact` (evcc-io/evcc#36333, evcc-io/evcc#37280) |
+| The redirects end on a page of the portal (`/content/euda/<country>/<language>/user.html`) with the session cookies set. | derived | evcc-io/evcc#37257, evcc-io/evcc#37280 |
+| After the login the identity service sometimes shows a marketing consent page (`/consent/marketing/…`). Its `callback` parameter continues the login without consenting. The newer login shows pages under `/v2/login/ui/` instead (country, terms, consent, marketing). | derived | evcc-io/evcc (vwidentity; evcc-io/evcc#29760, evcc-io/evcc#35994) |
 | Before the owner gave consent in the portal, the login ends on a sign-in, consent or error page instead of the user page. | derived | evcc-io/evcc `vehicle/vw/eudataact` |
 | `GET /proxy_api/consent/me/vehicles` lists the linked cars with VIN and nickname or model, as a list or under `vehicles`. | derived | evcc-io/evcc `vehicle/vw/eudataact` |
 | `GET /proxy_api/euda-apim/datarequest/vehicles/<VIN>/metadata/partial` gives the `Identifier` of the data request; 404 while none was started. | derived | evcc-io/evcc `vehicle/vw/eudataact` |
@@ -45,7 +50,8 @@ the maintainers, [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401))
 |---|---|---|
 | Read the portal at all, with the owner's login, as an optional, read-only source. | The owner's own data through the channel the EU Data Act gives them; an AC wallbox cannot know the state of charge. Decided as an exception to "cloud-free". | [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401) |
 | Keep the password encrypted with `secret.key` (a backup holds it encrypted, unreadable without `secret.key`, which OpenAmpere's own backups do not contain; a Home Assistant backup of the app holds both, as for every stored secret), never show it; the VIN only as its last four characters in the app and not in reports or logs. | The portal has no lasting token; the VIN identifies the car and its owner. | [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401) |
-| Follow login redirects only between the identity service and the portal, and accept addresses built from the login page (form action, password step) only on the identity service; never fetch the user page or the marketing page, give no consent. | Credentials and cookies go nowhere else; consent is the owner's decision. | [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401) |
+| Follow login redirects only between the two hosts of the identity service and the portal, and accept addresses the portal or the login page names (start, form action, password step) only on the identity service; never fetch the portal's page after the login or the older marketing page, give no consent. | Credentials and cookies go nowhere else; consent is the owner's decision. | [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401), [#768](https://github.com/Gr33ndev/OpenAmpere/issues/768) |
+| When the newer login asks something first (terms, marketing), ask the owner to answer it once in a browser instead of sending the page's "not now". | Its form also carries values for existing agreements; what they agree to is the owner's decision. | [#768](https://github.com/Gr33ndev/OpenAmpere/issues/768) |
 | Look again a minute after the next dataset is due (its time + 16 minutes), at least 2 minutes apart; every 10 minutes when it is overdue, every 30 minutes before the first one, hourly while the owner still has a step to do in the portal. Download only datasets newer than the last one, at most a day at once; eight at the first look. | Goes easy on the portal while new values arrive soon after they are there. | [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401) |
 | After the portal refused the login, do not retry by itself until the login is changed or the owner asks for the data. | Repeated failed logins could lock the owner's account. | [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401) |
 | Store every delivery in OpenAmpere's own database and take the state of charge at plug-in and the odometer of a charge from it when they are shown: the last value up to 12 hours before the plug-in, otherwise the first up to 45 minutes after it; at the end the last value up to the unplugging, otherwise the first after it. | The portal delivers late and keeps data only for a while; a parked car keeps its state of charge. | [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401) |
@@ -56,8 +62,9 @@ the maintainers, [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401))
 
 ## Open questions
 
-- Nothing above was checked against the real portal by the maintainers. A report from an owner with a car of the
+- Only the start of the login was checked against the real portal, not the steps after the password. A report from an owner with a car of the
   group is needed: does the login work as described, which data points does their model deliver, how late are they?
-- Whether the portal turns away clients that do not look like a browser (the honest user agent).
+- Whether the portal turns away clients that do not look like a browser after the login; up to the login page it
+  accepts the honest user agent ([#768](https://github.com/Gr33ndev/OpenAmpere/issues/768)).
 - Whether a car charged somewhere else should be told apart from a guest car at the same wallbox (today every
   plug-in at the linked wallbox counts as this car).
