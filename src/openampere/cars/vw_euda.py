@@ -327,7 +327,8 @@ class VwEuDataAct(Source):
         return url, page.decode("utf-8", "replace")
 
     def _password_in_one_step(self, url: str, html: str) -> tuple[int, str]:
-        """The newer login (Auth0): e-mail and password on one page."""
+        """The newer login (Auth0): e-mail and password on one page. These three fields are enough: evcc sends the
+        same ones and tested them with an Audi account (evcc-io/evcc#37280)."""
         state = _Form(html).fields.get("state")
         if not state:
             log.info("EU Data Act login: a login page without a known form")
