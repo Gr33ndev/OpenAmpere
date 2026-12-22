@@ -243,8 +243,9 @@ function PortalGuide() {
         <li>{t("devices.cars.guideStep2")}</li>
         <li>{t("devices.cars.guideStep3")}</li>
         <li>{t("devices.cars.guideStep4")}</li>
+        <li>{t("devices.cars.guideStep5")}</li>
       </ol>
-      <p className="hint">{t("devices.cars.guideWait")}</p>
+      <p className="hint">{t("devices.cars.guideWait")} {t("devices.cars.guideNames")}</p>
     </details>
   );
 }

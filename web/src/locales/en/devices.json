@@ -39,12 +39,13 @@
     "fetchNow": "Fetch now",
     "fetched": "Data fetched.",
     "full": "More than {max} cars are not possible.",
-    "guideStep1": "Open the EU Data Act portal and log in with your brand account (the same email and password as in the brand's app):",
-    "guideStep2": "Confirm the consent to the data transfer.",
-    "guideStep3": "Link your car to the account if it is not listed there yet.",
-    "guideStep4": "Start a continuous data request with data every 15 minutes. Without it the portal delivers nothing.",
+    "guideStep1": "Open the EU Data Act portal, tap “Log in”, choose your brand and log in with its account (the same e-mail and password as in the brand's app):",
+    "guideStep2": "Agree when the portal asks whether it may access your car's data.",
+    "guideStep3": "In the portal open “Data Clusters” and there the details of your car (“Vehicle details”). If your car is missing, you are not its primary user in the brand's app: only the primary user sees it in the portal.",
+    "guideStep4": "Start a customised data request for your car (“Request customised data”). Choose all data, continuous instead of one-time, every 15 minutes and the longest duration. Without this request the portal delivers nothing.",
+    "guideStep5": "Look at the details of your car again after a few hours. If files to download are listed there, the request works. You need not download anything, OpenAmpere does that.",
     "guideTitle": "Once in a browser: set up the EU Data Act portal",
-    "guideWait": "It can take a few hours until the first data arrives in the portal. Until then OpenAmpere keeps asking by itself.",
+    "guideWait": "It often takes some hours until the first data arrives, sometimes one to three days. The portal does not notify you. If nothing arrives, drive a short distance, because the car has to send the data first. OpenAmpere keeps asking by itself until then.",
     "hoursAgo": {
       "one": "{count} hour ago",
       "other": "{count} hours ago"
@@ -96,7 +97,8 @@
     "vehicleChosen": "The car with the VIN ending …{end} is chosen. Load the cars of the account to choose another one.",
     "waitingFirstData": "Waiting for the first data from the manufacturer",
     "wallbox": "Charges at home at",
-    "wallboxHint": "A wallbox OpenAmpere controls itself. While the car is plugged in there, it shows the state of charge, and every charge is stored with state of charge and odometer."
+    "wallboxHint": "A wallbox OpenAmpere controls itself. While the car is plugged in there, it shows the state of charge, and every charge is stored with state of charge and odometer.",
+    "guideNames": "The names in the portal may differ a little."
   },
   "choices": {
     "httpHint": "For other devices that can be controlled with one address to switch on and one to switch off.",

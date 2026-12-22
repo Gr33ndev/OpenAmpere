@@ -26,13 +26,35 @@ delivers state of charge and range ([evcc.md](evcc.md)).
 
 ## Set up the portal (once, in a browser)
 
-1. Open [eu-data-act.vwgroup-datahub.com](https://eu-data-act.vwgroup-datahub.com) and log in with your
-   brand account.
-2. Confirm the consent to the data transfer.
-3. Link your car to the account if it is not listed there yet.
-4. Start a **continuous data request** with data **every 15 minutes**. Without it the portal delivers nothing.
+These steps only work on the portal's website, not in your brand's app. The names in the portal may differ a little.
 
-It can take a few hours until the first data arrives in the portal. Until then OpenAmpere keeps asking by itself.
+1. Open [eu-data-act.vwgroup-datahub.com](https://eu-data-act.vwgroup-datahub.com) and tap **Log in**.
+2. Choose your brand and log in with the account you also use in the brand's app.
+3. Agree when the portal asks whether it may access your car's data.
+4. Open **Data Clusters** and there **Vehicle details** of your car.
+5. Start a customised data request there (**Request customised data**) and choose:
+   - **all data**, not only the data about charging. OpenAmpere stores only the state of charge, range, odometer, charging
+     target and whether the car is plugged in and charging.
+   - **continuous**, not one-time
+   - **every 15 minutes**
+   - the **longest duration** the portal offers. If the request ends one day, start it again.
+
+### How to tell that the request works
+
+Log in to the portal again after a few hours and open the details of your car. If files to download are listed there, the
+request works. You need not download anything, OpenAmpere does that.
+
+It often takes some hours until the first data arrives, sometimes one to three days. The portal does not notify you.
+OpenAmpere keeps asking by itself until then.
+
+### If it does not work
+
+- **Your car is missing in the portal:** the portal shows it only to the primary user. Check in the brand's app whether you
+  are the primary user.
+- **You cannot start a new request:** only one request per car runs at a time. If you started a one-time request before,
+  wait until it is finished (up to a day).
+- **There is no data after days:** drive a short distance, because the car has to send the data first. If that does not
+  help, end the request in the portal and start it again.
 
 ## Set up in OpenAmpere
 

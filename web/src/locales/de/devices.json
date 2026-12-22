@@ -39,12 +39,13 @@
     "fetchNow": "Jetzt abrufen",
     "fetched": "Daten abgerufen.",
     "full": "Mehr als {max} Autos sind nicht möglich.",
-    "guideStep1": "Öffne das EU-Data-Act-Portal und melde dich mit dem Konto deiner Marke an (dieselbe E-Mail und dasselbe Passwort wie in der App der Marke):",
-    "guideStep2": "Bestätige die Einwilligung zur Datenübermittlung.",
-    "guideStep3": "Verknüpfe dein Auto mit dem Konto, falls es dort noch nicht steht.",
-    "guideStep4": "Starte eine fortlaufende Datenanfrage mit den Daten alle 15 Minuten. Ohne sie liefert das Portal nichts.",
+    "guideStep1": "Öffne das EU-Data-Act-Portal, tippe auf „Anmelden“, wähle deine Marke und melde dich mit ihrem Konto an (dieselbe E-Mail und dasselbe Passwort wie in der App der Marke):",
+    "guideStep2": "Stimme zu, wenn das Portal fragt, ob es auf die Daten deines Autos zugreifen darf.",
+    "guideStep3": "Öffne im Portal „Data Clusters“ und dort die Details deines Autos (auf Englisch „Vehicle details“). Fehlt dein Auto, bist du in der App der Marke nicht als Hauptnutzer eingetragen: Nur der Hauptnutzer sieht es im Portal.",
+    "guideStep4": "Starte bei deinem Auto eine individuelle Datenanfrage (auf Englisch „Request customised data“). Wähle alle Daten, fortlaufend statt einmalig, alle 15 Minuten und die längste Laufzeit. Ohne diese Anfrage liefert das Portal nichts.",
+    "guideStep5": "Schau nach ein paar Stunden noch einmal in die Details deines Autos. Stehen dort Dateien zum Herunterladen, läuft die Anfrage. Herunterladen musst du nichts, das macht OpenAmpere.",
     "guideTitle": "Einmalig im Browser: das EU-Data-Act-Portal einrichten",
-    "guideWait": "Bis die ersten Daten im Portal ankommen, können einige Stunden vergehen. OpenAmpere fragt so lange von selbst immer wieder nach.",
+    "guideWait": "Bis die ersten Daten ankommen, vergehen oft einige Stunden, manchmal ein bis drei Tage. Das Portal sagt nicht Bescheid. Kommt nichts an, fahr eine kurze Strecke, denn das Auto muss die Daten erst senden. OpenAmpere fragt so lange von selbst immer wieder nach.",
     "hoursAgo": {
       "one": "vor {count} Stunde",
       "other": "vor {count} Stunden"
@@ -96,7 +97,8 @@
     "vehicleChosen": "Ausgewählt ist das Auto mit der Fahrgestellnummer …{end}. Lade die Autos aus dem Konto, um ein anderes zu wählen.",
     "waitingFirstData": "Wartet auf die ersten Daten vom Hersteller",
     "wallbox": "Lädt zu Hause an",
-    "wallboxHint": "Eine Wallbox, die OpenAmpere selbst steuert. Steckt das Auto dort, zeigt sie seinen Ladestand und jeder Ladevorgang wird mit Ladestand und Kilometerstand gespeichert."
+    "wallboxHint": "Eine Wallbox, die OpenAmpere selbst steuert. Steckt das Auto dort, zeigt sie seinen Ladestand und jeder Ladevorgang wird mit Ladestand und Kilometerstand gespeichert.",
+    "guideNames": "Die Bezeichnungen im Portal können etwas anders lauten."
   },
   "choices": {
     "httpHint": "Für andere Geräte, die sich über eine Adresse zum Ein- und eine zum Ausschalten steuern lassen.",
