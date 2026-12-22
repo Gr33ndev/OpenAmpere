@@ -613,6 +613,15 @@ Die Register zum Schreiben stammen aus der Dokumentation der Community und sind 
 
 Fehler, Gerätediagnosen und Ideen sind willkommen – auch ohne Programmierkenntnisse. Erst ein Issue, dann der Pull Request; Details (englisch) in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Sterne im Verlauf
+
+<a href="https://www.star-history.com/?repos=gr33ndev%2Fopenampere&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=gr33ndev%2Fopenampere&amp;type=date&amp;theme=dark&amp;legend=top-left">
+    <img src="https://api.star-history.com/svg?repos=gr33ndev%2Fopenampere&amp;type=date&amp;legend=top-left" width="600" alt="Diagramm der GitHub-Sterne des Projekts im Verlauf">
+  </picture>
+</a>
+
 ## Lizenz
 
 [MIT](LICENSE). Hinweise zu verwendeten Quellen und Marken stehen in [NOTICE](NOTICE), die Lizenzen aller mitgelieferten Open-Source-Komponenten in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Diese Datei wird mit `scripts/third_party_licenses.py` erzeugt. Bitte neu erzeugen, wenn sich Abhängigkeiten ändern.
