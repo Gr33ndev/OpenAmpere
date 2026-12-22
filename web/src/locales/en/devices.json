@@ -371,12 +371,16 @@
     "phasesThree": "3 phases",
     "phasesQuestionOne": "Charge on one phase from now on?",
     "phasesQuestionThree": "Charge on three phases from now on?",
-    "phasesPause": "A car is plugged in. OpenAmpere pauses the charge for this (0 A), switches after about 10 seconds and then sets the charging current back to {current} A.",
+    "phasesPause": "A car is plugged in. OpenAmpere pauses the charge for this (0 A), switches after about 10 seconds, waits about another 15 seconds and then sets the charging current back to {current} A.",
     "phasesStored": "The wallbox stores the setting permanently. Change it only when needed, not all the time: the wallbox's memory does not take any number of changes.",
     "phasesSaved": "The wallbox's phases are switched.",
     "hintReadOnlySettablePhases": "OpenAmpere does not control this wallbox. It charges as it is set. You can set its charging current and its phases here and restart it.",
     "phasesTemporary": "The wallbox charges on one phase only for now: three phases are stored. After a restart or a power cut it charges on three phases again.",
-    "phasesStoreOne": "Store one phase"
+    "phasesStoreOne": "Store one phase",
+    "phasesRunningPause": "The charge is paused for the switch (0 A). OpenAmpere then sets the charging current back to {current} A.",
+    "phasesRunning": "The wallbox is switching its phases. Set the charging current again only after that.",
+    "phasesLeft": "About {seconds} s left",
+    "phasesAlmost": "Almost done …"
   },
   "ownDeviceCard": {
     "autoHint": "Runs on solar surplus according to your settings.",

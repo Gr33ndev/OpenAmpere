@@ -462,11 +462,22 @@ test("a Weidmüller wallbox switches its phases after a question", async ({ page
   await expect(dialog).toContainText("Ab jetzt einphasig laden?");
   await expect(dialog).toContainText("wieder auf 13 A");
   expect(await layoutProblems(page)).toEqual([]);
+  // while the server pauses, switches and waits, the card says so and counts down (#769)
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route("**/api/wallboxes/demo0004/phases", async (route) => { await held; await route.fallback(); });
   const sent = page.waitForRequest((r) => r.url().endsWith("/api/wallboxes/demo0004/phases"));
   await dialog.getByRole("button", { name: "Umstellen" }).click();
   expect((await sent).postDataJSON()).toEqual({ phases: 1 });
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toContainText("Die Ladung ist für die Umstellung pausiert (0 A)");
+  await expect(card).toContainText(/Noch etwa 2[0-4] s/);
+  await expect(phases).toBeDisabled();
+  expect(await layoutProblems(page)).toEqual([]);
+  answer();
   await expect(page.getByText("Die Phasen der Wallbox sind umgestellt.")).toBeVisible();
   await expect(phases).toHaveValue("1");
+  await expect(card).not.toContainText("Noch etwa");
 
   // one phase only through 318, which a restart resets: the card says so and offers to store it
   const temporary = { ...carport, reading: { ...reading, phases_set: 1, phases_temporary: true } as NativeWallbox["reading"] };

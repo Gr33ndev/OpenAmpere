@@ -88,6 +88,7 @@ CONTROLLED = ("off", "pv", "minpv", "now")
 CHARGING = ("pv", "minpv", "now")  # modes with their own highest current
 POLL_S = 10.0
 PHASE_PAUSE_S = 10.0  # after pausing a charge, before the phases switch: the car has stopped drawing current (#671)
+PHASE_SETTLE_S = 15.0  # after the phases are written, before a car may charge again: an owner saw 3 to 5 s (#769)
 PHASE_PAUSE_META = "wallbox_phase_pause"  # wallbox id -> {"limit", "at"}: the owner's current while a pause runs
 PHASE_PAUSE_KEEP_S = 3600.0  # a pause not resumed by then is the owner's to end: a later 0 A may be their own
 PAUSED_MAX_A = 1.0  # more current than this on a phase after the pause: the car still charges
@@ -582,7 +583,9 @@ class NativeWallboxes:
         """The stored phase setting (Weidmüller 317, #671), written once on request, never by the control. Three
         phases also set 318, the load management's phases, which may still hold one phase (it is not stored). A
         charge that runs is paused first (702 = 0) and resumed with the owner's current afterwards, so the phases never
-        switch under load (with a car plugged in, read again right before the switch); the pause and the resume are in the control log as well."""
+        switch under load (with a car plugged in, read again right before the switch). With a car plugged in the
+        wallbox also gets time to switch before a current is set again (#769). The pause and the resume are in the
+        control log as well."""
         wb, live, reading = self._setting_target(wallbox_id, "phases_register")
         if isinstance(phases, bool) or phases not in (1, 3):
             raise ValueError("Bitte 1 oder 3 Phasen wählen.")
@@ -596,7 +599,7 @@ class NativeWallboxes:
         model = MODELS[wb.model]
         user, address, extra = model.user_limit_register, model.phases_register, model.load_management_phases_register
         values = {address: 0} if phases == 1 else {address: 1, extra: 1}  # 318 only while 317 is three phases
-        error, back, resumed, pause, limit = None, {}, None, False, None
+        error, back, resumed, pause, limit, sent = None, {}, None, False, None, False
         async with live.lock:  # never at the same time as the poll: the wallbox takes only one connection
             writer = self._setting_writer(wb, user, address, extra)
             try:
@@ -605,6 +608,7 @@ class NativeWallboxes:
                 now = model.interpret(await writer.status())
             except WallboxUnreachable as err:
                 raise ValueError(err.message) from None
+            live.reading, live.updated = now, time.time()  # still fresh after the waits, in which nothing polls
             limit = now.user_limit_a
             if now.connected and limit is None:  # a charge might run, with no current known to go back to
                 raise ValueError("Ein Auto ist angeschlossen, und die Wallbox nennt gerade ihren Ladestrom nicht. "
@@ -633,18 +637,24 @@ class NativeWallboxes:
                                       "schalte sie um, wenn kein Auto lädt.")
                             error = reason
                 if error is None:
+                    sent = True  # from here on the wallbox may switch, also when its answer is lost
                     back = await writer.set(values)
             except WallboxUnreachable as err:  # also a refused write or a lost answer
                 error = err.message
             finally:
-                if pause:  # also after an error or when OpenAmpere stops now: the pause must not stay
-                    try:
-                        resumed = await asyncio.shield(writer.write(user, limit))
-                    except WallboxUnreachable as err:
-                        resumed = err
-                    if resumed == limit:
+                # also after an error or when OpenAmpere stops now: the pause must not stay. A stop during the wait does
+                # not shorten it; if OpenAmpere is gone before its end, resume_paused() goes on after the start
+                end = asyncio.ensure_future(self._end_phase_switch(
+                    writer, user, limit if pause else None, PHASE_SETTLE_S if sent and now.connected else 0))
+                try:
+                    resumed = await asyncio.shield(end)
+                except asyncio.CancelledError:
+                    resumed = await end
+                    raise
+                finally:
+                    if pause and resumed == limit:
                         self._pause_pending(wb.id, None)
-                    else:
+                    elif pause:
                         live.updated = 0  # resume_paused() must wait for a reading taken after the pause
         live.updated = min(live.updated, time.time() - POLL_S)  # read again with the next poll
         if pause:
@@ -667,6 +677,18 @@ class NativeWallboxes:
             live.reading.phases_set = phases
         self._log(wb, "phases", phases, False, "ok", source=source, before=before)
         return {"dry_run": False, "paused": pause}
+
+    @staticmethod
+    async def _end_phase_switch(writer, user: int, limit: int | None, settle_s: float) -> int | WallboxUnreachable | None:
+        """Gives the wallbox time to switch, then sets the owner's current back (None: there was no pause)."""
+        if settle_s:
+            await asyncio.sleep(settle_s)
+        if limit is None:
+            return None
+        try:
+            return await writer.write(user, limit)
+        except WallboxUnreachable as err:
+            return err
 
     def _pause_pending(self, wallbox_id: str, limit: int | None) -> None:
         pending = dict(self.runtime.storage.get_meta(PHASE_PAUSE_META) or {})
@@ -701,6 +723,8 @@ class NativeWallboxes:
             # client holds (it takes only one)
             # a reading from before the pause would still show the owner's current: wait for one taken after it
             if live is None or reading is None or live.lock.locked() or live.updated <= at:
+                continue
+            if time.time() - at < PHASE_PAUSE_S + PHASE_SETTLE_S:  # stopped right after the switch: it may not be done
                 continue
             back = None
             if reading.user_limit_a == 0:  # still the pause; another current is the owner's and stays

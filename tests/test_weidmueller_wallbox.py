@@ -37,6 +37,11 @@ async def serve(wallbox):
     return server, server.sockets[0].getsockname()[1]
 
 
+@pytest.fixture(autouse=True)
+def no_wait_after_a_phase_switch(monkeypatch):
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_SETTLE_S", 0)
+
+
 def test_the_values_with_the_low_word_first():
     idle = WeidmuellerAcSmartLive.interpret(SimulatedWeidmueller().regs)
     assert (idle.state, idle.connected, idle.charging, idle.power_w) == ("idle", False, False, 0.0)
@@ -388,6 +393,66 @@ async def test_a_running_charge_pauses_for_the_switch_and_goes_on(tmp_path, monk
             runtime.storage.close()
 
 
+async def until_written(wallbox, register):
+    async with asyncio.timeout(5):
+        while register not in [w[0] for w in wallbox.writes]:
+            await asyncio.sleep(0.01)
+
+
+@pytest.mark.parametrize("limit", [13, 0])
+async def test_no_current_until_the_wallbox_had_time_to_switch(tmp_path, monkeypatch, limit):
+    """#769: an owner saw the new phases on the wallbox only 3 to 5 s after the write. Until then no current is set,
+    neither the one from before the pause nor one the owner chooses meanwhile."""
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_SETTLE_S", 0.4)
+    wallbox = SimulatedWeidmueller(settable=True)
+    wallbox.regs.update({301: ord("B"), 317: 1, 318: 1, 702: limit})
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            switch = asyncio.create_task(wallboxes.set_phases(wb.id, 1))
+            await until_written(wallbox, 317)
+            chosen = asyncio.create_task(wallboxes.set_user_limit(wb.id, 8))
+            await asyncio.sleep(0.2)
+            assert wallbox.writes[-1][0] == 317 and wallbox.regs[702] == 0
+            assert (await switch)["paused"] is bool(limit)
+            await chosen
+            assert [w[:2] for w in wallbox.writes] == (
+                [(702, 0), (317, 0), (702, 13), (702, 8)] if limit else [(317, 0), (702, 8)])
+        finally:
+            runtime.storage.close()
+
+
+async def test_a_stop_after_the_switch_does_not_shorten_the_wait(tmp_path, monkeypatch):
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
+    monkeypatch.setattr("openampere.wallbox.native.PHASE_SETTLE_S", 0.4)
+    wallbox = SimulatedWeidmueller(settable=True, charging=True)
+    wallbox.regs.update({317: 1, 318: 1, 702: 13})
+    server, runtime, wallboxes = await settable_wallboxes(tmp_path, monkeypatch, wallbox)
+    async with server:
+        wb = wallboxes.wallboxes[0]
+        try:
+            switch = asyncio.create_task(wallboxes.set_phases(wb.id, 1))
+            await until_written(wallbox, 317)
+            await asyncio.sleep(0.1)
+            switch.cancel()
+            await asyncio.sleep(0.1)
+            assert wallbox.regs[702] == 0
+            with pytest.raises(asyncio.CancelledError):
+                await switch
+            assert wallbox.regs[702] == 13 and runtime.storage.get_meta("wallbox_phase_pause") == {}
+            # killed right after the switch and started again: the rest of the wait counts too
+            monkeypatch.setattr("openampere.wallbox.native.PHASE_SETTLE_S", 15)
+            runtime.storage.set_meta("wallbox_phase_pause", {wb.id: {"limit": 13, "at": time.time()}})
+            wallbox.regs[702] = 0
+            await wallboxes.read(wb)
+            await wallboxes.retire()
+            assert wallbox.regs[702] == 0 and wb.id in runtime.storage.get_meta("wallbox_phase_pause")
+        finally:
+            runtime.storage.close()
+
+
 async def test_a_plugged_in_car_pauses_too_and_an_unknown_current_refuses(tmp_path, monkeypatch):
     monkeypatch.setattr("openampere.wallbox.native.PHASE_PAUSE_S", 0)
     wallbox = SimulatedWeidmueller(settable=True)
@@ -479,7 +544,7 @@ async def test_a_pause_cut_short_by_a_stop_is_resumed(tmp_path, monkeypatch):
             assert wallbox.regs[702] == 16 and wallbox.regs[317] == 1  # resumed, not switched
 
             # one left over from a stop the resume did not survive: finished after the start
-            pending = {wb.id: {"limit": 13, "at": time.time()}}
+            pending = {wb.id: {"limit": 13, "at": time.time() - 60}}
             runtime.storage.set_meta("wallbox_phase_pause", pending)
             wallbox.regs[702] = 0
             await wallboxes.read(wb)  # resumed only after a poll found it answering
