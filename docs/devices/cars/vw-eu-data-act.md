@@ -15,8 +15,8 @@ the maintainers, [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401))
   remaining way for owners to get their car's data without a paid service.
 - It is not a live interface: about every 15 minutes the portal stores a dataset (a zip archive with one JSON
   document of data points), some 15 minutes after the values were taken. Only reading, no control, no position.
-- The owner has to do one step in a browser first: log in, give consent, link the car and start a continuous data
-  request. Without it the portal delivers nothing; the first data can take hours.
+- The owner has to set up the portal in a browser first: log in, give consent and start a continuous data request at
+  the car. Without it the portal delivers nothing; the first data can take hours.
 - The login is the web login of the brand account. There is no token that lasts, so the password is kept.
 - The same portal and the same endpoints serve all five brands; only the login page differs.
 
@@ -33,8 +33,9 @@ the maintainers, [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401))
 | The redirects end on a page of the portal (`/content/euda/<country>/<language>/user.html`) with the session cookies set. | derived | evcc-io/evcc#37257, evcc-io/evcc#37280 |
 | After the login the identity service sometimes shows a marketing consent page (`/consent/marketing/…`). Its `callback` parameter continues the login without consenting. The newer login shows pages under `/v2/login/ui/` instead (country, terms, consent, marketing). | derived | evcc-io/evcc (vwidentity; evcc-io/evcc#29760, evcc-io/evcc#35994) |
 | Before the owner gave consent in the portal, the login ends on a sign-in, consent or error page instead of the user page. | derived | evcc-io/evcc `vehicle/vw/eudataact` |
+| The login starts with "Anmelden" ("Log in"), then the choice of the brand; Volkswagen is listed there as "Volkswagen Personenkraftwagen". The menu names the page "Data Clusters". | confirmed (public pages, December 2026) | [#772](https://github.com/Gr33ndev/OpenAmpere/issues/772) |
 | The portal shows a car only to its primary user, and the data is free. | documented | the portal's public FAQ (December 2026) |
-| Setting up the data in the browser: "Vehicle details" of the car, there "Request customised data" with all data, continuous, every 15 minutes. The names are those of the English pages. Files listed there show that the request works; the portal sends no notification. | derived | WulfgarW/ha_get_euda_data (README) |
+| Setting up the data in the browser: "Data Clusters", "Vehicle details" of the car, there "Request customised data" with all data, continuous, every 15 minutes and the longest duration. The names are those of the English pages. Files listed there show that the request works; the portal sends no notification. | derived | WulfgarW/ha_get_euda_data (README); "Data Clusters", all data and continuous: TommiG1/HA_VAG-EU-Data-Act (README) |
 | Only one request can be active at a time; a pending one-time request blocks a new one for up to a day. First data after some hours, sometimes one to three days; the car has to send data first. | derived | TommiG1/HA_VAG-EU-Data-Act (README, troubleshooting) |
 | `GET /proxy_api/consent/me/vehicles` lists the linked cars with VIN and nickname or model, as a list or under `vehicles`. | derived | evcc-io/evcc `vehicle/vw/eudataact` |
 | `GET /proxy_api/euda-apim/datarequest/vehicles/<VIN>/metadata/partial` gives the `Identifier` of the data request; 404 while none was started. | derived | evcc-io/evcc `vehicle/vw/eudataact` |
@@ -67,8 +68,8 @@ the maintainers, [#401](https://github.com/Gr33ndev/OpenAmpere/issues/401))
 
 - Only the start of the login was checked against the real portal, not the steps after the password. A report from an owner with a car of the
   group is needed: does the login work as described, which data points does their model deliver, how late are they?
-- The German names of the steps after the login, and how long a continuous request runs: one project says unlimited,
-  another says it has to be renewed about every 12 months ([#772](https://github.com/Gr33ndev/OpenAmpere/issues/772)).
+- The German names of the steps after the login, and how long a continuous request runs: WulfgarW/ha_get_euda_data
+  says unlimited, TommiG1/HA_VAG-EU-Data-Act that it has to be renewed about every 12 months ([#772](https://github.com/Gr33ndev/OpenAmpere/issues/772)).
 - Whether the portal turns away clients that do not look like a browser after the login; up to the login page it
   accepts the honest user agent ([#768](https://github.com/Gr33ndev/OpenAmpere/issues/768)).
 - Whether a car charged somewhere else should be told apart from a guest car at the same wallbox (today every

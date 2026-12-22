@@ -29,7 +29,8 @@ delivers state of charge and range ([evcc.md](evcc.md)).
 These steps only work on the portal's website, not in your brand's app. The names in the portal may differ a little.
 
 1. Open [eu-data-act.vwgroup-datahub.com](https://eu-data-act.vwgroup-datahub.com) and tap **Log in**.
-2. Choose your brand and log in with the account you also use in the brand's app.
+2. Choose your brand (Volkswagen is listed as "Volkswagen Passenger Cars") and log in with the account you also use in
+   the brand's app.
 3. Agree when the portal asks whether it may access your car's data.
 4. Open **Data Clusters** and there **Vehicle details** of your car.
 5. Start a customised data request there (**Request customised data**) and choose:
@@ -49,8 +50,8 @@ OpenAmpere keeps asking by itself until then.
 
 ### If it does not work
 
-- **Your car is missing in the portal:** the portal shows it only to the primary user. Check in the brand's app whether you
-  are the primary user.
+- **Your car is missing in the portal:** the portal shows it only to the primary user. Check in the brand's app whether the
+  car is linked to your account and you are its primary user.
 - **You cannot start a new request:** only one request per car runs at a time. If you started a one-time request before,
   wait until it is finished (up to a day).
 - **There is no data after days:** drive a short distance, because the car has to send the data first. If that does not

@@ -52,7 +52,7 @@ Nachricht. OpenAmpere fragt so lange von selbst immer wieder nach.
 ### Wenn es nicht klappt
 
 - **Dein Auto fehlt im Portal:** Das Portal zeigt es nur dem Hauptnutzer (auf Englisch „Primary User“). Prüfe in der App
-  der Marke, ob du als Hauptnutzer eingetragen bist.
+  der Marke, ob das Auto mit deinem Konto verknüpft ist und du als Hauptnutzer eingetragen bist.
 - **Du kannst keine neue Anfrage starten:** Es läuft immer nur eine Anfrage pro Auto. Hast du vorher eine einmalige
   gestartet, warte, bis sie fertig ist (bis zu einem Tag).
 - **Nach Tagen gibt es noch keine Daten:** Fahr eine kurze Strecke, denn das Auto muss die Daten erst senden. Hilft das

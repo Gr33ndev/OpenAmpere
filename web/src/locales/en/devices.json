@@ -41,7 +41,7 @@
     "full": "More than {max} cars are not possible.",
     "guideStep1": "Open the EU Data Act portal, tap “Log in”, choose your brand and log in with its account (the same e-mail and password as in the brand's app):",
     "guideStep2": "Agree when the portal asks whether it may access your car's data.",
-    "guideStep3": "In the portal open “Data Clusters” and there the details of your car (“Vehicle details”). If your car is missing, you are not its primary user in the brand's app: only the primary user sees it in the portal.",
+    "guideStep3": "In the portal open “Data Clusters” and there the details of your car (“Vehicle details”). If your car is missing, check in the brand's app whether it is linked to your account and you are its primary user: only the primary user sees it in the portal.",
     "guideStep4": "Start a customised data request for your car (“Request customised data”). Choose all data, continuous instead of one-time, every 15 minutes and the longest duration. Without this request the portal delivers nothing.",
     "guideStep5": "Look at the details of your car again after a few hours. If files to download are listed there, the request works. You need not download anything, OpenAmpere does that.",
     "guideTitle": "Once in a browser: set up the EU Data Act portal",
