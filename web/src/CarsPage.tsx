@@ -35,7 +35,7 @@ export type CarsView = { cars: Car[]; sources: Source[]; max: number };
 type Vehicle = { vin: string; name: string };
 type DeviceLogin = { login: string; url: string; code: string; expires_in: number; interval: number };
 
-export const PORTAL_URL = "https://eu-data-act.drivesomethinggreater.com";
+export const PORTAL_URL = "https://eu-data-act.vwgroup-datahub.com";
 
 /** "vor 20 Minuten", "vor 3 Stunden", or the date: the portal's values are never live. */
 export function age(ts: number): string {

@@ -26,7 +26,7 @@ Ladestand und Reichweite schon ([evcc.de.md](evcc.de.md)).
 
 ## Das Portal einrichten (einmalig im Browser)
 
-1. Öffne [eu-data-act.drivesomethinggreater.com](https://eu-data-act.drivesomethinggreater.com) und melde dich mit
+1. Öffne [eu-data-act.vwgroup-datahub.com](https://eu-data-act.vwgroup-datahub.com) und melde dich mit
    dem Konto deiner Marke an.
 2. Bestätige die Einwilligung zur Datenübermittlung.
 3. Verknüpfe dein Auto mit dem Konto, falls es dort noch nicht steht.
