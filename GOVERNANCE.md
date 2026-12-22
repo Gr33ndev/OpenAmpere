@@ -42,6 +42,22 @@ the right to make releases. The package name is registered with this key through
 only registered apps (in a few countries since September 2026, everywhere from 2027). Like the key, the registration has to move to a new maintainer's own verified account before
 they make releases; the move goes through Google, with a proof signed by the key.
 
+## If the maintainer is no longer available
+
+OpenAmpere must go on when the maintainer cannot or does not want to continue. The maintainer has named a trusted
+person who takes over in that case. This person has access to everything that is needed to answer and close issues,
+merge pull requests and make a release within a week:
+
+- the GitHub account `Gr33ndev` with the repository, its settings, the website and the release workflow,
+- the signing key of the Android app ([docs/android-signing.md](docs/android-signing.md)).
+
+The access data is kept outside the repository. The person keeps the account and the repository under their names
+(see [Account security](#account-security)): a transfer or a new name would break updates of existing installations.
+The registration of the Android app moves to the new maintainer's own verified account as described above.
+
+Whoever takes over either continues as maintainer or hands the project to a contributor following
+[Becoming a maintainer](#becoming-a-maintainer). The source code stays available under the MIT license in any case.
+
 ## Becoming a maintainer
 
 People who contribute regularly and carefully, for example drivers, reviews or helping others in issues, can be invited as maintainers. With a second maintainer, changes to drivers and control functions will need a review by someone other than the author.
