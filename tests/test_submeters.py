@@ -23,6 +23,12 @@ from conftest import login
 EM = {"id": 0, "a_act_power": 700.1, "b_act_power": 650.0, "c_act_power": 650.0, "total_act_power": 2000.1}
 EM1 = {"id": 1, "current": 2.1, "voltage": 231.0, "act_power": 480.5}
 
+# first generation (#778): made-up values in the form of Shelly's documentation
+GEN1_3EM = {"relays": [{"ison": False}], "emeters": [{"power": 700.5, "is_valid": True}, {"power": 650.0, "is_valid": True},
+            {"power": 649.5, "is_valid": True}], "total_power": 2000.0, "fs_mounted": True}
+GEN1_CHANNEL = {"power": 650.0, "pf": 0.98, "current": 2.8, "voltage": 231.0, "is_valid": True, "total": 1000.0,
+                "total_returned": 0.0}
+
 
 class FakeShelly(BaseHTTPRequestHandler):
     paths: list[str] = []
@@ -105,6 +111,39 @@ def test_errors_say_what_happened_without_the_address(shelly):
     with pytest.raises(ValueError, match="nicht erreichbar") as err:
         read_power(meter(host="127.0.0.2"))  # nothing listens there
     assert "127.0.0.2" not in str(err.value)
+
+
+def test_reads_a_first_generation_3em_and_one_of_its_channels(shelly):
+    """#778: the first generation has no RPC API."""
+    shelly.answers = {"/status": GEN1_3EM, "/emeter/1": GEN1_CHANNEL}
+    assert read_power(meter(kind="shelly_3em_gen1", channel=2)) == pytest.approx(2000.0)  # the channel does not matter
+    assert read_power(meter(kind="shelly_emeter_gen1", channel=1)) == pytest.approx(650.0)
+    assert shelly.paths == ["/status", "/emeter/1"]  # never reset_totals
+
+
+def test_a_first_generation_shelly_that_does_not_measure_is_an_error():
+    total, channel = meter(kind="shelly_3em_gen1"), meter(kind="shelly_emeter_gen1")
+    broken = {**GEN1_3EM, "emeters": [*GEN1_3EM["emeters"][:2], {"power": 0, "is_valid": False}]}
+    for m, answer in ((total, broken), (channel, {**GEN1_CHANNEL, "is_valid": False})):
+        with pytest.raises(ValueError, match="Messkanäle"):
+            parse_power(m, json.dumps(answer).encode())
+    assert parse_power(total, json.dumps({"total_power": 12.5}).encode()) == 12.5  # without the list of channels
+    for m, answer in ((total, GEN1_CHANNEL), (channel, GEN1_3EM), (channel, [])):  # a Shelly EM has no total_power
+        with pytest.raises(ValueError, match="Messart und den Kanal"):
+            parse_power(m, json.dumps(answer).encode())
+    with pytest.raises(ValueError, match="gültigen Wert"):
+        parse_power(total, json.dumps({"total_power": None, "emeters": "x"}).encode())
+
+
+def test_a_device_that_does_not_know_the_request_points_to_the_first_generation(shelly):
+    """#778: a Shelly 3EM of the first generation answers the request of the newer ones with HTTP 404."""
+    shelly.status = 404
+    for kind in ("shelly_em", "shelly_em1"):
+        with pytest.raises(ValueError, match="eigene Einträge"):
+            read_power(meter(kind=kind))
+    for kind in ("shelly_3em_gen1", "shelly_emeter_gen1"):  # already chosen: a newer Shelly or a missing channel
+        with pytest.raises(ValueError, match="nur die Kanäle 0 und 1, neuere Shelly"):
+            read_power(meter(kind=kind, channel=2))
 
 
 async def test_a_meter_that_fails_counts_0_w_and_shows_why(tmp_path, shelly):

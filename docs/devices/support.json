@@ -212,8 +212,8 @@
         "en": "Heat pump or other device with a Shelly energy meter"
       },
       "does": {
-        "de": "Leistung eines Geräts über einen Shelly Pro 3EM, Pro EM, 3EM-63 Gen3 oder EM Gen3 in seiner Zuleitung, nur lesen (nicht der Shelly 3EM der 1. Generation).",
-        "en": "Power of one device through a Shelly Pro 3EM, Pro EM, 3EM-63 Gen3 or EM Gen3 in its supply, read only (not the first-generation Shelly 3EM)."
+        "de": "Leistung eines Geräts über einen Shelly Pro 3EM, Pro EM, 3EM-63 Gen3, EM Gen3 oder einen Shelly 3EM oder EM der 1. Generation in seiner Zuleitung, nur lesen.",
+        "en": "Power of one device through a Shelly Pro 3EM, Pro EM, 3EM-63 Gen3, EM Gen3 or a first-generation Shelly 3EM or EM in its supply, read only."
       },
       "short": {
         "de": "Leistung über einen Shelly-Energiezähler gelesen",
