@@ -26,37 +26,46 @@ Ladestand und Reichweite schon ([evcc.de.md](evcc.de.md)).
 
 ## Das Portal einrichten (einmalig im Browser)
 
-Diese Schritte gehen nur auf der Seite des Portals, nicht in der App deiner Marke. Die Bezeichnungen im Portal können
-etwas anders lauten.
+Diese Schritte gehen nur auf der Seite des Portals, nicht in der App deiner Marke. Die Bezeichnungen stammen von einem
+Konto bei Volkswagen; bei anderen Marken können sie etwas anders lauten.
 
 1. Öffne [eu-data-act.vwgroup-datahub.com](https://eu-data-act.vwgroup-datahub.com) und tippe auf **Anmelden**.
-2. Wähle deine Marke (Volkswagen heißt dort „Volkswagen Personenkraftwagen“) und melde dich mit dem Konto an, das du
-   auch in der App der Marke benutzt.
-3. Stimme zu, wenn das Portal fragt, ob es auf die Daten deines Autos zugreifen darf.
-4. Öffne **Data Clusters** und dort die Details deines Autos (auf Englisch „Vehicle details“).
-5. Starte dort eine individuelle Datenanfrage (auf Englisch „Request customised data“) und wähle:
-   - **alle Daten** (auf Englisch „All Data“), nicht nur die Daten zum Laden. OpenAmpere speichert davon nur Ladestand,
-     Reichweite, Kilometerstand, Ladeziel und ob das Auto angesteckt ist und lädt.
-   - **fortlaufend**, nicht einmalig
-   - **alle 15 Minuten**
-   - die **längste Laufzeit**, die das Portal anbietet. Endet die Anfrage irgendwann, starte sie neu.
+2. Wähle deine Marke (Volkswagen heißt dort „Volkswagen Personenkraftwagen“), tippe auf **Anmelden** und melde dich mit
+   dem Konto an, das du auch in der App der Marke benutzt. Stimme zu, wenn das Portal fragt, ob es auf die Daten deines
+   Autos zugreifen darf.
+3. Danach siehst du die **Fahrzeugübersicht**. Tippe bei deinem Auto auf **Fahrzeugdetails**.
+4. Tippe unter „Benutzerdefinierte Daten abrufen“ auf **Benutzerdefinierte Daten anfragen**. Nimm nicht „Verfügbare Daten
+   anfragen“ daneben, das liefert nur eine einzelne Datei.
+5. Lies die Vereinbarung gemäß Artikel 4 EU Data Act, setze das Häkchen, wenn du einverstanden bist, und tippe auf
+   **Weiter**.
+6. Wähle **All Data** (alle Daten), gib dem Datenpaket einen Namen, zum Beispiel „OpenAmpere“, und tippe auf **Weiter**.
+   OpenAmpere speichert davon nur Ladestand, Reichweite, Kilometerstand, Ladeziel und ob das Auto angesteckt ist und lädt.
+7. Wähle bei „Frequenz wählen“ **Alle 15 Minuten** und bei „Dauer“ **Kein Enddatum**. Tippe auf **Weiter**.
+8. Prüfe die Zusammenfassung und tippe auf **Anfrage abschicken**. Nach ein paar Sekunden steht dort „Anfrage wurde
+   erfolgreich versendet!“.
 
 ### Woran du erkennst, dass die Anfrage läuft
 
-Melde dich nach ein paar Stunden noch einmal im Portal an und öffne die Details deines Autos. Stehen dort Dateien zum
-Herunterladen, läuft die Anfrage. Du musst nichts herunterladen, das macht OpenAmpere.
+Öffne im Portal wieder die **Fahrzeugdetails** deines Autos. Unter „Ihre Dateien“ steht dein Datenpaket mit „Alle 15
+Minuten“. Nach etwa einer Viertelstunde erscheint dort die erste Datei. Du musst nichts herunterladen, das macht
+OpenAmpere.
 
+Endet der Name einer Datei auf „no_content_found“, ist sie leer. Das ist normal, solange das Auto steht und nichts sendet.
 Bis die ersten Daten ankommen, vergehen oft einige Stunden, manchmal ein bis drei Tage. Das Portal schickt dir dazu keine
 Nachricht. OpenAmpere fragt so lange von selbst immer wieder nach.
 
 ### Wenn es nicht klappt
 
-- **Dein Auto fehlt im Portal:** Das Portal zeigt es nur dem Hauptnutzer (auf Englisch „Primary User“). Prüfe in der App
-  der Marke, ob das Auto mit deinem Konto verknüpft ist und du als Hauptnutzer eingetragen bist.
-- **Du kannst keine neue Anfrage starten:** Es läuft immer nur eine Anfrage pro Auto. Hast du vorher eine einmalige
-  gestartet, warte, bis sie fertig ist (bis zu einem Tag).
-- **Nach Tagen gibt es noch keine Daten:** Fahr eine kurze Strecke, denn das Auto muss die Daten erst senden. Hilft das
-  nicht, beende die Anfrage im Portal und starte sie neu.
+- **Dein Auto fehlt im Portal:** Das Portal zeigt es nur dem Hauptnutzer. Prüfe in der App der Marke, ob das Auto mit
+  deinem Konto verknüpft ist und du als Hauptnutzer eingetragen bist.
+- **Du kannst keine neue Anfrage starten:** Es läuft immer nur eine benutzerdefinierte Anfrage pro Auto. Hast du vorher
+  eine einmalige gestartet, warte, bis sie fertig ist (bis zu einem Tag).
+- **Alle Dateien sind leer:** Fahr eine kurze Strecke, denn das Auto muss die Daten erst senden. Hilft das nicht, prüfe,
+  ob du der Datenweitergabe für dieses Auto zugestimmt hast. Bei Volkswagen geht das in den
+  [Einwilligungen deines Kontos](https://vwid.vwgroup.io/de/user/permissions/info/vehicle): Wähle dort dein Auto, klappe
+  **EU DATA ACT** auf, stimme zu und tippe auf **Speichern**.
+- **Es kamen Daten, jetzt nicht mehr:** Das Portal bricht die Anfrage ab, wenn die Dateien 7 Tage lang niemand abruft, zum
+  Beispiel weil OpenAmpere so lange aus war. Steht dein Datenpaket nicht mehr unter „Ihre Dateien“, starte die Anfrage neu.
 
 ## In OpenAmpere einrichten
 

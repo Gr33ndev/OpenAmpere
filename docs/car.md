@@ -26,25 +26,28 @@ delivers state of charge and range ([evcc.md](evcc.md)).
 
 ## Set up the portal (once, in a browser)
 
-These steps only work on the portal's website, not in your brand's app. The names in the portal may differ a little.
+These steps only work on the portal's website, not in your brand's app. We know the pages after the login from a German
+Volkswagen account, so the names in the English portal and at other brands may differ a little.
 
 1. Open [eu-data-act.vwgroup-datahub.com](https://eu-data-act.vwgroup-datahub.com) and tap **Log in**.
 2. Choose your brand (Volkswagen is listed as "Volkswagen Passenger Cars") and log in with the account you also use in
-   the brand's app.
-3. Agree when the portal asks whether it may access your car's data.
-4. Open **Data Clusters** and there **Vehicle details** of your car.
-5. Start a customised data request there (**Request customised data**) and choose:
-   - **all data**, not only the data about charging. OpenAmpere stores only the state of charge, range, odometer, charging
-     target and whether the car is plugged in and charging.
-   - **continuous**, not one-time
-   - **every 15 minutes**
-   - the **longest duration** the portal offers. If the request ends one day, start it again.
+   the brand's app. Agree when the portal asks whether it may access your car's data.
+3. You then see the overview of your vehicles (German "Fahrzeugübersicht"). Tap **Vehicle details** at your car.
+4. Tap **Request customised data**. Do not take the request for the available data next to it, it delivers only a single
+   file.
+5. Read the agreement under Article 4 of the EU Data Act, tick the box if you agree, and go on.
+6. Choose **All Data**, give the data package a name, for example "OpenAmpere", and go on. OpenAmpere stores only the state
+   of charge, range, odometer, charging target and whether the car is plugged in and charging.
+7. Choose **every 15 minutes** as the frequency and **no end date** as the duration, and go on.
+8. Check the summary and send the request. After a few seconds the portal says that the request was sent.
 
 ### How to tell that the request works
 
-Log in to the portal again after a few hours and open the details of your car. If files to download are listed there, the
-request works. You need not download anything, OpenAmpere does that.
+Open **Vehicle details** of your car in the portal again. Your data package is listed under your files with "every 15
+minutes". After about a quarter of an hour the first file shows up there. You need not download anything, OpenAmpere does
+that.
 
+If the name of a file ends in "no_content_found", it is empty. That is normal while the car is parked and sends nothing.
 It often takes some hours until the first data arrives, sometimes one to three days. The portal does not notify you.
 OpenAmpere keeps asking by itself until then.
 
@@ -52,10 +55,15 @@ OpenAmpere keeps asking by itself until then.
 
 - **Your car is missing in the portal:** the portal shows it only to the primary user. Check in the brand's app whether the
   car is linked to your account and you are its primary user.
-- **You cannot start a new request:** only one request per car runs at a time. If you started a one-time request before,
-  wait until it is finished (up to a day).
-- **There is no data after days:** drive a short distance, because the car has to send the data first. If that does not
-  help, end the request in the portal and start it again.
+- **You cannot start a new request:** only one customised request per car runs at a time. If you started a one-time
+  request before, wait until it is finished (up to a day).
+- **All files are empty:** drive a short distance, because the car has to send the data first. If that does not help, check
+  whether you agreed to sharing the data of this car. At Volkswagen this is in the
+  [consents of your account](https://vwid.vwgroup.io/de/user/permissions/info/vehicle) (German page): choose your car,
+  open **EU DATA ACT**, agree and save.
+- **Data arrived, but no longer does:** the portal ends the request when nobody fetches the files for 7 days, for example
+  because OpenAmpere was off for that long. If your data package is no longer listed under your files, start the request
+  again.
 
 ## Set up in OpenAmpere
 
