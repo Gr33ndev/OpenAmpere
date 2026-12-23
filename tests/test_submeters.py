@@ -138,8 +138,12 @@ def test_a_first_generation_shelly_that_does_not_measure_is_an_error():
 def test_a_device_that_does_not_know_the_request_points_to_the_first_generation(shelly):
     """#778: a Shelly 3EM of the first generation answers the request of the newer ones with HTTP 404."""
     shelly.status = 404
-    with pytest.raises(ValueError, match="1. Generation"):
-        read_power(meter())
+    for kind in ("shelly_em", "shelly_em1"):
+        with pytest.raises(ValueError, match="eigene Einträge"):
+            read_power(meter(kind=kind))
+    for kind in ("shelly_3em_gen1", "shelly_emeter_gen1"):  # already chosen: a newer Shelly or a missing channel
+        with pytest.raises(ValueError, match="nur die Kanäle 0 und 1, neuere Shelly"):
+            read_power(meter(kind=kind, channel=2))
 
 
 async def test_a_meter_that_fails_counts_0_w_and_shows_why(tmp_path, shelly):

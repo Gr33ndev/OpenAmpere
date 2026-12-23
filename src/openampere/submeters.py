@@ -144,7 +144,11 @@ def read_power(m: SubMeter) -> float:
     if status == 401:
         raise ValueError("Der Shelly verlangt ein Passwort. Bitte schalte in der Shelly-App unter Einstellungen den "
                          "Passwortschutz (Authentifizierung) aus. OpenAmpere liest nur.")
-    if status == 404:  # another generation of Shelly, or a device that is no Shelly meter
+    if status == 404 and m.kind in GEN1:  # a newer Shelly, or a channel this one does not have
+        raise ValueError("Das Gerät kennt diese Abfrage nicht (HTTP-Status 404). Bitte prüfe unter „Erweitert“ die "
+                         "Messart und den Kanal: Ein Shelly EM der 1. Generation hat nur die Kanäle 0 und 1, neuere "
+                         "Shelly brauchen „Dreiphasig (EM)“ oder „Einphasig (EM1)“.")
+    if status == 404:  # a first-generation Shelly, or a device that is no Shelly meter
         raise ValueError("Das Gerät kennt diese Abfrage nicht (HTTP-Status 404). Bitte prüfe unter „Erweitert“ die "
                          "Messart: Für einen Shelly 3EM oder Shelly EM der 1. Generation gibt es dort eigene Einträge.")
     if status != 200:

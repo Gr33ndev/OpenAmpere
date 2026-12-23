@@ -560,6 +560,7 @@
     "noPowerEm1": "Das Messgerät liefert keine Leistung. Bitte prüfe den Kanal oder stelle die Messart auf „Dreiphasig (EM)“.",
     "noPowerGen1": "Das Messgerät liefert keine Leistung. Bitte prüfe unter „Erweitert“ die Messart und den Kanal.",
     "brokenChannel": "Der Shelly meldet, dass einer seiner Messkanäle nicht richtig misst. Bitte prüfe die Messklemmen und die Anzeige in der Shelly-App.",
+    "unknownRequestGen1": "Das Gerät kennt diese Abfrage nicht (HTTP-Status 404). Bitte prüfe unter „Erweitert“ die Messart und den Kanal: Ein Shelly EM der 1. Generation hat nur die Kanäle 0 und 1, neuere Shelly brauchen „Dreiphasig (EM)“ oder „Einphasig (EM1)“.",
     "unknownRequest": "Das Gerät kennt diese Abfrage nicht (HTTP-Status 404). Bitte prüfe unter „Erweitert“ die Messart: Für einen Shelly 3EM oder Shelly EM der 1. Generation gibt es dort eigene Einträge.",
     "invalidPower": "Das Messgerät liefert keinen gültigen Wert für die Leistung.",
     "unreachable": "Messgerät nicht erreichbar: {reason}.",
