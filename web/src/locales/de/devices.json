@@ -45,7 +45,7 @@
     "guideStep4": "Tippe auf „Benutzerdefinierte Daten anfragen“ und wähle nacheinander „All Data“ (alle Daten), „Alle 15 Minuten“ und „Kein Enddatum“. Schicke die Anfrage am Ende ab. Ohne diese Anfrage liefert das Portal nichts.",
     "guideStep5": "Schau nach einer halben Stunde noch einmal in die „Fahrzeugdetails“. Stehen dort unter „Ihre Dateien“ Dateien, läuft die Anfrage. Herunterladen musst du nichts, das macht OpenAmpere.",
     "guideTitle": "Einmalig im Browser: das EU-Data-Act-Portal einrichten",
-    "guideWait": "Endet der Name einer Datei auf „no_content_found“, ist sie leer: Das Auto hat noch nichts gesendet. Bis die ersten Daten ankommen, vergehen oft einige Stunden, manchmal ein bis drei Tage. Kommt nichts an, fahr eine kurze Strecke. OpenAmpere fragt so lange von selbst immer wieder nach. War OpenAmpere länger als 7 Tage aus, beendet das Portal die Anfrage. Starte sie dann neu.",
+    "guideWait": "Endet der Name einer Datei auf „no_content_found“, ist sie leer: Das Auto hat noch nichts gesendet. Bis die ersten Daten ankommen, vergehen oft einige Stunden, manchmal ein bis drei Tage. Kommt nichts an, fahr eine kurze Strecke. Hilft das nicht, prüfe in den Einwilligungen deines Kontos bei der Marke, ob du dem „EU Data Act“ für dieses Auto zugestimmt hast. OpenAmpere fragt so lange von selbst immer wieder nach. War OpenAmpere länger als 7 Tage aus, beendet das Portal die Anfrage. Starte sie dann neu.",
     "hoursAgo": {
       "one": "vor {count} Stunde",
       "other": "vor {count} Stunden"
