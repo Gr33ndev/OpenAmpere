@@ -41,11 +41,11 @@
     "full": "More than {max} cars are not possible.",
     "guideStep1": "Open the EU Data Act portal, tap “Log in”, choose your brand and log in with its account (the same e-mail and password as in the brand's app):",
     "guideStep2": "Agree when the portal asks whether it may access your car's data.",
-    "guideStep3": "In the portal open “Data Clusters” and there the details of your car (“Vehicle details”). If your car is missing, check in the brand's app whether it is linked to your account and you are its primary user: only the primary user sees it in the portal.",
-    "guideStep4": "Start a customised data request for your car (“Request customised data”). Choose all data, continuous instead of one-time, every 15 minutes and the longest duration. Without this request the portal delivers nothing.",
-    "guideStep5": "Look at the details of your car again after a few hours. If files to download are listed there, the request works. You need not download anything, OpenAmpere does that.",
+    "guideStep3": "In the overview of your vehicles tap “Vehicle details” at your car. If your car is missing, check in the brand's app whether it is linked to your account and you are its primary user: only the primary user sees it in the portal.",
+    "guideStep4": "Tap “Request customised data” and choose one after the other “All Data”, every 15 minutes and no end date. Send the request at the end. Without this request the portal delivers nothing.",
+    "guideStep5": "Look at “Vehicle details” again after half an hour. If files are listed there, the request works. You need not download anything, OpenAmpere does that.",
     "guideTitle": "Once in a browser: set up the EU Data Act portal",
-    "guideWait": "It often takes some hours until the first data arrives, sometimes one to three days. The portal does not notify you. If nothing arrives, drive a short distance, because the car has to send the data first. OpenAmpere keeps asking by itself until then.",
+    "guideWait": "If the name of a file ends in “no_content_found”, it is empty: the car has not sent anything yet. It often takes some hours until the first data arrives, sometimes one to three days. If nothing arrives, drive a short distance. OpenAmpere keeps asking by itself until then. If OpenAmpere was off for more than 7 days, the portal ends the request. Start it again then.",
     "hoursAgo": {
       "one": "{count} hour ago",
       "other": "{count} hours ago"
