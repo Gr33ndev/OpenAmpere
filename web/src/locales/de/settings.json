@@ -209,7 +209,7 @@
     "timeoutHint": "Hängt der Wechselrichter hinter einem Modbus-Proxy oder im WLAN, kann ein höherer Wert Verbindungsabbrüche vermeiden.",
     "wallboxWays": "über evcc oder direkt",
     "subMeters": "Strommessung einzelner Geräte",
-    "subMetersHint": "Shelly Pro 3EM, zum Beispiel vor der Wärmepumpe"
+    "subMetersHint": "Shelly 3EM oder Pro 3EM, zum Beispiel vor der Wärmepumpe"
   },
   "connectionStatus": {
     "addIntegrationStep": "Integration hinzufügen und „Mit OpenAmpere koppeln“ wählen: {link}. Dort eintragen:",

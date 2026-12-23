@@ -10,8 +10,9 @@ import { Button, Dialog, Field, HOST_INPUT, hostText, LoadState, Notice, SubPage
 
 /** A meter in the supply of one device (#751): OpenAmpere only reads it, it never switches anything. */
 export type SubMeterData = {
-  id?: string; name: string; host: string; kind: "shelly_em" | "shelly_em1"; channel: number; heat_pump: boolean;
-  enabled: boolean; consumer: string; reading?: { power_w: number | null; error: string | null; at: number };
+  id?: string; name: string; host: string; kind: "shelly_em" | "shelly_em1" | "shelly_3em_gen1" | "shelly_emeter_gen1";
+  channel: number; heat_pump: boolean; enabled: boolean; consumer: string;
+  reading?: { power_w: number | null; error: string | null; at: number };
 };
 
 const template = (): SubMeterData => ({ name: t("devices.subMeters.heatPumpName"), host: "", kind: "shelly_em", channel: 0,
@@ -70,13 +71,17 @@ function Editor({ value, switched, onSave, onCancel, onRemove, busy }: {
           <select className="input" value={m.kind} onChange={(e) => set({ kind: e.target.value as SubMeterData["kind"] })}>
             <option value="shelly_em">{t("devices.subMeters.threePhase")}</option>
             <option value="shelly_em1">{t("devices.subMeters.onePhase")}</option>
+            <option value="shelly_3em_gen1">{t("devices.subMeters.gen1Total")}</option>
+            <option value="shelly_emeter_gen1">{t("devices.subMeters.gen1Channel")}</option>
           </select>
         </Field>
-        <Field label={t("devices.editor.channel")} hint={t("devices.subMeters.channelHint")}>
-          <select className="input" value={m.channel} onChange={(e) => set({ channel: Number(e.target.value) })}>
-            {[0, 1, 2].map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </Field>
+        {m.kind !== "shelly_3em_gen1" && (
+          <Field label={t("devices.editor.channel")} hint={t("devices.subMeters.channelHint")}>
+            <select className="input" value={m.channel} onChange={(e) => set({ channel: Number(e.target.value) })}>
+              {[0, 1, 2].map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </Field>
+        )}
       </details>
       <Button variant="secondary" busy={testing} disabled={!valid} onClick={() => void test()}>{t("devices.subMeters.test")}</Button>
       {result && <Notice kind={result.ok ? "ok" : "warn"}>{result.text}</Notice>}

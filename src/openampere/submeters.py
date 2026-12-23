@@ -11,6 +11,10 @@ never an old value.
 Shelly Gen2 and newer, local RPC API (Shelly's public API documentation):
 - "shelly_em": EM.GetStatus?id=<channel>, total_act_power in W (three-phase profile of the Pro 3EM and 3EM),
 - "shelly_em1": EM1.GetStatus?id=<channel>, act_power in W (one-phase profile, Pro EM, EM Gen3).
+
+First generation (#778), which has no RPC API (Shelly's public Gen1 API documentation):
+- "shelly_3em_gen1": /status, total_power in W (Shelly 3EM, the sum of its three channels),
+- "shelly_emeter_gen1": /emeter/<channel>, power in W (one channel of a Shelly 3EM or Shelly EM).
 """
 
 from __future__ import annotations
@@ -31,7 +35,10 @@ from .runtime import Runtime
 
 log = logging.getLogger(__name__)
 
-KINDS = ("shelly_em", "shelly_em1")
+KINDS = ("shelly_em", "shelly_em1", "shelly_3em_gen1", "shelly_emeter_gen1")
+GEN1 = ("shelly_3em_gen1", "shelly_emeter_gen1")
+POWER_FIELD = {"shelly_em": "total_act_power", "shelly_em1": "act_power", "shelly_3em_gen1": "total_power",
+               "shelly_emeter_gen1": "power"}
 MAX_METERS = 8
 TIMEOUT_S, DEADLINE_S, LIMIT = 4, 6, 16_384
 MAX_W = 100_000  # a larger value is a misreading, not a device in a house
@@ -43,8 +50,8 @@ STALE_S = 120  # a reading older than this (the loop stalled) counts as none
 class SubMeter:
     name: str
     host: str = ""
-    kind: str = "shelly_em"  # shelly_em | shelly_em1
-    channel: int = 0  # the id of the EM or EM1 component
+    kind: str = "shelly_em"  # one of KINDS
+    channel: int = 0  # the id of the EM or EM1 component or the Gen1 channel; unused for shelly_3em_gen1
     heat_pump: bool = True  # shown as a heat pump, otherwise as another device
     consumer: str = ""  # the switched device it measures (e.g. the SG Ready relay of the heat pump), "" for none
     enabled: bool = True
@@ -85,21 +92,37 @@ def validate(raw: object) -> list[SubMeter]:
 
 
 def status_url(m: SubMeter) -> str:
+    if m.kind == "shelly_3em_gen1":
+        return f"http://{m.host}/status"
+    if m.kind == "shelly_emeter_gen1":  # never with reset_totals, that would clear the energy counters
+        return f"http://{m.host}/emeter/{m.channel}"
     method = "EM.GetStatus" if m.kind == "shelly_em" else "EM1.GetStatus"
     return f"http://{m.host}/rpc/{method}?id={m.channel}"
+
+
+def _broken_channel(m: SubMeter, data: dict) -> bool:
+    """A Gen1 Shelly marks a channel that does not measure properly; the sum of the 3EM would then be too low."""
+    channels = data.get("emeters") if m.kind == "shelly_3em_gen1" else [data]
+    return any(isinstance(c, dict) and c.get("is_valid") is False
+               for c in (channels if isinstance(channels, list) else []))
 
 
 def parse_power(m: SubMeter, body: bytes) -> float:
     """The active power in W; ValueError with a text for the owner when the answer holds none."""
     try:
         data = json.loads(body)
-        value = data["total_act_power" if m.kind == "shelly_em" else "act_power"]
+        value = data[POWER_FIELD[m.kind]]
     except (ValueError, TypeError, KeyError):
-        if m.kind == "shelly_em":
+        if m.kind in GEN1:
+            reason = "Das Messgerät liefert keine Leistung. Bitte prüfe unter „Erweitert“ die Messart und den Kanal."
+        elif m.kind == "shelly_em":
             reason = "Das Messgerät liefert keine Leistung. Bitte prüfe den Kanal oder stelle die Messart auf „Einphasig (EM1)“."
         else:
             reason = "Das Messgerät liefert keine Leistung. Bitte prüfe den Kanal oder stelle die Messart auf „Dreiphasig (EM)“."
         raise ValueError(reason) from None
+    if m.kind in GEN1 and _broken_channel(m, data):
+        raise ValueError("Der Shelly meldet, dass einer seiner Messkanäle nicht richtig misst. Bitte prüfe die "
+                         "Messklemmen und die Anzeige in der Shelly-App.")
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
             or abs(value) > MAX_W:
         raise ValueError("Das Messgerät liefert keinen gültigen Wert für die Leistung.")
@@ -121,6 +144,9 @@ def read_power(m: SubMeter) -> float:
     if status == 401:
         raise ValueError("Der Shelly verlangt ein Passwort. Bitte schalte in der Shelly-App unter Einstellungen den "
                          "Passwortschutz (Authentifizierung) aus. OpenAmpere liest nur.")
+    if status == 404:  # another generation of Shelly, or a device that is no Shelly meter
+        raise ValueError("Das Gerät kennt diese Abfrage nicht (HTTP-Status 404). Bitte prüfe unter „Erweitert“ die "
+                         "Messart: Für einen Shelly 3EM oder Shelly EM der 1. Generation gibt es dort eigene Einträge.")
     if status != 200:
         raise ValueError(f"Messgerät nicht erreichbar: das Gerät meldet HTTP-Status {status}.")
     return parse_power(m, body)
