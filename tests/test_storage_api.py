@@ -598,3 +598,18 @@ def test_the_co2_saved_with_values_the_app_would_refuse(tmp_path, date, since):
     runtime.config.co2.car_g_per_km, runtime.config.pv.commissioning_date = 0, date
     co2 = TestClient(create_app(runtime)).get("/api/energy/co2").json()
     assert (co2["pv_wh"], co2["since"], co2["year_km"]) == (5_000_000, since, None)
+
+
+def test_the_co2_saved_when_the_recording_began_this_year(tmp_path):
+    """#792: what the inverter made before is missing in this year's value, so the card names the first day."""
+    storage = Storage(tmp_path / "t.db")
+    runtime = Runtime({}, storage)
+    now = datetime.now(TZ)
+    first = now.timestamp() // 900 * 900 - 900
+    storage.import_energy([{"ts": first, "pv": 1000, "load": 400, "grid_import": 100, "grid_export": 500,
+                            "battery_charge": 200, "battery_discharge": 100, "soc": 50}], "cloud")
+    client = TestClient(create_app(runtime))
+    assert client.get("/api/energy/co2").json()["year_from"] is None  # nothing was counted before
+    runtime.collector.latest = snap(now.timestamp(), 10_000_000, 8_000_000)
+    in_the_year = first >= datetime(now.year, 1, 2, tzinfo=TZ).timestamp()  # not on New Year's Day
+    assert client.get("/api/energy/co2").json()["year_from"] == (first if in_the_year else None)
