@@ -13,7 +13,6 @@ Register facts: power setpoint 1000 (W, read/write), water temperature 1001 and 
 from __future__ import annotations
 
 import asyncio
-import math
 import time
 from dataclasses import dataclass
 
@@ -22,7 +21,7 @@ from pymodbus.exceptions import ModbusException
 
 REG_POWER = 1000
 REG_TEMPERATURE2 = 1030
-SECOND_SENSOR_RETRY_S = 300  # after no answer for it: not a timeout with every reading, but not gone for good
+SECOND_SENSOR_RETRY_S = 300  # after no value for it: not a timeout with every reading, but not gone for good
 STATUS_TEXT = {
     1: "nicht angesteuert", 2: "heizt", 3: "Bereitschaft", 4: "Boost-Heizen", 5: "Wasser hat Zieltemperatur",
     9: "Einrichtung", 20: "Legionellenschutz", 21: "ausgeschaltet", 22: "gesperrt",
@@ -73,7 +72,7 @@ class MyPvHeatingRod:
         self.host, self.port, self.unit, self.timeout = host, port, unit, timeout
         self._client: AsyncModbusTcpClient | None = None
         self._lock = asyncio.Lock()
-        self._second_sensor_from = 0.0  # asked for the second sensor from then on (monotonic); inf: refused
+        self._second_sensor_from = 0.0  # asked for the second sensor from then on (monotonic)
         self._identified = False  # a reading looked like a my-PV rod: only then is the power register written
 
     async def _connected(self) -> AsyncModbusTcpClient:
@@ -107,10 +106,9 @@ class MyPvHeatingRod:
         try:
             response = await client.read_holding_registers(REG_TEMPERATURE2, count=1, device_id=self.unit)
         except ModbusException:
+            response = None
+        if response is None or response.isError():
             self._second_sensor_from = time.monotonic() + SECOND_SENSOR_RETRY_S
-            return None
-        if response.isError():
-            self._second_sensor_from = math.inf
             return None
         value = _celsius(response.registers[0])
         return value if value is not None and TEMPERATURES[0] <= value <= TEMPERATURES[1] else None

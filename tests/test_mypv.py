@@ -176,6 +176,8 @@ class SecondSensorClient(FakeClient):
         self.asked += 1
         if self.second is None:
             raise ModbusException("timeout")
+        if self.second == "refused":
+            return SimpleNamespace(isError=lambda: True, registers=[])
         return SimpleNamespace(isError=lambda: False, registers=[self.second])
 
 
@@ -184,9 +186,10 @@ async def test_values_of_the_second_sensor(word, expected):
     assert (await rod_with(SecondSensorClient(word)).read()).temperature2_c == expected
 
 
-async def test_a_second_sensor_without_an_answer_is_asked_again_later(monkeypatch):
+@pytest.mark.parametrize("answer", [None, "refused"])
+async def test_a_second_sensor_without_a_value_is_asked_again_later(monkeypatch, answer):
     """Not with every reading, which would wait for the timeout each time, but one slow answer must not hide it."""
-    client = SecondSensorClient(None)
+    client = SecondSensorClient(answer)
     rod = rod_with(client)
     for _ in range(2):
         result = await rod.read()
