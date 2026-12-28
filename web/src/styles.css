@@ -272,6 +272,7 @@ html.retro body::after { content: ""; position: fixed; inset: 0; z-index: 50; po
 }
 
 /* ---- daily values ---- */
+.house-picture { display: block; width: 100%; max-height: 240px; object-fit: cover; border-radius: var(--radius-m); margin-bottom: 12px; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tile { background: var(--card); border-radius: var(--radius-m); padding: 14px 16px; }
 .tile-label { font-size: 14px; color: var(--label); display: flex; align-items: center; gap: 8px; }
