@@ -31,6 +31,15 @@ def test_what_the_camera_stored_is_removed():
     assert housepicture.without_metadata(CLEAN) == CLEAN
 
 
+def test_nor_does_anything_between_the_scans_or_after_the_end_stay():
+    """A progressive JPEG has several scans; 0xFF within the pixels is followed by 0 or a restart marker."""
+    first, second = (segment(0xDA, b"\x01") + pixels for pixels in (b"a\xff\x00b\xff\xd0c", b"d"))
+    exif = segment(0xE1, b"Exif GPS")
+    start, table, end = b"\xff\xd8" + JFIF, segment(0xC4, b"table"), b"\xff\xd9"
+    assert (housepicture.without_metadata(start + first + exif + segment(0xFE, b"note") + table + second + end + b"more")
+            == start + first + table + second + end)
+
+
 @pytest.mark.parametrize("data", [b"", b"\x89PNG\r\n", b"<svg onload=x>", CLEAN[:-2], b"\xff\xd8\xff\xd9",
                                   b"\xff\xd8\xff\xe1\xff\xffshort\xff\xd9"])
 def test_only_a_jpeg_is_taken(data):

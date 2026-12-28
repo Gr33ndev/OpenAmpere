@@ -36,7 +36,7 @@ async function smaller(file: File): Promise<string> {
   const image = new Image();
   image.src = await read(file);
   await image.decode();
-  for (let width = Math.min(MAX_WIDTH, image.naturalWidth); width >= 160; width = Math.round(width * 0.75)) {
+  for (let width = Math.min(MAX_WIDTH, image.naturalWidth); width >= Math.min(160, image.naturalWidth); width = Math.round(width * 0.75)) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = Math.max(1, Math.round((image.naturalHeight * width) / image.naturalWidth));

@@ -13,21 +13,36 @@ MAX_BYTES = 500_000  # the app makes the picture smaller before it sends it
 KEPT_APPS = {0xE0, 0xE2, 0xEE}
 COMMENT = 0xFE
 START_OF_SCAN = 0xDA
+END = 0xD9
+
+
+def _next_marker(jpeg: bytes, at: int) -> int:
+    """Where the next marker after the pixels of a scan starts; the end of the data if there is none. A 0xFF within
+    the pixels is followed by 0 or by a restart marker."""
+    while (at := jpeg.find(b"\xff", at)) >= 0:
+        if at + 1 < len(jpeg) and jpeg[at + 1] not in (0x00, 0xFF, *range(0xD0, 0xD8)):
+            return at
+        at += 1
+    return len(jpeg)
 
 
 def without_metadata(jpeg: bytes) -> bytes | None:
-    """The JPEG without what the camera stored in it (Exif with the place, comments). The app draws the picture anew,
-    but some browsers write Exif of their own, and the server must not rely on the app. None: not a JPEG."""
-    if not jpeg.startswith(b"\xff\xd8\xff") or not jpeg.endswith(b"\xff\xd9"):
+    """The JPEG without what the camera stored in it (Exif with the place, comments), also between the scans of a
+    progressive one, and without anything after its end. The app draws the picture anew, but some browsers write Exif
+    of their own, and the server must not rely on the app. None: not a JPEG."""
+    if not jpeg.startswith(b"\xff\xd8\xff"):
         return None
-    out, at = bytearray(jpeg[:2]), 2
-    while at + 4 <= len(jpeg):
-        marker, length = jpeg[at + 1], int.from_bytes(jpeg[at + 2:at + 4], "big")
+    out, at, scans = bytearray(jpeg[:2]), 2, 0
+    while at + 2 <= len(jpeg) and jpeg[at] == 0xFF:
+        marker = jpeg[at + 1]
+        if marker == END:
+            return bytes(out + jpeg[at:at + 2]) if scans else None
+        length = int.from_bytes(jpeg[at + 2:at + 4], "big")
         end = at + 2 + length
-        if jpeg[at] != 0xFF or length < 2 or end > len(jpeg):
-            break
-        if marker == START_OF_SCAN:  # the picture itself, up to the end
-            return bytes(out + jpeg[at:])
+        if length < 2 or end > len(jpeg):
+            return None
+        if marker == START_OF_SCAN:  # its pixels follow, up to the next marker
+            scans, end = scans + 1, _next_marker(jpeg, end)
         if not (marker == COMMENT or 0xE0 <= marker <= 0xEF) or marker in KEPT_APPS:
             out += jpeg[at:end]
         at = end
