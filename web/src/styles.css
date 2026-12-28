@@ -626,7 +626,7 @@ details.help ul { padding-left: 18px; margin: 6px 0; }
 /* key figures */
 .key-figures { display: flex; flex-direction: column; gap: 10px; }
 .key-title { font-size: 13px; font-weight: 600; color: var(--label); }
-.key-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.key-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: start; }
 .key-row > div { display: flex; flex-direction: column; gap: 2px; }
 .key-row strong { font-size: 21px; font-weight: 700; }
 .key-label { font-size: 13px; color: var(--label); display: flex; align-items: center; gap: 6px; }
