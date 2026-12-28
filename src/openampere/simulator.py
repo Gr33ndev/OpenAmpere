@@ -646,7 +646,8 @@ class SimulatedRct:
     """RCT Power Storage DC over RCT's own protocol on TCP (#646), on the same energy model: answers a READ of a known
     object with RESPONSE (LONG_RESPONSE for text) and nothing for an unknown one, like the device. Writes are not taken.
     `requests` keeps every object id asked for; `silent` makes it accept connections but answer nothing; without `battery` it answers the
-    battery objects like a Power Inverter (#795): a state of charge of 0.5, everything else 0."""
+    battery objects like a Power Inverter (#795): a state of charge of 0.5, a voltage, and
+    everything else 0."""
 
     def __init__(self, *, serial: str = "SIMRCT00000001", silent: bool = False, battery: bool = True) -> None:
         from .drivers.rct import protocol
@@ -674,7 +675,8 @@ class SimulatedRct:
             "soc_min": e.min_soc / 100, "soc_max": e.max_soc / 100,
         }
         if not self.battery:
-            values.update({name: 0.0 for name in values if name.startswith("battery_")}, battery_soc=0.5)
+            values.update({name: 0.0 for name in values if name.startswith("battery_")}, battery_soc=0.5,
+                          battery_voltage=75.0)
         return values
 
     def answer(self, oid: int) -> bytes:

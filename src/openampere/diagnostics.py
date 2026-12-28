@@ -107,13 +107,13 @@ def reset_on_time(reset: dict, tz) -> bool:
 
 
 def _rct_battery(driver) -> dict:
-    """What an RCT inverter without a battery is recognised by (#795): the voltage, and whether the energy counters of
+    """What an RCT inverter without a battery is recognised by (#795): state of health, voltage, and whether the energy counters of
     the battery are 0, without their values. Nothing for another device."""
     last = getattr(driver, "last_values", None)
     if getattr(driver, "KEY", None) != "rct" or not last:
         return {}
     voltage = last.get("battery_voltage")
-    return {"battery": {"none": driver.no_battery, "soc": last.get("battery_soc"),
+    return {"battery": {"none": driver.no_battery, "soc": last.get("battery_soc"), "soh": last.get("battery_soh"),
                         "voltage": None if voltage is None else round(voltage, 1),
                         **{f"{name}_is_zero": None if last.get(name) is None else last[name] == 0
                            for name in ("battery_charge_total", "battery_discharge_total")}}}

@@ -326,18 +326,21 @@ async def test_an_inverter_without_battery_shows_none():
     assert settings.min_soc is None and settings.max_soc is None
 
 
+NEVER_USED = {"battery_charge_total": 0.0, "battery_discharge_total": 0.0}
+
+
 @pytest.mark.parametrize(("values", "none"), [
-    ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0, "battery_voltage": 0.0}, True),
-    ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0, "battery_voltage": 300.0}, False),  # a new battery
-    ({"battery_charge_total": 9000.0, "battery_discharge_total": 8000.0, "battery_voltage": 0.0}, False),  # switched off
-    ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0}, None),  # a missing answer says nothing
-    ({"battery_charge_total": 0.0, "battery_voltage": 0.0}, None), ({}, None)])
+    ({**NEVER_USED, "battery_soh": 0.0, "battery_voltage": 75.0}, True),  # as an owner's inverter without one answers
+    ({**NEVER_USED, "battery_soh": 1.0, "battery_voltage": 300.0}, False),  # a new battery
+    ({"battery_charge_total": 9000.0, "battery_discharge_total": 8000.0, "battery_soh": 0.0}, False),  # switched off
+    ({**NEVER_USED, "battery_voltage": 0.0}, True), ({**NEVER_USED, "battery_voltage": 75.0}, None),  # no state of health
+    (NEVER_USED, None), ({"battery_charge_total": 0.0, "battery_soh": 0.0}, None), ({}, None)])  # missing answers
 def test_when_there_is_no_battery(values, none):
     assert without_battery(values) is none
 
 
 async def test_a_missing_answer_does_not_bring_the_battery_back(monkeypatch):
-    """#795: one reading without the battery voltage must not show the 50 % again."""
+    """#795: one reading without the state of health must not show the 50 % again."""
     sim = sunny(SimulatedRct(battery=False))
     monkeypatch.setattr("openampere.drivers.rct.driver.ANSWER_WAIT_S", 0.3)
     server, port = await serve(sim)
@@ -346,11 +349,11 @@ async def test_a_missing_answer_does_not_bring_the_battery_back(monkeypatch):
         try:
             await driver.read()
             known = sim.answer
-            monkeypatch.setattr(sim, "answer", lambda oid: b"" if oid == OBJECTS["battery_voltage"][0] else known(oid))
+            monkeypatch.setattr(sim, "answer", lambda oid: b"" if oid == OBJECTS["battery_soh"][0] else known(oid))
             snap = await driver.read()
         finally:
             await driver.close()
-    assert "battery_voltage" not in driver.last_values
+    assert "battery_soh" not in driver.last_values
     assert driver.no_battery and snap.battery_soc is None
 
 
@@ -360,7 +363,7 @@ async def test_an_incomplete_first_reading_shows_no_battery_yet(monkeypatch, bat
     one never answers, after a few readings."""
     sim = sunny(SimulatedRct(battery=battery))
     monkeypatch.setattr("openampere.drivers.rct.driver.ANSWER_WAIT_S", 0.3)
-    known, silent = sim.answer, {OBJECTS["battery_voltage"][0], OBJECTS["battery_charge_total"][0],
+    known, silent = sim.answer, {OBJECTS["battery_voltage"][0], OBJECTS["battery_soh"][0], OBJECTS["battery_charge_total"][0],
                                  OBJECTS["battery_discharge_total"][0]}
     monkeypatch.setattr(sim, "answer", lambda oid: b"" if oid in silent else known(oid))
     server, port = await serve(sim)
@@ -384,10 +387,10 @@ async def test_the_report_says_why_a_further_inverter_has_no_battery(tmp_path):
     extra = ExtraCollector(ExtraInverter(id="wr2", host="192.0.2.1", driver="rct"), driver, runtime.storage, 5)
     runtime.collector.extras = [extra]
     assert "battery" not in Diagnostics(runtime)._extras(False)[0]  # nothing read yet
-    driver.last_values = {"battery_soc": 0.5, "battery_voltage": 0.0, "battery_charge_total": 0.0}
+    driver.last_values = {"battery_soc": 0.5, "battery_soh": 0.0, "battery_voltage": 75.0, "battery_charge_total": 0.0}
     driver.no_battery = True
     assert Diagnostics(runtime)._extras(False)[0]["battery"] == {
-        "none": True, "soc": 0.5, "voltage": 0.0, "battery_charge_total_is_zero": True,
+        "none": True, "soc": 0.5, "soh": 0.0, "voltage": 75.0, "battery_charge_total_is_zero": True,
         "battery_discharge_total_is_zero": None}
 
 
