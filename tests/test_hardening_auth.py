@@ -37,6 +37,7 @@ PUBLIC_READS = {
     "/api/grid/export-limit", "/api/import/cloud", "/api/outages", "/api/storage", "/api/live", "/api/energy/summary",
     "/api/tariffs", "/api/update", "/api/billing", "/api/charging", "/api/devices", "/api/devices/energy",
     "/api/devices/power", "/api/surplus-order", "/api/consumers",  # consumers: switch addresses hidden without login
+    "/api/energy/co2",  # from the energy, the first year and the commissioning date, all readable above (#792)
     "/api/submeters",  # measuring devices: names, addresses and power, like the switched devices (#751)
     "/api/wallbox/models", "/api/wallboxes",  # wallboxes: local key never sent, device ID hidden without login
     "/api/cars",  # cars (#401): password never sent; login, VIN end and odometer only with login
