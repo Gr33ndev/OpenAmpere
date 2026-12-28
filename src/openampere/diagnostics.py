@@ -752,13 +752,16 @@ class Diagnostics:
         return [outage for _since, outage in sorted(found, key=lambda item: item[0])][-5:]
 
     def _not_charging(self) -> list[Check]:
-        """What was seen the last time the battery did not charge although it was told to (#801); empty if never."""
-        seen = self.runtime.storage.get_meta(NOT_CHARGING)
-        if not seen:
-            return []
+        """What was seen the last time a battery did not charge although it was told to (#801), one check per inverter
+        (its id, not the owner's name for it); empty if never."""
+        kept = self.runtime.storage.get_meta(NOT_CHARGING) or {}
+        return [self._not_charging_check(inverter, seen) for inverter, seen in kept.items()]
+
+    @staticmethod
+    def _not_charging_check(inverter: str, seen: dict) -> Check:
         watts = lambda key: None if seen.get(key) is None else round(seen[key], -2)  # noqa: E731
         shown = lambda value, unit: "unbekannt" if value is None else f"{value:g} {unit}"  # noqa: E731
-        details = {key: seen.get(key) for key in ("after_s", "further_inverter", "soc")}
+        details = {key: seen.get(key) for key in ("after_s", "soc")}
         details |= {key: watts(key) for key in ("wanted_w", "battery_w", "grid_w")}
         parts = [f"{privacy.ago(time.time() - seen['ts'])} nach {seen['after_s']} s abgebrochen",
                  f"gewünscht {shown(details['wanted_w'], 'W')}", f"Speicher {shown(details['battery_w'], 'W')} "
@@ -772,9 +775,11 @@ class Diagnostics:
         elif error := seen.get("command_error"):
             details["command_error"] = error
             parts.append(f"Ladebefehl nicht lesbar: {error}")
-        return [Check("not_charging", "Speicher lud trotz Befehl nicht", "info", "; ".join(parts), details,
-                      "So sah es aus, kurz bevor OpenAmpere das Laden aus dem Netz abgebrochen hat. Tritt das "
-                      "wieder auf, teile bitte diesen Bericht.")]
+        further = "" if inverter == "main" else f" (Wechselrichter {inverter})"
+        return Check("not_charging" + ("" if inverter == "main" else f"_{inverter}"),
+                     f"Speicher lud trotz Befehl nicht{further}", "info", "; ".join(parts), details,
+                     "So sah es aus, kurz bevor OpenAmpere das Laden aus dem Netz abgebrochen hat. Tritt das "
+                     "wieder auf, teile bitte diesen Bericht.")
 
     def _history_checks(self) -> list[Check]:
         """What OpenAmpere observed while polling; needs no connection right now."""

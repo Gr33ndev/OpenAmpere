@@ -67,7 +67,8 @@ HOLD_COVERED_W = 50
 HOLD_PAUSE_S = 300  # #725: after PV let the battery go, not held again before this pause
 REMOTE_COMMAND = "remote_command"  # meta: OpenAmpere's last remote command and when it ended it (#135, #141)
 REMOTE_COMMANDS_EXTRA = "remote_command_extra"  # meta: the same for each further inverter, by its id (#619)
-NOT_CHARGING = "grid_charging_failed"  # meta: what was seen when the battery did not charge, for the diagnostics (#801)
+NOT_CHARGING = "grid_charging_failed"  # meta: what was seen when a battery did not charge, by inverter (#801)
+REPORT_WITHIN_S = 5  # the inverter gets this long to tell what it does before charging is switched off
 AFTER_CONNECT_S = 600  # after a new connection, look this long for OpenAmpere's values brought back by the inverter
 STARTED = "Laden gestartet"  # start of the result logged when charging starts, see tick()
 # meta of 0.23.1, which raised the backup reserve for grid charging (#315, rolled back in #320): a reserve still raised
@@ -789,15 +790,16 @@ class GridCharging:
         """What the inverter reported while it did not charge: after the stop its settings are the owner's again, and a
         diagnostics report could not explain it (#801). Only reads, and never keeps the stop from happening."""
         seen = {"ts": time.time(), "after_s": round(now - self.started_at), "wanted_w": power_w,
-                "further_inverter": self.source is not None, "soc": snap.battery_soc,
+                "soc": snap.battery_soc,
                 "battery_w": snap.battery_power, "grid_w": snap.grid_power}
         report = getattr(self.collector.driver, "charge_report", None)
         try:
             if report is not None:
-                seen["command"] = await report()
+                seen["command"] = await asyncio.wait_for(report(), REPORT_WITHIN_S)
         except Exception as err:  # noqa: BLE001 - only for the report
-            seen["command_error"] = friendly_error(err)
-        self.runtime.storage.set_meta(NOT_CHARGING, seen)
+            seen["command_error"] = "keine Antwort in der Zeit" if isinstance(err, TimeoutError) else friendly_error(err)
+        inverter = self.source.entry.id if self.source is not None else "main"
+        self.runtime.storage.set_meta(NOT_CHARGING, {**(self.runtime.storage.get_meta(NOT_CHARGING) or {}), inverter: seen})
 
     async def _waits_at_reserve(self, soc: float | None) -> bool:
         """The battery is at (or just above) its reserve, where some switch themselves off and take a while to accept
