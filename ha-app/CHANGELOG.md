@@ -4,6 +4,12 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.50.0 (2026-12-28)
+
+### Neu
+
+- **inverters:** Let the owner say that a further inverter has no battery (#808)
+
 ## 0.49.0 (2026-12-28)
 
 ### Neu
@@ -190,19 +196,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 - **deps:** Update Python dependencies (#645)
 - Seed the energy model in the enphase and senec tests (#643)
 - **deps-web:** Bump @playwright/test from 1.64.1 to 1.65.0 in /web (#634)
-
-## 0.43.0 (2026-11-14)
-
-### Neu
-
-- **diagnostics:** Show whether a foxess h3 has a meter 2 for external pv (#637)
-
-### Behoben
-
-- **solarmax:** Show day values and energy history without "Connectivity+" (#638)
-
-### Weitere Änderungen
-
-- **deps-web:** Bump @biomejs/biome from 2.6.4 to 2.6.6 in /web (#633)
-- **deps-web:** Bump the vite group in /web with 2 updates (#632)
-- Require 70 % test coverage of new backend lines (#631)
