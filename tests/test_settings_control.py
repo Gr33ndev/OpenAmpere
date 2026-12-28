@@ -284,6 +284,18 @@ async def test_a_smartbox_overwriting_after_the_first_check_is_found_by_the_seco
     from openampere import control as control_module
     from openampere.control import BatteryControl
     monkeypatch.setattr(control_module, "VERIFY_AFTER_S", (0.2, 0.8))
+    after_write, without_finding, overwritten = control_module.after_write, [], asyncio.Event()
+
+    async def in_order():
+        """The second check only after the overwrite, however slow the runner is."""
+        turn = 0
+        async for _ in after_write():
+            turn += 1
+            if turn == 2:
+                await overwritten.wait()
+            yield
+            without_finding.append(turn)
+    monkeypatch.setattr(control_module, "after_write", in_order)
     sim, server, port = await start_sim()
     async with server:
         runtime = Runtime({}, Storage(tmp_path / "t.db"))
@@ -294,12 +306,14 @@ async def test_a_smartbox_overwriting_after_the_first_check_is_found_by_the_seco
             await wait_connected(runtime)
             battery = BatteryControl(runtime)
             assert (await battery.write({"min_soc_on_grid": 40}))["result"] == "ok"
-            await asyncio.sleep(0.4)
+            await wait_for(lambda: without_finding, "the first check after the write")
             assert battery.external_change is None  # the first check found our value
             sim.regs[sim.map.settings["min_soc_on_grid"].address] = 15
             sim.on_write(sim.map.settings["min_soc_on_grid"].address)
+            overwritten.set()
             await wait_for(lambda: battery.external_change, "the second check after the write")
             assert battery.external_change == {"expected": {"min_soc_on_grid": 40}, "found": {"min_soc_on_grid": 15}}
+            assert without_finding == [1]
             assert runtime.storage.last_overwrite(0)["settings"] == ["min_soc_on_grid"]
         finally:
             await runtime.collector.stop()
