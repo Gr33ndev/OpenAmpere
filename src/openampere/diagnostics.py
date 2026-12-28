@@ -659,7 +659,8 @@ class Diagnostics:
         old = age is not None and age > stale_after
         if old:  # the device stopped answering: these are not the values of now
             summary = f"Letzte Werte von vor {age // 60} min: {summary}"
-        return Check("rct_values", title, "warn" if old else "info", summary, {"values": values, "missing": missing, "age_s": age},
+        return Check("rct_values", title, "warn" if old else "info", summary, {"values": values, "missing": missing, "age_s": age,
+                                                                              "no_battery": getattr(driver, "no_battery", False)},
                      hint="OpenAmpere liest diesen Wechselrichter nach dem Protokoll von RCT, aber noch ohne "
                           "Bestätigung von einem echten Gerät. Vergleiche Batterie- und Netzleistung mit der RCT-App "
                           "und schreib uns, ob die Vorzeichen stimmen.")

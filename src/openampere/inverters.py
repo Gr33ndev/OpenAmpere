@@ -153,6 +153,8 @@ class ExtraCollector(Collector):
         count = max(self.input_count, len(snap.pv_inputs))
         has_pv = bool(self.has_pv) or snap.pv_power is not None
         has_battery = bool(self.has_battery) or snap.battery_soc is not None or snap.battery_power is not None
+        if getattr(self.driver, "no_battery", False):  # known to have none, whatever was kept before (#795)
+            has_battery = False
         if (count, has_pv, has_battery) != (self.input_count, self.has_pv, self.has_battery):
             self.input_count, self.has_pv, self.has_battery = count, has_pv, has_battery
             try:
