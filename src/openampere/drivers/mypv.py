@@ -13,6 +13,8 @@ Register facts: power setpoint 1000 (W, read/write), water temperature 1001 and 
 from __future__ import annotations
 
 import asyncio
+import math
+import time
 from dataclasses import dataclass
 
 from pymodbus.client import AsyncModbusTcpClient
@@ -20,6 +22,7 @@ from pymodbus.exceptions import ModbusException
 
 REG_POWER = 1000
 REG_TEMPERATURE2 = 1030
+SECOND_SENSOR_RETRY_S = 300  # after no answer for it: not a timeout with every reading, but not gone for good
 STATUS_TEXT = {
     1: "nicht angesteuert", 2: "heizt", 3: "Bereitschaft", 4: "Boost-Heizen", 5: "Wasser hat Zieltemperatur",
     9: "Einrichtung", 20: "Legionellenschutz", 21: "ausgeschaltet", 22: "gesperrt",
@@ -70,14 +73,13 @@ class MyPvHeatingRod:
         self.host, self.port, self.unit, self.timeout = host, port, unit, timeout
         self._client: AsyncModbusTcpClient | None = None
         self._lock = asyncio.Lock()
-        self._second_sensor = True  # False once the rod did not answer for it: not asked again over this connection
+        self._second_sensor_from = 0.0  # asked for the second sensor from then on (monotonic); inf: refused
         self._identified = False  # a reading looked like a my-PV rod: only then is the power register written
 
     async def _connected(self) -> AsyncModbusTcpClient:
         if self._client is None:
             self._client = AsyncModbusTcpClient(self.host, port=self.port, timeout=self.timeout, retries=0,
                                                 reconnect_delay=0)
-            self._second_sensor = True
         if not self._client.connected and not await self._client.connect():
             self._client.close()
             self._client = None
@@ -100,15 +102,15 @@ class MyPvHeatingRod:
 
     async def _read_second(self, client: AsyncModbusTcpClient) -> float | None:
         """The external sensor of an AC ELWA 2. A request of its own: a rod without this register works as before."""
-        if not self._second_sensor:
+        if time.monotonic() < self._second_sensor_from:
             return None
         try:
             response = await client.read_holding_registers(REG_TEMPERATURE2, count=1, device_id=self.unit)
         except ModbusException:
-            self._second_sensor = False
+            self._second_sensor_from = time.monotonic() + SECOND_SENSOR_RETRY_S
             return None
         if response.isError():
-            self._second_sensor = False
+            self._second_sensor_from = math.inf
             return None
         value = _celsius(response.registers[0])
         return value if value is not None and TEMPERATURES[0] <= value <= TEMPERATURES[1] else None

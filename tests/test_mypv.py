@@ -3,6 +3,7 @@
 """State and register handling of my-PV heating rods (#238)."""
 
 import asyncio
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -183,11 +184,14 @@ async def test_values_of_the_second_sensor(word, expected):
     assert (await rod_with(SecondSensorClient(word)).read()).temperature2_c == expected
 
 
-async def test_a_second_sensor_without_an_answer_is_not_asked_again():
-    """Otherwise every reading would wait for its timeout."""
+async def test_a_second_sensor_without_an_answer_is_asked_again_later(monkeypatch):
+    """Not with every reading, which would wait for the timeout each time, but one slow answer must not hide it."""
     client = SecondSensorClient(None)
     rod = rod_with(client)
     for _ in range(2):
         result = await rod.read()
         assert (result.temperature_c, result.temperature2_c) == (45.0, None)
     assert client.asked == 1
+    client.second, later = 550, time.monotonic() + 301
+    monkeypatch.setattr("openampere.drivers.mypv.time", SimpleNamespace(monotonic=lambda: later))
+    assert (await rod.read()).temperature2_c == 55.0
