@@ -51,12 +51,6 @@
   "inputName": {
     "stringNumber": "String {number}"
   },
-  "inverterCards": {
-    "missingHint": "While an inverter sends no current values for a short time, the overview shows no total for solar power and batteries. A total without it would be too low.",
-    "leftOutHint": "“{name}” has not answered for a few minutes. Until it answers again, OpenAmpere does not add it to solar power and batteries. What it produced or stored in that time is missing from the report. Check that it is switched on and reachable in the network. If it got a new address, enter it under More → Connection → Further inverters.",
-    "inFirstLine": "“{name}” (included in the first inverter): solar {pv} · battery {soc}",
-    "inFirstOffline": "“{name}” (included in the first inverter) is not answering right now. The sums are not affected."
-  },
   "offGridNotice": {
     "batteryLastsAbout": "Battery {soc}, lasts about {duration} at the current consumption.",
     "batterySoc": "Battery {soc}.",
@@ -76,10 +70,6 @@
     "buttonB": "B",
     "lives": "♥ × 30",
     "unlocked": "30 extra lives unlocked!"
-  },
-  "secondInverterHint": {
-    "hint": "Your storage system measures {power} for a second PV inverter right now (often called “Meter B” or “Meter 2”). OpenAmpere counts it only once you set it up; until then its power is missing from generation and consumption.",
-    "title": "Second inverter?"
   },
   "storageNotice": {
     "failing": "OpenAmpere has not been able to store readings since {time}. Until this is fixed, they are missing from the history and the reports.",
@@ -106,6 +96,10 @@
     "report": "The report shows days, weeks and years. Tap a chart for the exact values.",
     "title": "How to read the overview"
   },
+  "secondInverterHint": {
+    "hint": "Your storage system measures {power} for a second PV inverter right now (often called “Meter B” or “Meter 2”). OpenAmpere counts it only once you set it up; until then its power is missing from generation and consumption.",
+    "title": "Second inverter?"
+  },
   "wrongDevice": {
     "title": "Since {time}, another device answers at the inverter's address.",
     "text": "Its serial number is {found}, your system has {expected}. OpenAmpere neither reads nor controls it, so no setting ends up on someone else's device. If the tablet or server is in another network right now, there is nothing to do: back in your own network, OpenAmpere connects by itself. If your inverter was replaced, confirm the new one.",
@@ -116,5 +110,11 @@
     "acceptConfirm": "Take over",
     "noSerialHint": "This device reports no serial number. So OpenAmpere can no longer check later whether the same device still answers at the address. Best give it a fixed IP address in your router.",
     "titleNamed": "Since {time}, another device answers at the address of “{name}”."
+  },
+  "inverterCards": {
+    "missingHint": "While an inverter sends no current values for a short time, the overview shows no total for solar power and batteries. A total without it would be too low.",
+    "leftOutHint": "“{name}” has not answered for a few minutes. Until it answers again, OpenAmpere does not add it to solar power and batteries. What it produced or stored in that time is missing from the report. Check that it is switched on and reachable in the network. If it got a new address, enter it under More → Connection → Further inverters.",
+    "inFirstLine": "“{name}” (included in the first inverter): solar {pv} · battery {soc}",
+    "inFirstOffline": "“{name}” (included in the first inverter) is not answering right now. The sums are not affected."
   }
 }

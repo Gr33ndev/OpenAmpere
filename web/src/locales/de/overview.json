@@ -51,12 +51,6 @@
   "inputName": {
     "stringNumber": "Modulfeld {number}"
   },
-  "inverterCards": {
-    "missingHint": "Liefert ein Wechselrichter für kurze Zeit keine aktuellen Werte, zeigt die Übersicht keine Summe für Solarleistung und Speicher. Eine Summe ohne ihn wäre zu niedrig.",
-    "leftOutHint": "„{name}“ antwortet seit einigen Minuten nicht. Bis er wieder antwortet, zählt OpenAmpere ihn nicht zu Solarleistung und Speicher dazu. Was er in der Zeit erzeugt oder gespeichert hat, fehlt in der Auswertung. Prüfe, ob er eingeschaltet und im Netzwerk erreichbar ist. Hat er eine neue Adresse bekommen, trage sie unter Mehr → Verbindung → Weitere Wechselrichter ein.",
-    "inFirstLine": "„{name}“ (im ersten Wechselrichter enthalten): Solar {pv} · Speicher {soc}",
-    "inFirstOffline": "„{name}“ (im ersten Wechselrichter enthalten) antwortet gerade nicht. Die Summen sind davon nicht betroffen."
-  },
   "offGridNotice": {
     "batteryLastsAbout": "Speicher {soc}, reicht beim jetzigen Verbrauch etwa {duration}.",
     "batterySoc": "Speicher {soc}.",
@@ -76,10 +70,6 @@
     "buttonB": "B",
     "lives": "♥ × 30",
     "unlocked": "30 Extraleben freigeschaltet!"
-  },
-  "secondInverterHint": {
-    "hint": "Dein Speicher misst gerade {power} für einen zweiten PV-Wechselrichter (oft „Meter B“ oder „Zähler 2“ genannt). OpenAmpere zählt ihn erst mit, wenn du ihn einrichtest; bis dahin fehlt seine Leistung bei Erzeugung und Verbrauch.",
-    "title": "Zweiter Wechselrichter?"
   },
   "storageNotice": {
     "failing": "OpenAmpere kann seit {time} keine Messwerte speichern. Bis das behoben ist, fehlen sie im Verlauf und in den Auswertungen.",
@@ -106,6 +96,10 @@
     "report": "In der Auswertung siehst du Tage, Wochen und Jahre. Tippe auf ein Diagramm für die genauen Werte.",
     "title": "So liest du die Übersicht"
   },
+  "secondInverterHint": {
+    "hint": "Dein Speicher misst gerade {power} für einen zweiten PV-Wechselrichter (oft „Meter B“ oder „Zähler 2“ genannt). OpenAmpere zählt ihn erst mit, wenn du ihn einrichtest; bis dahin fehlt seine Leistung bei Erzeugung und Verbrauch.",
+    "title": "Zweiter Wechselrichter?"
+  },
   "wrongDevice": {
     "title": "Unter der Adresse des Wechselrichters antwortet seit {time} ein anderes Gerät.",
     "text": "Seine Seriennummer ist {found}, deine Anlage hat {expected}. OpenAmpere liest und steuert es nicht, damit keine Einstellung an einem fremden Gerät landet. Ist das Tablet oder der Server gerade in einem anderen Netzwerk, musst du nichts tun: Zurück im eigenen Netzwerk verbindet sich OpenAmpere von selbst. Hast du den Wechselrichter tauschen lassen, bestätige den neuen.",
@@ -116,5 +110,11 @@
     "acceptConfirm": "Übernehmen",
     "noSerialHint": "Dieses Gerät meldet keine Seriennummer. OpenAmpere kann deshalb später nicht mehr prüfen, ob unter der Adresse noch dasselbe Gerät antwortet. Gib ihm im Router am besten eine feste IP-Adresse.",
     "titleNamed": "Unter der Adresse von „{name}“ antwortet seit {time} ein anderes Gerät."
+  },
+  "inverterCards": {
+    "missingHint": "Liefert ein Wechselrichter für kurze Zeit keine aktuellen Werte, zeigt die Übersicht keine Summe für Solarleistung und Speicher. Eine Summe ohne ihn wäre zu niedrig.",
+    "leftOutHint": "„{name}“ antwortet seit einigen Minuten nicht. Bis er wieder antwortet, zählt OpenAmpere ihn nicht zu Solarleistung und Speicher dazu. Was er in der Zeit erzeugt oder gespeichert hat, fehlt in der Auswertung. Prüfe, ob er eingeschaltet und im Netzwerk erreichbar ist. Hat er eine neue Adresse bekommen, trage sie unter Mehr → Verbindung → Weitere Wechselrichter ein.",
+    "inFirstLine": "„{name}“ (im ersten Wechselrichter enthalten): Solar {pv} · Speicher {soc}",
+    "inFirstOffline": "„{name}“ (im ersten Wechselrichter enthalten) antwortet gerade nicht. Die Summen sind davon nicht betroffen."
   }
 }
