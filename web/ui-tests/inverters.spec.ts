@@ -98,8 +98,10 @@ test("a further inverter can be marked as having no battery", async ({ page }) =
   });
   await open(page, "more/connection");
   const garage = page.getByTestId("inverter-wr2");
-  await expect(garage.getByText("Nutzbare Speichergröße")).toBeVisible();
+  await garage.getByRole("textbox").nth(1).fill("viel");
+  await expect(garage.getByText("Bitte die Speichergröße als Zahl")).toBeVisible();
   await garage.getByRole("switch", { name: "Hat keinen Speicher" }).click();
+  await expect(garage.getByText("Bitte die Speichergröße als Zahl")).toHaveCount(0);  // no field, no complaint about it
   await expect(garage.getByText("Nutzbare Speichergröße")).toHaveCount(0);
   expect(await layoutProblems(page)).toEqual([]);
   await garage.getByRole("button", { name: "Speichern" }).click();

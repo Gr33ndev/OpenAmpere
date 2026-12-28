@@ -135,7 +135,8 @@ function ExtraCard({ entry, number, item, disabled, onSave, onRemove }: {
     setNoBattery(!!entry.no_battery); setMode(entry.connection_mode);
     setTimeoutValue(entry.timeout); setRegisterMap(entry.register_map); setReadFunction(entry.read_function);
   }, [entry]);
-  const capacityValue = parseCapacity(capacity);
+  // without a battery the size field is hidden: what was typed there neither counts nor keeps the card from saving
+  const capacityValue = noBattery ? entry.capacity_kwh : parseCapacity(capacity);
   const dirty = name.trim() !== entry.name || capacityValue !== entry.capacity_kwh || grid !== entry.own_grid || inFirst !== !!entry.in_first
     || noBattery !== !!entry.no_battery
     || mode !== entry.connection_mode || timeout !== entry.timeout || registerMap !== entry.register_map
