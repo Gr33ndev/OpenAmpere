@@ -223,6 +223,14 @@ class SajDriver(ModbusDevice):
         """What a release needs now, also after a command that failed half way (set_remote_power returned nothing)."""
         return dict(self._remote) if self._remote else None
 
+    async def charge_report(self) -> dict:
+        """OpenAmpere's charge slot as the inverter reports it, for the diagnostics when the battery does not charge
+        (#801). No times: only how long the slot still runs on the inverter's clock."""
+        mask, slot, app_mode, outside = await self._charge_state()
+        return {"slot_on": bool(mask & SLOT_BIT), "slot_ours": bool(self._remote and holds_ours(slot, self._remote)),
+                "slot_minutes_left": minutes_left(await self._clock(), slot), "slot_power_percent": slot[2] & 0xFF,
+                "app_mode": app_mode, "outside": outside}
+
     async def adopt_remote_restore(self, restore: dict) -> None:
         """After a restart, before the first charging command: takes over what was kept while OpenAmpere's slot still
         charges, so a new work mode is kept for the end of charging as before the restart (#497)."""

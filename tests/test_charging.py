@@ -6,6 +6,7 @@ from datetime import datetime
 import pytest
 
 from openampere.charging import GridCharging
+from openampere.diagnostics import Diagnostics
 from openampere.runtime import Runtime
 from openampere.storage import QUARTER, Storage
 
@@ -421,6 +422,8 @@ async def test_a_battery_that_does_not_charge_at_all_still_stops_grid_charging(t
             await charging.tick(now=10_100)
             assert not charging.active and "lädt trotz Befehl nicht" in (charging.last_error or "")
             assert not charging.settings.enabled
+            seen = runtime.storage.get_meta("grid_charging_failed")["main"]  # for the diagnostics (#801)
+            assert (seen["after_s"], seen["wanted_w"], round(seen["soc"])) == (100, 3000, 50) and "command" not in seen
         finally:
             await runtime.collector.stop()
 
@@ -1029,3 +1032,31 @@ def test_ready_by_a_quarter_hour(tmp_path):
     now = datetime(2026, 6, 1, 20, 0, tzinfo=runtime.tz).timestamp()
     assert charging._deadline(now, 5.75) == datetime(2026, 6, 2, 5, 45, tzinfo=runtime.tz).timestamp()
     assert charging._deadline(now, 20.25) == datetime(2026, 6, 1, 20, 15, tzinfo=runtime.tz).timestamp()
+
+
+@pytest.mark.parametrize("hangs", [False, True])
+async def test_a_report_that_cannot_be_read_does_not_keep_charging_on(tmp_path, monkeypatch, hangs):
+    """#801: what is kept for the diagnostics must never get in the way of switching off."""
+    sim, server, runtime, charging = await charging_session(tmp_path)
+
+    monkeypatch.setattr("openampere.charging.REPORT_WITHIN_S", 0.1)
+
+    async def no_answer():
+        if hangs:
+            await asyncio.sleep(3600)
+        raise ConnectionError("no answer")
+    async with server:
+        try:
+            await battery(runtime, sim, 50, 0)
+            await charging.tick(now=10_000)
+            monkeypatch.setattr(runtime.collector.driver, "charge_report", no_answer, raising=False)
+            await charging.tick(now=10_100)
+            assert not charging.active and not charging.settings.enabled
+            assert runtime.storage.get_meta("grid_charging_failed")["main"]["command_error"]
+            kept = runtime.storage.get_meta("grid_charging_failed")
+            runtime.storage.set_meta("grid_charging_failed", {**kept, "second": kept["main"]})  # one per inverter
+            first, second = Diagnostics(runtime)._not_charging()
+            assert "nicht lesbar" in first.summary and (first.id, second.id) == ("not_charging", "not_charging_second")
+            assert "second" in second.title
+        finally:
+            await runtime.collector.stop()
