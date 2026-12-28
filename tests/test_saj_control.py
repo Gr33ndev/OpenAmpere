@@ -12,6 +12,7 @@ from openampere import control as control_module
 from openampere.charging import REMOTE_COMMAND, GridCharging
 from openampere.config import validate
 from openampere.control import BatteryControl, ExportLimitControl
+from openampere.diagnostics import Diagnostics
 from openampere.drivers import registry
 from openampere.drivers.base import DeviceInfo
 from openampere.drivers.modbus import ModbusTransientError
@@ -607,3 +608,31 @@ def test_only_a_foxess_brings_its_values_back():
     assert _comes_back(registry.create("saj", "127.0.0.1", 502, 1, timeout=3)) is False
     # the automatic driver while it detects the device (again): ConnectionError, not AttributeError
     assert _comes_back(registry.AutoDriver("127.0.0.1", 502)) is False
+
+
+async def test_what_was_seen_when_the_battery_did_not_charge_is_in_the_diagnostics(tmp_path):
+    """#801: after the stop the owner's settings are back, so the report could not tell why it did not charge."""
+    sim = SajSimulatedInverter(max_connections=3)
+    server, runtime = await connected_runtime(tmp_path, sim)
+    charging = GridCharging(runtime)
+    diagnostics = Diagnostics(runtime)
+    try:
+        assert not diagnostics._not_charging()
+        charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 0, "window_end": 0,
+                       "target_soc": 100, "power_w": 3000})
+        await charging.tick(now=10_000)
+        assert charging.active
+        snap = runtime.collector.own
+        snap.battery_soc, snap.battery_power, snap.grid_power = 50.0, 40.0, 730.0
+        await charging._keep_what_was_seen(10_100, snap, 3000)
+        await charging.stop("test")
+        [check] = diagnostics._not_charging()
+        assert check.details["command"] == {"slot_on": True, "slot_ours": True, "slot_power_percent": 30, "app_mode": 1,
+                                            "outside": 1, "slot_minutes_left": check.details["command"]["slot_minutes_left"]}
+        assert (check.details["after_s"], check.details["wanted_w"], check.details["battery_w"],
+                check.details["grid_w"], check.details["soc"]) == (100, 3000, 0, 700, 50.0)
+        assert "Ladezeit an (von OpenAmpere" in check.summary and "Netz 700 W" in check.summary
+        assert "ts" not in check.details  # when the owner charges is nobody's business
+    finally:
+        await runtime.collector.stop()
+        server.close()

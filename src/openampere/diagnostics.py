@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
 from . import logs, privacy
-from .charging import REMOTE_COMMAND, REMOTE_TIMEOUT_S, STARTED
+from .charging import NOT_CHARGING, REMOTE_COMMAND, REMOTE_TIMEOUT_S, STARTED
 from .collector import DAILY_RESETS
 from .drivers.foxess.registers import REMOTE_OURS, remote_target
 from .drivers.modbus import ModbusIllegalError, ModbusReadError, ModbusTransientError
@@ -751,9 +751,34 @@ class Diagnostics:
                           | ({"inverter": source} if source else {})))
         return [outage for _since, outage in sorted(found, key=lambda item: item[0])][-5:]
 
+    def _not_charging(self) -> list[Check]:
+        """What was seen the last time the battery did not charge although it was told to (#801); empty if never."""
+        seen = self.runtime.storage.get_meta(NOT_CHARGING)
+        if not seen:
+            return []
+        watts = lambda key: None if seen.get(key) is None else round(seen[key], -2)  # noqa: E731
+        shown = lambda value, unit: "unbekannt" if value is None else f"{value:g} {unit}"  # noqa: E731
+        details = {key: seen.get(key) for key in ("after_s", "further_inverter", "soc")}
+        details |= {key: watts(key) for key in ("wanted_w", "battery_w", "grid_w")}
+        parts = [f"{privacy.ago(time.time() - seen['ts'])} nach {seen['after_s']} s abgebrochen",
+                 f"gewünscht {shown(details['wanted_w'], 'W')}", f"Speicher {shown(details['battery_w'], 'W')} "
+                 f"bei {shown(seen.get('soc'), '%')}", f"Netz {shown(details['grid_w'], 'W')}"]
+        if command := seen.get("command"):
+            details["command"] = command
+            parts.append(f"Ladezeit {'an' if command['slot_on'] else 'aus'} "
+                         f"({'von OpenAmpere' if command['slot_ours'] else 'mit fremden Werten'}, noch "
+                         f"{command['slot_minutes_left']} min, {command['slot_power_percent']} %), Betriebsart "
+                         f"{command['app_mode']}, außerhalb der Ladezeiten {command['outside']}")
+        elif error := seen.get("command_error"):
+            details["command_error"] = error
+            parts.append(f"Ladebefehl nicht lesbar: {error}")
+        return [Check("not_charging", "Speicher lud trotz Befehl nicht", "info", "; ".join(parts), details,
+                      "So sah es aus, kurz bevor OpenAmpere das Laden aus dem Netz abgebrochen hat. Tritt das "
+                      "wieder auf, teile bitte diesen Bericht.")]
+
     def _history_checks(self) -> list[Check]:
         """What OpenAmpere observed while polling; needs no connection right now."""
-        checks: list[Check] = []
+        checks = self._not_charging()
         # 8. daily counter reset times (observed passively)
         tz = self.runtime.tz
         resets = self.runtime.storage.get_meta(DAILY_RESETS) or []
