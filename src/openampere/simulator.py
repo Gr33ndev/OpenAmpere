@@ -645,20 +645,21 @@ class SimulatedSenec:
 class SimulatedRct:
     """RCT Power Storage DC over RCT's own protocol on TCP (#646), on the same energy model: answers a READ of a known
     object with RESPONSE (LONG_RESPONSE for text) and nothing for an unknown one, like the device. Writes are not taken.
-    `requests` keeps every object id asked for; `silent` makes it accept connections but answer nothing."""
+    `requests` keeps every object id asked for; `silent` makes it accept connections but answer nothing; without `battery` it answers the
+    battery objects like a Power Inverter (#795): a state of charge of 0.5, everything else 0."""
 
-    def __init__(self, *, serial: str = "SIMRCT00000001", silent: bool = False) -> None:
+    def __init__(self, *, serial: str = "SIMRCT00000001", silent: bool = False, battery: bool = True) -> None:
         from .drivers.rct import protocol
         self.p = protocol
         self.energy = EnergyModel()
-        self.serial, self.silent = serial, silent
+        self.serial, self.silent, self.battery = serial, silent, battery
         self.requests: list[int] = []
         self.model = "RCT Power Storage DC"
 
     def values(self) -> dict:
         e = self.energy
         pv = e.pv_inputs_w + [0.0] * (2 - len(e.pv_inputs_w))
-        return {
+        values = {
             "inverter_sn": self.serial, "svnversion": "SIM-1.0",
             "dc_a_power": pv[0], "dc_b_power": pv[1], "dc_a_voltage": 520.0 if pv[0] else 0.0,
             "dc_b_voltage": 480.0 if pv[1] else 0.0, "house_power": e.house_w, "grid_power": e.grid_w,
@@ -672,6 +673,9 @@ class SimulatedRct:
             "battery_discharge_total": 180_000 + e.totals["battery_discharge"],
             "soc_min": e.min_soc / 100, "soc_max": e.max_soc / 100,
         }
+        if not self.battery:
+            values.update({name: 0.0 for name in values if name.startswith("battery_")}, battery_soc=0.5)
+        return values
 
     def answer(self, oid: int) -> bytes:
         from .drivers.rct.driver import NAMES, OBJECTS

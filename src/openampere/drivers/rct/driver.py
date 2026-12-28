@@ -36,6 +36,8 @@ DEFAULT_PORT = 8899
 MODBUS_PORT = 502  # the setup's default: stands for the device's own port
 ANSWER_WAIT_S = 2.0  # how long a read waits for the answers after its last request
 DETECT_WAIT_S = 3.0  # the first answer on a new connection may take longer (the WiFi board)
+UNDECIDED_READS = 3  # so many first readings may leave open whether there is a battery (#795), then one is assumed
+BATTERY_VOLTAGE_MIN = 50.0  # V; a Power Battery has far more, less is no battery
 
 # name: (object id, type), names as RCT's document calls the objects
 OBJECTS: dict[str, tuple[int, str]] = {
@@ -94,6 +96,8 @@ class RctDriver:
         self._lock = asyncio.Lock()
         self.info: DeviceInfo | None = None
         self.expected_serial: str | None = None  # the owner's inverter, set by the collector (#567)
+        self.no_battery: bool | None = None  # whether the inverter has none (#795); None: not known yet
+        self._undecided = 0  # readings in a row that left it open
         self.last_values: dict = {}  # the values of the last read, for the diagnostics (no extra request)
         self.last_values_at: float | None = None
 
@@ -188,7 +192,15 @@ class RctDriver:
             raise RctNotAnswering("Der RCT-Wechselrichter antwortet gerade nicht. OpenAmpere fragt ihn in Kürze "
                                   "wieder.")
         self.last_values, self.last_values_at = values, time.time()
-        return to_snapshot(values, self.last_values_at)
+        known = without_battery(values)
+        if known is not None:  # an answer missing in one reading does not bring the battery back
+            self.no_battery = known
+        elif self.no_battery is None:
+            # after a start: no battery is shown until it is known, but not for good (an object may never answer)
+            self._undecided += 1
+            if self._undecided >= UNDECIDED_READS:
+                self.no_battery = False
+        return to_snapshot(values, self.last_values_at, self.no_battery is not False)
 
     async def disconnect(self) -> None:
         await self._drop()
@@ -199,6 +211,8 @@ class RctDriver:
     # ---- display only -------------------------------------------------------
 
     async def read_settings(self) -> BatterySettings:
+        if self.no_battery:
+            return BatterySettings()
         values = await self._query(("soc_min", "soc_max"))
         return BatterySettings(min_soc=whole_percent(values.get("soc_min")),
                                max_soc=whole_percent(values.get("soc_max")))
@@ -263,7 +277,22 @@ def whole_percent(fraction) -> int | None:
     return None if fraction is None else round(fraction * 100)
 
 
-def to_snapshot(values: dict, timestamp: float) -> Snapshot:
+def without_battery(values: dict) -> bool | None:
+    """Whether the inverter has no battery (#795), None if that cannot be told: it answers the battery objects all the same, the state of charge with
+    0.5. No energy ever went into or out of one, and there is no battery voltage. A battery that is only switched off
+    keeps its counters, a new one that never charged has a voltage."""
+    counters = [values.get("battery_charge_total"), values.get("battery_discharge_total")]
+    voltage = values.get("battery_voltage")
+    if any(counters) or (voltage is not None and abs(voltage) >= BATTERY_VOLTAGE_MIN):
+        return False
+    return None if voltage is None or None in counters else True
+
+
+def to_snapshot(values: dict, timestamp: float, no_battery: bool = False) -> Snapshot:
+    if no_battery:
+        # the energy counters stay: 0 Wh is right, and the consumption is worked out with them
+        values = {name: v for name, v in values.items() if not name.startswith("battery_") or name.endswith("_total")}
+
     def value(name: str) -> float | None:
         found = values.get(name)
         return round(float(found), 1) if isinstance(found, (int, float)) else None

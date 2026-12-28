@@ -106,6 +106,19 @@ def reset_on_time(reset: dict, tz) -> bool:
     return reset.get("since", reset["ts"]) < midnight + RESET_ON_TIME_S
 
 
+def _rct_battery(driver) -> dict:
+    """What an RCT inverter without a battery is recognised by (#795): the voltage, and whether the energy counters of
+    the battery are 0, without their values. Nothing for another device."""
+    last = getattr(driver, "last_values", None)
+    if getattr(driver, "KEY", None) != "rct" or not last:
+        return {}
+    voltage = last.get("battery_voltage")
+    return {"battery": {"none": driver.no_battery, "soc": last.get("battery_soc"),
+                        "voltage": None if voltage is None else round(voltage, 1),
+                        **{f"{name}_is_zero": None if last.get(name) is None else last[name] == 0
+                           for name in ("battery_charge_total", "battery_discharge_total")}}}
+
+
 class Diagnostics:
     def __init__(self, runtime: Runtime) -> None:
         self.runtime = runtime
@@ -339,7 +352,8 @@ class Diagnostics:
                            "connection": {"mode": entry.connection_mode, "timeout_s": entry.timeout},
                            "own_grid": entry.own_grid, "in_first": entry.in_first, "capacity_known": entry.capacity_kwh > 0, "device": info,
                            "connected": extra.connected, "last_error": extra.last_error,
-                           "wrong_device": extra.wrong_device, "fresh": extra.fresh()})
+                           "wrong_device": extra.wrong_device, "fresh": extra.fresh(),
+                           **_rct_battery(extra.driver)})
         return extras
 
     def _not_connected(self) -> Check:
@@ -659,7 +673,8 @@ class Diagnostics:
         old = age is not None and age > stale_after
         if old:  # the device stopped answering: these are not the values of now
             summary = f"Letzte Werte von vor {age // 60} min: {summary}"
-        return Check("rct_values", title, "warn" if old else "info", summary, {"values": values, "missing": missing, "age_s": age},
+        return Check("rct_values", title, "warn" if old else "info", summary, {"values": values, "missing": missing, "age_s": age,
+                                                                              **_rct_battery(driver)},
                      hint="OpenAmpere liest diesen Wechselrichter nach dem Protokoll von RCT, aber noch ohne "
                           "Bestätigung von einem echten Gerät. Vergleiche Batterie- und Netzleistung mit der RCT-App "
                           "und schreib uns, ob die Vorzeichen stimmen.")
