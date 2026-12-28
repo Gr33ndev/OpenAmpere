@@ -3,7 +3,7 @@
 /** Property-based tests (fast-check) of pure functions: rules that must hold for any input, not only for the
  *  examples in the other tests (#203). They need no browser, so they run in one project only. */
 import { expect, test } from "@playwright/test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { csv, FORMULA } from "../src/csv";
 import { decimalInput, parseDecimal, parseWatts } from "../src/decimal";
 import { nextDay, zonedTime } from "../src/zoned";
