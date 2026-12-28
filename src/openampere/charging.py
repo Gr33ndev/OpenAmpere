@@ -915,7 +915,7 @@ class AllGridCharging:
         not in `keep` while its collector still runs."""
         for inverter_id, charger in list(self._extra.items()):
             if inverter_id not in keep:
-                await charger.stop("Wechselrichter entfernt oder als Teil des ersten markiert")
+                await charger.stop("Wechselrichter entfernt, als Teil des ersten oder ohne Speicher markiert")
 
     @property
     def settings(self) -> ChargingSettings:

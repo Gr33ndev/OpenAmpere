@@ -91,6 +91,32 @@ test("further inverters are listed in the settings, changed and removed", async 
   expect(bodies[1].inverters).toEqual([]);
 });
 
+test("a further inverter can be marked as having no battery", async ({ page }) => {  // #807
+  const bodies: Settings["values"][] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PUT" && request.url().endsWith("/api/settings")) bodies.push(request.postDataJSON());
+  });
+  await open(page, "more/connection");
+  const garage = page.getByTestId("inverter-wr2");
+  await garage.getByRole("textbox").nth(1).fill("viel");
+  await expect(garage.getByText("Bitte die Speichergröße als Zahl")).toBeVisible();
+  await garage.getByRole("switch", { name: "Hat keinen Speicher" }).click();
+  await expect(garage.getByText("Bitte die Speichergröße als Zahl")).toHaveCount(0);  // no field, no complaint about it
+  await expect(garage.getByText("Nutzbare Speichergröße")).toHaveCount(0);
+  expect(await layoutProblems(page)).toEqual([]);
+  await garage.getByRole("button", { name: "Speichern" }).click();
+  await expect.poll(() => bodies.length).toBe(1);
+  expect(bodies[0].inverters).toEqual([expect.objectContaining({ id: "wr2", no_battery: true })]);
+});
+
+test("the battery settings leave out an inverter without a battery", async ({ page, api }) => {
+  const status = await demoRequest<Status>("GET", "/api/status");
+  api.override("/api/status", { ...status, inverters: (status.inverters ?? []).map((i) => ({ ...i, no_battery: i.id === "wr2" })) });
+  await open(page, "devices/battery");
+  await expect(page.getByText("20 %").first()).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Wechselrichter" })).toHaveCount(0);
+});
+
 test("adding a further inverter starts with the search in the network", async ({ page }) => {
   await open(page, "more/connection");
   await page.getByRole("button", { name: "Weiteren Wechselrichter hinzufügen" }).click();

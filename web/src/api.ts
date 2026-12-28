@@ -75,6 +75,8 @@ export type ExtraInverter = {
   own_grid: boolean;
   /** its values are already in the first inverter's (a parallel system): shown, not added */
   in_first: boolean;
+  /** the owner says it has no battery: what it reports about one is left out (#807) */
+  no_battery: boolean;
   rated_power_w: number;
   rated_power_reported_w: number;
 };
@@ -143,6 +145,7 @@ export type InverterStatus = {
   capacity_kwh: number;
   own_grid: boolean;
   in_first?: boolean;
+  no_battery?: boolean;
   stale?: boolean;
 };
 

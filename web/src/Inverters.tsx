@@ -17,7 +17,7 @@ function newEntry(found: Detected): ExtraInverter {
   return {
     name: "", driver: found.driver as ExtraInverter["driver"],
     host: found.host, port: found.port, unit: found.unit, register_map: "auto", read_function: "auto", timeout: 3,
-    connection_mode: "persistent", capacity_kwh: 0, own_grid: false, in_first: false, rated_power_w: 0, rated_power_reported_w: 0,
+    connection_mode: "persistent", capacity_kwh: 0, own_grid: false, in_first: false, no_battery: false, rated_power_w: 0, rated_power_reported_w: 0,
   };
 }
 
@@ -124,17 +124,21 @@ function ExtraCard({ entry, number, item, disabled, onSave, onRemove }: {
   const [capacity, setCapacity] = useState(capacityText(entry.capacity_kwh));
   const [grid, setGrid] = useState(entry.own_grid);
   const [inFirst, setInFirst] = useState(!!entry.in_first);
+  const [noBattery, setNoBattery] = useState(!!entry.no_battery);
   const [mode, setMode] = useState(entry.connection_mode);
   const [timeout, setTimeoutValue] = useState(entry.timeout);
   const [registerMap, setRegisterMap] = useState(entry.register_map);
   const [readFunction, setReadFunction] = useState(entry.read_function);
   const [removing, setRemoving] = useState(false);
   useEffect(() => {
-    setName(entry.name); setCapacity(capacityText(entry.capacity_kwh)); setGrid(entry.own_grid); setInFirst(!!entry.in_first); setMode(entry.connection_mode);
+    setName(entry.name); setCapacity(capacityText(entry.capacity_kwh)); setGrid(entry.own_grid); setInFirst(!!entry.in_first);
+    setNoBattery(!!entry.no_battery); setMode(entry.connection_mode);
     setTimeoutValue(entry.timeout); setRegisterMap(entry.register_map); setReadFunction(entry.read_function);
   }, [entry]);
-  const capacityValue = parseCapacity(capacity);
+  // without a battery the size field is hidden: what was typed there neither counts nor keeps the card from saving
+  const capacityValue = noBattery ? entry.capacity_kwh : parseCapacity(capacity);
   const dirty = name.trim() !== entry.name || capacityValue !== entry.capacity_kwh || grid !== entry.own_grid || inFirst !== !!entry.in_first
+    || noBattery !== !!entry.no_battery
     || mode !== entry.connection_mode || timeout !== entry.timeout || registerMap !== entry.register_map
     || readFunction !== entry.read_function;
   const foxess = (item?.device?.driver ?? entry.driver) === "foxess";
@@ -149,10 +153,14 @@ function ExtraCard({ entry, number, item, disabled, onSave, onRemove }: {
         <input className="input" value={name} maxLength={30} disabled={disabled} placeholder={inverterName("", number - 1)}
           onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label={t("settings.inverters.capacity")} hint={t("settings.inverters.capacityHint")}>
-        <div className="input-unit"><input className="input" inputMode="decimal" value={capacity} disabled={disabled}
-          onChange={(e) => setCapacity(e.target.value)} /><span>kWh</span></div>
-      </Field>
+      <SwitchRow label={t("settings.inverters.noBattery")} hint={t("settings.inverters.noBatteryHint")} checked={noBattery}
+        disabled={disabled} onChange={setNoBattery} />
+      {!noBattery && (
+        <Field label={t("settings.inverters.capacity")} hint={t("settings.inverters.capacityHint")}>
+          <div className="input-unit"><input className="input" inputMode="decimal" value={capacity} disabled={disabled}
+            onChange={(e) => setCapacity(e.target.value)} /><span>kWh</span></div>
+        </Field>
+      )}
       {capacityValue === null && <Notice kind="error">{t("settings.inverters.capacityInvalid")}</Notice>}
       <SwitchRow label={t("settings.inverters.inFirst")} hint={t("settings.inverters.inFirstHint")} checked={inFirst}
         disabled={disabled} onChange={setInFirst} />
@@ -191,6 +199,7 @@ function ExtraCard({ entry, number, item, disabled, onSave, onRemove }: {
       </details>
       <Button variant="secondary" disabled={disabled || !dirty || capacityValue === null}
         onClick={() => void onSave({ ...entry, name: name.trim(), capacity_kwh: capacityValue ?? 0, own_grid: grid, in_first: inFirst,
+          no_battery: noBattery,
           connection_mode: mode, timeout, register_map: registerMap, read_function: readFunction })}>
         {t("common.save")}
       </Button>
@@ -231,12 +240,12 @@ export function InverterHints({ snap }: { snap: Snapshot | null }) {
 export function InverterPicker({ status, value, onChange }: {
   status: Status | null; value: string; onChange: (id: string) => void;
 }) {
-  const items = status?.inverters ?? [];
-  if (items.length < 2) return null;
+  const all = status?.inverters ?? [];
+  if (all.filter((item) => !item.no_battery).length < 2) return null;
   return (
     <Field label={t("settings.inverters.pickerLabel")} hint={t("settings.inverters.pickerHint")}>
       <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-        {items.map((item, index) => (
+        {all.map((item, index) => item.no_battery ? null : (
           <option key={item.id} value={item.id} disabled={!!item.device && !item.device.supports_control}>
             {inverterName(item.name, index)}
             {item.device && !item.device.supports_control ? ` (${t("settings.inverters.readOnly")})` : ""}
