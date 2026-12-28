@@ -547,3 +547,8 @@ def test_the_whole_running_time(tmp_path):
     devices = client.get("/api/devices/energy", params=params).json()
     assert [(e["ts"], e["values"]) for e in devices["entries"]] == [(starts[0], [100]), (starts[1], [140])]
     assert devices["totals_wh"] == [240]
+    # anything finer would read the quarter hours of all years into memory
+    for path in ("energy/timeline", "pv/inputs", "devices/energy"):
+        for finer in ({"resolution": "month"}, {}):
+            answer = client.get(f"/api/{path}", params={"period": "all", **finer})
+            assert answer.status_code == 400 and "nur Werte pro Jahr" in answer.json()["detail"]
