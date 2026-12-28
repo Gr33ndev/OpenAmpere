@@ -4,6 +4,32 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.49.0 (2026-12-28)
+
+### Neu
+
+- **report:** Show the co2 saved as trees and kilometres (#799)
+- **consumers:** Show the second temperature sensor of an ac elwa 2 (#802)
+- **diagnostics:** Keep what was seen when the battery did not charge (#803)
+- **web:** Show an optional picture of the owner's house (#798)
+- **report:** Show the whole running time in the analysis (#797)
+- **devices:** Read the first-generation shelly 3em and em (#780)
+
+### Behoben
+
+- **rct:** Recognise a missing battery by its state of health (#804)
+- **rct:** Show no battery for an inverter without one (#796)
+- **cars:** Show the right way through the eu data act portal (#779)
+
+### Weitere Änderungen
+
+- Wait for results and connect from a port nobody shares (#806)
+- **deps-web:** Update playwright, fast-check and typescript (#790)
+- **deps:** Update habluetooth requirement from <10 to <11 (#784)
+- **deps-web:** Bump the vite group in /web with 2 updates (#782)
+- **deps-web:** Bump @biomejs/biome from 2.6.11 to 2.6.12 in /web (#787)
+- **governance:** Say who takes over when the maintainer is gone (#777)
+
 ## 0.48.1 (2026-12-22)
 
 ### Behoben
@@ -180,22 +206,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 - **deps-web:** Bump @biomejs/biome from 2.6.4 to 2.6.6 in /web (#633)
 - **deps-web:** Bump the vite group in /web with 2 updates (#632)
 - Require 70 % test coverage of new backend lines (#631)
-
-## 0.42.0 (2026-11-12)
-
-### Neu
-
-- Support more than one inverter per installation (#620)
-
-### Behoben
-
-- **mtec:** Skip the connection test and say in the setup that the module takes one connection (#629)
-- **web:** Offer pulling the smartbox's network cable to free the wallbox (#625)
-
-### Weitere Änderungen
-
-- **devices:** Record port, framing, unit id and the single connection of an m-tec gen3 (#627)
-- Confirm the old smartbox blocks the FoxESS charger on a second system (#623)
-- **devices:** Record owner confirmations for saj, solarmax, go-e and m-tec (#618)
-- **cars:** Use long refresh tokens in the bmw fake service (#614)
-- **deps:** Update Python dependencies (#612)

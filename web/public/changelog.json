@@ -1,6 +1,81 @@
 {
   "versions": [
     {
+      "version": "0.49.0",
+      "date": "2026-12-28",
+      "first": false,
+      "groups": {
+        "feat": [
+          {
+            "scope": "report",
+            "text": "Show the co2 saved as trees and kilometres (#799)"
+          },
+          {
+            "scope": "consumers",
+            "text": "Show the second temperature sensor of an ac elwa 2 (#802)"
+          },
+          {
+            "scope": "diagnostics",
+            "text": "Keep what was seen when the battery did not charge (#803)"
+          },
+          {
+            "scope": "web",
+            "text": "Show an optional picture of the owner's house (#798)"
+          },
+          {
+            "scope": "report",
+            "text": "Show the whole running time in the analysis (#797)"
+          },
+          {
+            "scope": "devices",
+            "text": "Read the first-generation shelly 3em and em (#780)"
+          }
+        ],
+        "fix": [
+          {
+            "scope": "rct",
+            "text": "Recognise a missing battery by its state of health (#804)"
+          },
+          {
+            "scope": "rct",
+            "text": "Show no battery for an inverter without one (#796)"
+          },
+          {
+            "scope": "cars",
+            "text": "Show the right way through the eu data act portal (#779)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": null,
+            "text": "Wait for results and connect from a port nobody shares (#806)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Update playwright, fast-check and typescript (#790)"
+          },
+          {
+            "scope": "deps",
+            "text": "Update habluetooth requirement from <10 to <11 (#784)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump the vite group in /web with 2 updates (#782)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump @biomejs/biome from 2.6.11 to 2.6.12 in /web (#787)"
+          },
+          {
+            "scope": "governance",
+            "text": "Say who takes over when the maintainer is gone (#777)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.48.1",
       "date": "2026-12-22",
       "first": false,
