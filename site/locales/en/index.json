@@ -27,7 +27,7 @@
     "liveTitle": "Live view",
     "liveText": "What the roof is producing right now, what the house is using, whether the battery is charging and whether power is going to the grid.",
     "reportTitle": "Report",
-    "reportText": "History per day, week, month, year and for the whole running time with self-sufficiency, self-consumption and estimated savings.",
+    "reportText": "History per day, week, month, year and for the whole running time with self-sufficiency, self-consumption, estimated savings and avoided CO₂.",
     "stringsTitle": "Module strings and temperatures",
     "stringsText": "Yield for each side of the roof separately, plus the temperatures of the inverter and the battery.",
     "batteryTitle": "Battery and backup power",
