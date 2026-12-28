@@ -92,7 +92,7 @@ Registers, behaviour and sources per device: [docs/devices/](devices/README.md) 
 
 | Device / model | Connection | Read | Control | Notes |
 |---|---|---|---|---|
-| my-PV AC ELWA-E, AC ELWA 2, AC THOR | Modbus TCP, port 502, unit id 1 | Power setpoint (1000), water temperature (1001), target temperature (1002), status (1003) | Power setpoint only (register 1000), continuously by solar surplus, optionally with cheap grid power | In the heater's web interface set the control type to "Modbus TCP" and the control timeout a little longer than OpenAmpere's interval; without a new value the heater switches off. OpenAmpere writes no other register, as the manufacturer asks not to write others frequently. Tested with a simulator. |
+| my-PV AC ELWA-E, AC ELWA 2, AC THOR | Modbus TCP, port 502, unit id 1 | Power setpoint (1000), water temperature (1001), target temperature (1002), status (1003), second sensor of an AC ELWA 2 (1030) | Power setpoint only (register 1000), continuously by solar surplus, optionally with cheap grid power | In the heater's web interface set the control type to "Modbus TCP" and the control timeout a little longer than OpenAmpere's interval; without a new value the heater switches off. OpenAmpere writes no other register, as the manufacturer asks not to write others frequently. Tested with a simulator. |
 
 ## Relays and switched devices
 
