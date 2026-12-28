@@ -203,6 +203,8 @@ export type Settings = {
     "pv.external_name": string;
     "battery.capacity_kwh": number;
     "battery.max_charge_kw": number;
+    "co2.grid_g_per_kwh": number;
+    "co2.car_g_per_km": number;
     "updates.check": boolean;
     "updates.auto": boolean;
     "grid.feed_in_rule": FeedInRule;

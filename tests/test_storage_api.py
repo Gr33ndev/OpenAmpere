@@ -552,3 +552,64 @@ def test_the_whole_running_time(tmp_path):
         for finer in ({"resolution": "month"}, {}):
             answer = client.get(f"/api/{path}", params={"period": "all", **finer})
             assert answer.status_code == 400 and "nur Werte pro Jahr" in answer.json()["detail"]
+
+
+def test_the_co2_saved(tmp_path):
+    """#792: the whole generation and this year's times the owner's factor, as beeches and as kilometres."""
+    storage = Storage(tmp_path / "t.db")
+    runtime = Runtime({}, storage)
+    client = TestClient(create_app(runtime))
+    now = datetime.now(TZ)
+    assert client.get("/api/energy/co2").json()["pv_wh"] == 0  # nothing yet: the app shows no card
+
+    row = {"load": 400, "grid_import": 100, "grid_export": 500, "battery_charge": 200, "battery_discharge": 100, "soc": 50}
+    this_year = datetime(now.year, 1, 1, tzinfo=TZ).timestamp()
+    storage.import_energy([{"ts": ts, "pv": 1_000_000, **row}
+                           for ts in (datetime(now.year - 1, 6, 1, 12, tzinfo=TZ).timestamp(), this_year)], "cloud")
+    co2 = client.get("/api/energy/co2").json()
+    assert (co2["pv_wh"], co2["since"], co2["year"], co2["year_from"]) == (2_000_000, now.year - 1, now.year, None)
+    assert co2["co2_kg"] == pytest.approx(688) and co2["year_co2_kg"] == pytest.approx(344)
+    assert co2["beeches"] == pytest.approx(688 / 12.5) and co2["year_km"] == pytest.approx(344_000 / 165)
+
+    # the inverter counted before OpenAmpere recorded: since when is only known with the commissioning date
+    runtime.collector.latest = snap(now.timestamp(), 10_000_000, 8_000_000)
+    assert [client.get("/api/energy/co2").json()[k] for k in ("pv_wh", "since")] == [10_000_000, None]
+    runtime.config.pv.commissioning_date = "2020-06-01"
+    runtime.config.co2.grid_g_per_kwh, runtime.config.co2.car_g_per_km = 400, 200
+    co2 = client.get("/api/energy/co2").json()
+    assert (co2["since"], co2["co2_kg"], co2["year_km"]) == (2020, pytest.approx(4000), pytest.approx(2000))
+
+
+def test_the_co2_saved_while_the_inverter_does_not_answer(tmp_path):
+    """#792: the total does not shrink to the recorded part when the inverter is off, e.g. at night after a restart."""
+    storage = Storage(tmp_path / "t.db")
+    client = TestClient(create_app(Runtime({}, storage)))
+    assert storage.pv_counter() is None
+    storage._quarter = {"ts": 0, "totals": {"pv": 5_000_000}}
+    assert client.get("/api/energy/co2").json()["pv_wh"] == 5_000_000
+
+
+@pytest.mark.parametrize(("date", "since"), [("", None), ("June 2020", None), ("2020-06-01", 2020)])
+def test_the_co2_saved_with_values_the_app_would_refuse(tmp_path, date, since):
+    """#792: config.yaml and environment variables are not checked against the limits of the app."""
+    storage = Storage(tmp_path / "t.db")
+    runtime = Runtime({}, storage)
+    storage._quarter = {"ts": 0, "totals": {"pv": 5_000_000}}
+    runtime.config.co2.car_g_per_km, runtime.config.pv.commissioning_date = 0, date
+    co2 = TestClient(create_app(runtime)).get("/api/energy/co2").json()
+    assert (co2["pv_wh"], co2["since"], co2["year_km"]) == (5_000_000, since, None)
+
+
+def test_the_co2_saved_when_the_recording_began_this_year(tmp_path):
+    """#792: what the inverter made before is missing in this year's value, so the card names the first day."""
+    storage = Storage(tmp_path / "t.db")
+    runtime = Runtime({}, storage)
+    now = datetime.now(TZ)
+    first = now.timestamp() // 900 * 900 - 900
+    storage.import_energy([{"ts": first, "pv": 1000, "load": 400, "grid_import": 100, "grid_export": 500,
+                            "battery_charge": 200, "battery_discharge": 100, "soc": 50}], "cloud")
+    client = TestClient(create_app(runtime))
+    assert client.get("/api/energy/co2").json()["year_from"] is None  # nothing was counted before
+    runtime.collector.latest = snap(now.timestamp(), 10_000_000, 8_000_000)
+    in_the_year = first >= datetime(now.year, 1, 2, tzinfo=TZ).timestamp()  # not on New Year's Day
+    assert client.get("/api/energy/co2").json()["year_from"] == (first if in_the_year else None)

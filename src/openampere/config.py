@@ -123,6 +123,14 @@ class PvConfig:
 
 
 @dataclass
+class Co2Config:
+    """Factors of the card "CO₂-Ersparnis" (#792), both rough estimates the owner can change."""
+
+    grid_g_per_kwh: float = 344.0  # German electricity mix 2025, estimated (Umweltbundesamt, Climate Change 16/2026)
+    car_g_per_km: float = 165.0  # about 7 l of petrol per 100 km
+
+
+@dataclass
 class BatteryConfig:
     capacity_kwh: float = 0.0  # usable capacity of the home battery; 0 = unknown
     # highest charging power the battery allows (datasheet, often lower for small batteries); 0 = unknown
@@ -216,6 +224,7 @@ class Config:
     pv: PvConfig = field(default_factory=PvConfig)
     grid: GridConfig = field(default_factory=GridConfig)
     battery: BatteryConfig = field(default_factory=BatteryConfig)
+    co2: Co2Config = field(default_factory=Co2Config)
     updates: UpdatesConfig = field(default_factory=UpdatesConfig)
     notify: NotifyConfig = field(default_factory=NotifyConfig)
     evcc: EvccConfig = field(default_factory=EvccConfig)
@@ -266,6 +275,8 @@ EDITABLE: dict[str, tuple] = {
     "pv.external_name": ("str", 30),
     "battery.capacity_kwh": ("float", 0, 200),
     "battery.max_charge_kw": ("float", 0, 50),
+    "co2.grid_g_per_kwh": ("float", 0, 2000),
+    "co2.car_g_per_km": ("float", 1, 1000),
     "updates.check": ("bool",),
     "updates.auto": ("bool",),
     "grid.feed_in_rule": ("choice", "unknown", "limit_60", "limit_70", "operator", "none"),
@@ -502,6 +513,7 @@ LABELS = {
     "pv.input_names": "Namen der Modulfelder",
     "pv.commissioning_date": "Inbetriebnahme", "pv.external": "Zweiter Wechselrichter",
     "pv.external_name": "Name des zweiten Wechselrichters",
+    "co2.grid_g_per_kwh": "CO₂ je Kilowattstunde", "co2.car_g_per_km": "CO₂ je Kilometer",
     "timezone": "Zeitzone", "notify.ntfy_url": "ntfy-Adresse", "evcc.url": "evcc-Adresse",
     "cloud.api_key": "API-Schlüssel der EKD-Cloud",
     "evcc.password": "Admin-Passwort von evcc", "notify.ntfy_token": "ntfy-Zugangs-Token",

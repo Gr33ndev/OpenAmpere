@@ -57,6 +57,23 @@
     "defaultLabel": "Chart",
     "time": "Time"
   },
+  "co2Card": {
+    "avoided": "CO₂ avoided with {energy} of solar power",
+    "beeches": "beeches would need a year to bind this much CO₂",
+    "car": "CO₂ of your car",
+    "carHint": "The value is in the German registration certificate part I, field V.7. 165 g/km is about 7 litres of petrol per 100 km.",
+    "defaultMix": "{grid} g CO₂/kWh is the German electricity mix of 2025 (Umweltbundesamt, estimated).",
+    "edit": "Change the values for the CO₂ savings",
+    "km": "CO₂-neutral this year with your car",
+    "kmSince": "CO₂-neutral since {date} with your car",
+    "mix": "CO₂ of grid electricity",
+    "mixHint": "344 g/kWh is the German electricity mix of 2025. Your electricity supplier states the value of your tariff on the bill.",
+    "note": "Rough estimate: solar generation × {grid} g CO₂/kWh. A beech binds about {beech} kg of CO₂ a year (Wald-Zentrum, University of Münster). Car kilometres: the CO₂ saved divided by {car} g CO₂/km.",
+    "since": "since {year}",
+    "sinceDate": "of that since {date}",
+    "thisYear": "of that in {year}",
+    "title": "CO₂ savings"
+  },
   "devicesSection": {
     "chartLabel": "Chart of consumption per device",
     "emptyState": "The devices used no power in this period.",

@@ -12,6 +12,7 @@ import { KeyFigures } from "./KeyFigures";
 import { colorsFor } from "./DevicesPage";
 import { BillingSection } from "./BillingPage";
 import { OutagesSection } from "./Outages";
+import { Co2Card } from "./Co2Card";
 import { VehicleStats } from "./VehicleStats";
 import { EvccSessions } from "./WallboxPage";
 import { inverterTemperatureLabel } from "./Dashboard";
@@ -345,6 +346,7 @@ export function Report() {
         colors={colorsFor((showPower ? devPower : devEnergy)?.devices ?? [])} xFormat={xFormat} load={summary?.energy_wh.load ?? null} />
       <PvInputsSection period={period} day={day} showPower={showPower} resolution={resolution} xFormat={xFormat} refresh={refresh}
         buckets={buckets} />
+      <Co2Card />
       <BillingSection />
       <OutagesSection />
       <VehicleStats />
