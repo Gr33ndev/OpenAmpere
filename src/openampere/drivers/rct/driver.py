@@ -190,8 +190,10 @@ class RctDriver:
             raise RctNotAnswering("Der RCT-Wechselrichter antwortet gerade nicht. OpenAmpere fragt ihn in Kürze "
                                   "wieder.")
         self.last_values, self.last_values_at = values, time.time()
-        self.no_battery = without_battery(values)
-        return to_snapshot(values, self.last_values_at)
+        known = without_battery(values)
+        if known is not None:  # an answer missing in one reading does not bring the battery back
+            self.no_battery = known
+        return to_snapshot(values, self.last_values_at, self.no_battery)
 
     async def disconnect(self) -> None:
         await self._drop()
@@ -268,17 +270,19 @@ def whole_percent(fraction) -> int | None:
     return None if fraction is None else round(fraction * 100)
 
 
-def without_battery(values: dict) -> bool:
-    """Whether the inverter has no battery (#795): it answers the battery objects all the same, the state of charge with
+def without_battery(values: dict) -> bool | None:
+    """Whether the inverter has no battery (#795), None if that cannot be told: it answers the battery objects all the same, the state of charge with
     0.5. No energy ever went into or out of one, and there is no battery voltage. A battery that is only switched off
-    keeps its counters, a new one that never charged has a voltage. A missing answer says nothing."""
+    keeps its counters, a new one that never charged has a voltage."""
     counters = [values.get("battery_charge_total"), values.get("battery_discharge_total")]
     voltage = values.get("battery_voltage")
-    return counters == [0, 0] and voltage is not None and abs(voltage) < BATTERY_VOLTAGE_MIN
+    if any(counters) or (voltage is not None and abs(voltage) >= BATTERY_VOLTAGE_MIN):
+        return False
+    return None if voltage is None or None in counters else True
 
 
-def to_snapshot(values: dict, timestamp: float) -> Snapshot:
-    if without_battery(values):
+def to_snapshot(values: dict, timestamp: float, no_battery: bool = False) -> Snapshot:
+    if no_battery:
         # the energy counters stay: 0 Wh is right, and the consumption is worked out with them
         values = {name: v for name, v in values.items() if not name.startswith("battery_") or name.endswith("_total")}
 

@@ -330,10 +330,28 @@ async def test_an_inverter_without_battery_shows_none():
     ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0, "battery_voltage": 0.0}, True),
     ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0, "battery_voltage": 300.0}, False),  # a new battery
     ({"battery_charge_total": 9000.0, "battery_discharge_total": 8000.0, "battery_voltage": 0.0}, False),  # switched off
-    ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0}, False),  # no answer says nothing
-    ({}, False)])
+    ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0}, None),  # a missing answer says nothing
+    ({"battery_charge_total": 0.0, "battery_voltage": 0.0}, None), ({}, None)])
 def test_when_there_is_no_battery(values, none):
     assert without_battery(values) is none
+
+
+async def test_a_missing_answer_does_not_bring_the_battery_back(monkeypatch):
+    """#795: one reading without the battery voltage must not show the 50 % again."""
+    sim = sunny(SimulatedRct(battery=False))
+    monkeypatch.setattr("openampere.drivers.rct.driver.ANSWER_WAIT_S", 0.3)
+    server, port = await serve(sim)
+    async with server:
+        driver = RctDriver("127.0.0.1", port)
+        try:
+            await driver.read()
+            known = sim.answer
+            monkeypatch.setattr(sim, "answer", lambda oid: b"" if oid == OBJECTS["battery_voltage"][0] else known(oid))
+            snap = await driver.read()
+        finally:
+            await driver.close()
+    assert "battery_voltage" not in driver.last_values
+    assert driver.no_battery and snap.battery_soc is None
 
 
 async def test_a_battery_kept_from_before_is_forgotten(tmp_path):
