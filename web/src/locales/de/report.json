@@ -122,6 +122,7 @@
     "totalDuration": "zusammen {duration}"
   },
   "periodLabel": {
+    "all": "Gesamt",
     "week": "Woche",
     "year": "Jahr"
   },
@@ -145,27 +146,29 @@
   },
   "report": {
     "chooseDate": "Datum wählen",
+    "countedByInverter": "Der Zähler des Wechselrichters zeigt insgesamt {energy} Erzeugung. Er zählt auch die Zeit, bevor OpenAmpere aufgezeichnet hat.",
     "dashed": "{name} (gestrichelt)",
     "energyChart": "Diagramm Energie für {period}",
     "energyHours": "Arbeit · 1 h",
     "energyQuarterHours": "Arbeit · 15 min",
+    "externalPart": "davon {name}",
     "fromGrid": "Aus dem Netz",
     "history": "Verlauf",
+    "legendHint": "Tippe auf einen Eintrag, um seine Linie aus- oder wieder einzublenden.",
     "loadError": "Konnte nicht geladen werden: {error}",
     "nextPeriod": "Zeitraum weiter",
     "noData": "Für diesen Zeitraum liegen keine Daten vor.",
     "power": "Leistung",
     "powerChart": "Diagramm Leistung für {period}",
     "previousPeriod": "Zeitraum zurück",
+    "quarterAverage": "Für diesen Tag sind nicht alle Messwerte gespeichert, etwa weil er aus der Cloud importiert wurde oder älter ist, als die Messwerte aufbewahrt werden. Wo sie fehlen, zeigen die Linien die mittlere Leistung jeder Viertelstunde. Die Arbeit siehst du unter „{view}“.",
     "recordingSince": "OpenAmpere zeichnet seit {time} Uhr auf, deshalb beginnt der Verlauf erst dann. Die Tageswerte oben stammen aus den Zählern des Wechselrichters und gelten für den ganzen Tag.",
     "selfSupplied": "Selbst versorgt",
     "selfSupply": "Eigenversorgung",
     "signHint": "Netz über null heißt Bezug, darunter Einspeisung. Speicher über null heißt Entladen, darunter Laden.",
-    "socRightAxis": "Ladestand (rechte Achse)",
-    "legendHint": "Tippe auf einen Eintrag, um seine Linie aus- oder wieder einzublenden.",
-    "externalPart": "davon {name}",
-    "quarterAverage": "Für diesen Tag sind nicht alle Messwerte gespeichert, etwa weil er aus der Cloud importiert wurde oder älter ist, als die Messwerte aufbewahrt werden. Wo sie fehlen, zeigen die Linien die mittlere Leistung jeder Viertelstunde. Die Arbeit siehst du unter „{view}“.",
-    "socImportPending": "Den Ladestand dieses Tages holt der laufende Import aus der EKD-Cloud noch, er erscheint hier später."
+    "since": "Seit {date}",
+    "socImportPending": "Den Ladestand dieses Tages holt der laufende Import aus der EKD-Cloud noch, er erscheint hier später.",
+    "socRightAxis": "Ladestand (rechte Achse)"
   },
   "temperatureSection": {
     "bms": "Speicher-Elektronik (BMS)",

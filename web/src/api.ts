@@ -151,7 +151,7 @@ export function inverterName(name: string | null | undefined, index: number): st
   return name?.trim() || t("settings.inverters.fallbackName", { number: index + 1 });
 }
 
-export type Period = "day" | "week" | "month" | "year";
+export type Period = "day" | "week" | "month" | "year" | "all"; // all: the whole running time (#791)
 
 export type Summary = {
   period: Period;
@@ -159,6 +159,7 @@ export type Summary = {
   to: number;
   energy_wh: Counters;
   partial_since?: number | null;
+  inverter_pv_wh?: number | null; // only with "all": generation by the inverter's own counter, also from before
   recorded_since?: number | null; // first day: the chart starts here, the totals come from the inverter
   money?: { savings_eur: number; feed_in_eur: number; grid_cost_eur: number; base_fee_eur?: number; net_cost_eur?: number };
   autarky: number | null;

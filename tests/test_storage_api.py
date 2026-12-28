@@ -503,3 +503,52 @@ def test_power_timeline_tells_a_spread_gap_from_equal_quarter_hours(tmp_path):
 
     assert quarters("2026-06-01") == [base, base + 900, base + 1800]
     assert quarters("2026-06-02") == []
+
+
+def test_the_whole_running_time(tmp_path):
+    """#791: from the first recorded day to today, one bar per year, with the inverter's own counter next to it."""
+    storage = Storage(tmp_path / "t.db")
+    runtime = Runtime({}, storage)
+    client = TestClient(create_app(runtime))
+    today = datetime.now(TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+
+    empty = client.get("/api/energy/summary", params={"period": "all"}).json()
+    assert empty["from"] == today.timestamp() and empty["quarters"] == 0 and empty["inverter_pv_wh"] is None
+
+    row = {"load": 400, "grid_import": 100, "grid_export": 500, "battery_charge": 200, "battery_discharge": 100, "soc": 50}
+    years = [today.year - 2, today.year - 1]
+    storage.import_energy([{"ts": datetime(y, 6, 1, 12, 15 * q, tzinfo=TZ).timestamp(), "pv": 1000, **row}
+                           for y in years for q in range(2)], "cloud")
+    runtime.collector.latest = snap(today.timestamp(), 9_000_000, 8_000_000)
+    # the date does not matter
+    summary = client.get("/api/energy/summary", params={"period": "all", "date": "2020-01-01"}).json()
+    assert summary["from"] == datetime(years[0], 6, 1, tzinfo=TZ).timestamp()
+    assert summary["to"] > today.timestamp()
+    assert summary["energy_wh"]["pv"] == 4000 and summary["inverter_pv_wh"] == 9_000_000
+    money = [client.get("/api/energy/summary", params={"period": "year", "date": f"{y}-01-01"}).json()["money"] for y in years]
+    assert summary["money"]["savings_eur"] == pytest.approx(sum(m["savings_eur"] for m in money), abs=0.02)
+    assert "inverter_pv_wh" not in client.get("/api/energy/summary", params={"period": "year"}).json()
+
+    params = {"period": "all", "resolution": "year"}
+    entries = client.get("/api/energy/timeline", params=params).json()["entries"]
+    assert [(e["ts"], e["pv"]) for e in entries] == [(datetime(y, 1, 1, tzinfo=TZ).timestamp(), 2000) for y in years]
+
+    # PV inputs and devices: the same per year
+    quarters = [(datetime(y, 6, 1, 12, 15 * q, tzinfo=TZ).timestamp(), y) for y in years for q in range(2)]
+    with storage._db:
+        storage._db.executemany("INSERT INTO pv_input_15m(ts, input, wh) VALUES (?, ?, ?)",
+                                [(ts, i, 100 * i) for ts, _ in quarters for i in (1, 2)])
+        storage._db.executemany("INSERT INTO device_energy_15m(ts, device, wh) VALUES (?, 'c:boiler', ?)",
+                                [(ts, 50 if y == years[0] else 70) for ts, y in quarters])
+    starts = [datetime(y, 1, 1, tzinfo=TZ).timestamp() for y in years]
+    inputs = client.get("/api/pv/inputs", params=params).json()
+    assert [(e["ts"], e["values"]) for e in inputs["entries"]] == [(ts, [200, 400]) for ts in starts]
+    assert inputs["totals_wh"] == [400, 800]
+    devices = client.get("/api/devices/energy", params=params).json()
+    assert [(e["ts"], e["values"]) for e in devices["entries"]] == [(starts[0], [100]), (starts[1], [140])]
+    assert devices["totals_wh"] == [240]
+    # anything finer would read the quarter hours of all years into memory
+    for path in ("energy/timeline", "pv/inputs", "devices/energy"):
+        for finer in ({"resolution": "month"}, {}):
+            answer = client.get(f"/api/{path}", params={"period": "all", **finer})
+            assert answer.status_code == 400 and "nur Werte pro Jahr" in answer.json()["detail"]

@@ -15,7 +15,7 @@ from datetime import datetime
 
 from .consumers import State, SurplusControl
 from .evcc import Evcc
-from .periods import bucket_start
+from .periods import bucket_start, year_ranges
 from .runtime import Runtime
 
 class Devices:
@@ -128,7 +128,9 @@ class Devices:
                 for k in keys]
 
     def energy(self, start: float, end: float, resolution: str) -> dict:
-        rows = self.runtime.storage.device_energy(start, end)
+        storage = self.runtime.storage
+        rows = (storage.device_energy_sums(year_ranges(start, end, self.runtime.tz)) if resolution == "year"
+                else storage.device_energy(start, end))
         running = self.runtime.storage.running_device_energy()
         if running and start <= running[0] < end:
             rows += [{"ts": running[0], "device": k, "wh": wh} for k, wh in running[1].items()]

@@ -47,8 +47,15 @@ def to_ts(day: date, tz: ZoneInfo) -> float:
     return datetime(day.year, day.month, day.day, tzinfo=tz).timestamp()
 
 
+def year_ranges(start: float, end: float, tz: ZoneInfo) -> list[tuple[float, float]]:
+    """[start, end) cut at every New Year."""
+    years = range(datetime.fromtimestamp(start, tz).year + 1, datetime.fromtimestamp(end, tz).year + 1)
+    cuts = [start, *(ts for year in years if start < (ts := to_ts(date(year, 1, 1), tz)) < end), end]
+    return list(zip(cuts, cuts[1:]))
+
+
 def bucket_start(ts: float, resolution: str, tz: ZoneInfo) -> float:
-    """Start of the bucket containing ts for resolution 15m | 60m | day | month."""
+    """Start of the bucket containing ts for resolution 15m | 60m | day | month | year."""
     if resolution == "15m":
         return ts // 900 * 900
     if resolution == "60m":
@@ -59,4 +66,6 @@ def bucket_start(ts: float, resolution: str, tz: ZoneInfo) -> float:
         return to_ts(local.date(), tz)
     if resolution == "month":
         return to_ts(local.date().replace(day=1), tz)
+    if resolution == "year":
+        return to_ts(local.date().replace(month=1, day=1), tz)
     raise ValueError(f"unknown resolution {resolution!r}")

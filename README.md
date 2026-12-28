@@ -67,7 +67,7 @@ Full list: [docs/devices.md](docs/devices.md), with what is read and controlled 
   - **Temperatures:** inverter, battery, battery cells
 - **Report:**
   - Power curve over the day with state of charge, values on tap
-  - Energy per day (15 or 60 minutes), week, month and year
+  - Energy per day (15 or 60 minutes), week, month and year, and the whole running time
   - Yield per module array
   - Temperature history
   - Consumption per device (wallbox, immersion heater) and charging sessions

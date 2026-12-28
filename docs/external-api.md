@@ -300,10 +300,11 @@ The history a `read` token may see, with the same answers as the charts in the w
 
 Parameters shared by several endpoints:
 
-- `period`: `day` (default), `week`, `month` or `year`.
+- `period`: `day` (default), `week`, `month`, `year` or `all` (from the first recorded day to today; `date` is ignored).
 - `date`: a day in the period as `YYYY-MM-DD`, default today. Also `YYYY-Www` for a week, `YYYY-MM` for a month and
   `YYYY` for a year. Days and weeks follow the time zone of the installation; a week starts on Monday.
-- `resolution`: `15m`, `60m`, `day` or `month`.
+- `resolution`: `15m`, `60m`, `day`, `month` or `year`. With `period=all` only `year`, which has to be given; another
+  one answers `400`.
 
 An unknown period or a date that cannot be read answers `400`; a parameter outside its values (`step`, `resolution`,
 `mode`) answers `422` with FastAPI's technical list (see [Errors](#errors)).
@@ -346,6 +347,9 @@ GET /api/external/v1/history/summary?period=month&date=2026-06
 - `money`: from the owner's tariffs. `savings_eur`: self-used solar energy at the price of that moment plus the feed-in
   pay; `net_cost_eur`: grid power plus base fee minus feed-in pay. `incomplete`: prices were missing for part of the
   period.
+- `inverter_pv_wh`: only with `period=all`, the solar energy the inverter itself has counted since it was installed;
+  more than `energy_wh.pv` without `energy_wh.pv_external` if OpenAmpere was installed later (a second PV inverter on
+  a meter is not in this counter). `null` while there is no reading.
 
 #### `GET /history/energy`
 

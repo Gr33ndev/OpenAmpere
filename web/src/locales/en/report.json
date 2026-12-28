@@ -122,6 +122,7 @@
     "totalDuration": "{duration} in total"
   },
   "periodLabel": {
+    "all": "Total",
     "week": "Week",
     "year": "Year"
   },
@@ -145,27 +146,29 @@
   },
   "report": {
     "chooseDate": "Choose date",
+    "countedByInverter": "The inverter's own counter shows {energy} generated in total. It also counts the time before OpenAmpere started recording.",
     "dashed": "{name} (dashed)",
     "energyChart": "Energy chart for {period}",
     "energyHours": "Energy · 1 h",
     "energyQuarterHours": "Energy · 15 min",
+    "externalPart": "of which {name}",
     "fromGrid": "From grid",
     "history": "History",
+    "legendHint": "Tap an entry to hide or show its line again.",
     "loadError": "Could not be loaded: {error}",
     "nextPeriod": "Next period",
     "noData": "No data for this period.",
     "power": "Power",
     "powerChart": "Power chart for {period}",
     "previousPeriod": "Previous period",
+    "quarterAverage": "Not all readings of this day are stored, for example because it was imported from the cloud or is older than readings are kept. Where they are missing, the lines show the average power of each quarter hour. Choose “{view}” to see the energy.",
     "recordingSince": "OpenAmpere has been recording since {time}, so the chart only starts then. The daily values above come from the inverter's meters and cover the whole day.",
     "selfSupplied": "Self-supplied",
     "selfSupply": "Self-supplied",
     "signHint": "Grid above zero means import, below zero feed-in. Battery above zero means discharging, below zero charging.",
-    "socRightAxis": "State of charge (right axis)",
-    "legendHint": "Tap an entry to hide or show its line again.",
-    "externalPart": "of which {name}",
-    "quarterAverage": "Not all readings of this day are stored, for example because it was imported from the cloud or is older than readings are kept. Where they are missing, the lines show the average power of each quarter hour. Choose “{view}” to see the energy.",
-    "socImportPending": "The running import from the EKD cloud has not fetched the state of charge of this day yet; it shows here later."
+    "since": "Since {date}",
+    "socImportPending": "The running import from the EKD cloud has not fetched the state of charge of this day yet; it shows here later.",
+    "socRightAxis": "State of charge (right axis)"
   },
   "temperatureSection": {
     "bms": "Battery electronics (BMS)",

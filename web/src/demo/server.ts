@@ -34,6 +34,7 @@ function bounds(period: string, date: string | null): [number, number] {
     return [new Date(d.getFullYear(), d.getMonth(), 1).getTime() / 1000, new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() / 1000];
   }
   if (period === "year") return [new Date(d.getFullYear(), 0, 1).getTime() / 1000, new Date(d.getFullYear() + 1, 0, 1).getTime() / 1000];
+  if (period === "all") return [firstDayStart(), nextDay(dayStart(new Date()))];
   const start = dayStart(d);
   return [start, nextDay(start)];
 }
@@ -43,6 +44,7 @@ function bucket(ts: number, resolution: string): number {
   if (resolution === "15m") return Math.floor(ts / QUARTER) * QUARTER;
   if (resolution === "60m") return new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()).getTime() / 1000;
   if (resolution === "day") return dayStart(d);
+  if (resolution === "year") return new Date(d.getFullYear(), 0, 1).getTime() / 1000;
   return new Date(d.getFullYear(), d.getMonth(), 1).getTime() / 1000;
 }
 
@@ -253,6 +255,7 @@ function energySummary(q: URLSearchParams) {
   const steps = stepsBetween(from, to);
   const e = energyOf(steps);
   return { period, from, to, quarters: Math.ceil(steps.length / 3), partial_since: null, energy_wh: e, ...ratios(e),
+    ...(period === "all" ? { inverter_pv_wh: cachedTotals().pv } : {}),
     money: money(e, Math.max(0, Math.min(to, now()) - from) / 86400) };
 }
 
@@ -263,7 +266,9 @@ function energyTimeline(q: URLSearchParams) {
   const groups = new Map<number, Step[]>();
   for (const s of stepsBetween(from, to)) {
     const key = bucket(s.ts, resolution);
-    groups.set(key, [...(groups.get(key) ?? []), s]);
+    const group = groups.get(key);
+    if (group) group.push(s); // not a new list per step: a year has 100,000 of them (#791)
+    else groups.set(key, [s]);
   }
   const entries = [...groups.entries()].map(([ts, steps]) => ({ ts, ...energyOf(steps), soc: steps[steps.length - 1].soc }));
   return { period, resolution, from, to, entries };

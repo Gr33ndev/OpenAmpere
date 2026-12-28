@@ -34,7 +34,7 @@ from .drivers import registry
 from .control import (BatteryControl, ConfirmationRequired, ControlDisabled, ExportLimitControl, NotConnected,
                       WriteFailed)
 from .drivers.base import Snapshot
-from .periods import PERIODS, bucket_start, parse_anchor, period_bounds, to_ts
+from .periods import PERIODS, bucket_start, parse_anchor, period_bounds, to_ts, year_ranges
 from .runtime import Runtime
 from .submeters import SubMeters
 from .storage import EXTERNAL, FLOWS, MAX_PV_INPUTS, InvalidBackup, Storage
@@ -1089,6 +1089,11 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     def bounds(period: str, date: str | None) -> tuple[float, float]:
         tz = runtime.tz
+        if period == "all":  # the whole running time (#791): from the first recorded day to the end of today
+            now = time.time()
+            first = storage.first_quarter(0, now)
+            day, today = (datetime.datetime.fromtimestamp(ts, tz).date() for ts in (now if first is None else first, now))
+            return to_ts(day, tz), to_ts(today + datetime.timedelta(days=1), tz)
         if period not in PERIODS:
             raise HTTPException(400, "Unbekannter Zeitraum")
         try:
@@ -1098,6 +1103,13 @@ def create_app(runtime: Runtime) -> FastAPI:
             raise HTTPException(400, "Ungültiges Datum") from None
         except ValueError as err:
             raise HTTPException(400, str(err)) from None
+
+    def bucket_bounds(period: str, date: str | None, resolution: str) -> tuple[float, float]:
+        """bounds() of a history. The whole running time only per year: those are added up in the database, everything
+        else would read the quarter hours of all years into memory (#791)."""
+        if period == "all" and resolution != "year":
+            raise HTTPException(400, "Für die gesamte Laufzeit gibt es nur Werte pro Jahr.")
+        return bounds(period, date)
 
     @app.get("/api/energy/summary")
     def energy_summary(period: str = "day", date: str | None = None):
@@ -1128,9 +1140,18 @@ def create_app(runtime: Runtime) -> FastAPI:
                 else:
                     partial_since = first
         extra = [running] if running and start <= running["ts"] < end and money_rows is None else []
-        return {"period": period, "from": start, "to": end, "quarters": quarters,
+        if period == "all":  # one year after the other, so the quarter hours of all years are never in memory at once
+            parts = [runtime.tariffs.money(a, b, runtime.tz, [r for r in extra if a <= r["ts"] < b])
+                     for a, b in year_ranges(start, end, runtime.tz)]
+            money = {key: any(p[key] for p in parts) if key == "incomplete" else round(sum(p[key] for p in parts), 2)
+                     for key in parts[0]}
+        else:
+            money = runtime.tariffs.money(start, end, runtime.tz, extra, money_rows)
+        # the inverter counted before OpenAmpere recorded: its own counter goes with the whole running time (#791)
+        counted = {"inverter_pv_wh": latest.totals.pv if latest else None} if period == "all" else {}
+        return {"period": period, "from": start, "to": end, "quarters": quarters, **counted,
                 "partial_since": partial_since, "recorded_since": recorded_since, "energy_wh": flows,
-                **ratios(flows), "money": runtime.tariffs.money(start, end, runtime.tz, extra, money_rows)}
+                **ratios(flows), "money": money}
 
     # ---- tariffs & exchange prices ------------------------------------------
 
@@ -1232,8 +1253,8 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     @app.get("/api/devices/energy")
     def devices_energy(period: str = "day", date: str | None = None,
-                       resolution: str = Query("60m", pattern="^(15m|60m|day|month)$")):
-        start, end = bounds(period, date)
+                       resolution: str = Query("60m", pattern="^(15m|60m|day|month|year)$")):
+        start, end = bucket_bounds(period, date, resolution)
         return {"period": period, "resolution": resolution, "from": start, "to": end,
                 **devices.energy(start, end, resolution)}
 
@@ -1710,10 +1731,14 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     @app.get("/api/energy/timeline")
     def energy_timeline(period: str = "day", date: str | None = None,
-                        resolution: str = Query("15m", pattern="^(15m|60m|day|month)$")):
-        start, end = bounds(period, date)
+                        resolution: str = Query("15m", pattern="^(15m|60m|day|month|year)$")):
+        start, end = bucket_bounds(period, date, resolution)
         buckets: dict[float, dict] = {}
-        rows = storage.energy(start, end)
+        if resolution == "year":  # summed by the database: years of quarter hours would fill a small device's memory
+            rows = [{"ts": a, **storage.energy_sum(a, b), "soc": None} for a, b in year_ranges(start, end, runtime.tz)]
+            rows = [row for row in rows if row["quarters"]]
+        else:
+            rows = storage.energy(start, end)
         running = storage.running_quarter(collector.latest)
         if running and start <= running["ts"] < end:
             rows.append(running)  # show the running quarter hour too
@@ -1776,11 +1801,11 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     @app.get("/api/pv/inputs")
     def pv_inputs_timeline(period: str = "day", date: str | None = None, mode: str = Query("energy", pattern="^(energy|power)$"),
-                           resolution: str = Query("60m", pattern="^(15m|60m|day|month)$")):
+                           resolution: str = Query("60m", pattern="^(15m|60m|day|month|year)$")):
         """Per PV input (module array): energy per bucket, or for a day also the power curve."""
         if mode == "power" and period != "day":  # the curve reads every raw reading: one day only, like the other curves
             raise HTTPException(400, "Den Verlauf der Leistung gibt es nur für einen Tag.")
-        start, end = bounds(period, date)
+        start, end = bucket_bounds(period, date, resolution)
         names = runtime.config.pv.input_names
         if mode == "power":
             step = 300
@@ -1798,7 +1823,9 @@ def create_app(runtime: Runtime) -> FastAPI:
             entries = [{"ts": e["ts"], "values": e["values"][:count]} for e in entries]
         else:
             totals: dict[float, dict[int, float]] = {}
-            for row in storage.pv_input_energy(start, end):
+            rows = (storage.pv_input_energy_sums(year_ranges(start, end, runtime.tz)) if resolution == "year"
+                    else storage.pv_input_energy(start, end))
+            for row in rows:
                 key = bucket_start(row["ts"], resolution, runtime.tz)
                 totals.setdefault(key, {})
                 totals[key][row["input"]] = totals[key].get(row["input"], 0.0) + row["wh"]

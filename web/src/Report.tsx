@@ -17,8 +17,9 @@ import { EvccSessions } from "./WallboxPage";
 import { inverterTemperatureLabel } from "./Dashboard";
 import { periodBuckets } from "./zoned";
 
-const PERIOD_LABEL: Record<Period, string> = { day: t("common.day"), week: t("report.periodLabel.week"), month: t("common.month"), year: t("report.periodLabel.year") };
-const RESOLUTION: Record<Period, string> = { day: "60m", week: "day", month: "day", year: "month" };
+const PERIOD_LABEL: Record<Period, string> = { day: t("common.day"), week: t("report.periodLabel.week"), month: t("common.month"), year: t("report.periodLabel.year"),
+  all: t("report.periodLabel.all") };
+const RESOLUTION: Record<Period, string> = { day: "60m", week: "day", month: "day", year: "month", all: "year" };
 
 function shift(date: Date, period: Period, step: number): Date {
   const d = new Date(date);
@@ -45,12 +46,16 @@ function title(date: Date, period: Period): string {
     return `${monday.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit" })} – ${sunday.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" })}`;
   }
   if (period === "month") return date.toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
+  if (period === "all") return t("report.periodLabel.all");
   return String(date.getFullYear());
 }
 
 const fmtHour = (ts: number) => new Date(ts * 1000).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit", timeZone: timeZone() });
 const fmtDay = (ts: number) => new Date(ts * 1000).toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", timeZone: timeZone() });
 const fmtMonth = (ts: number) => new Date(ts * 1000).toLocaleDateString(LOCALE, { month: "short", timeZone: timeZone() });
+
+const fmtYear = (ts: number) => new Date(ts * 1000).toLocaleDateString(LOCALE, { year: "numeric", timeZone: timeZone() });
+const fmtDate = (ts: number) => new Date(ts * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric", timeZone: timeZone() });
 
 type LegendItem = { key?: string; color: string; label: string; value?: string };
 
@@ -182,7 +187,8 @@ export function Report() {
   const resolution = period === "day" ? (dayView === "15m" ? "15m" : "60m") : RESOLUTION[period];
   // the running period changes, past periods do not: only refresh what can still change
   const running = fromIso(today) < periodStart(shift(date, period, 1), period) && periodStart(date, period) <= fromIso(today);
-  const refresh = running ? 60_000 : 0;
+  // the whole running time reads every stored quarter hour: less often
+  const refresh = period === "all" ? 600_000 : running ? 60_000 : 0;
 
   const { data: summary } = useResource<Summary>(`/api/energy/summary?period=${period}&date=${day}`, refresh);
   const { data: settings } = useResource<Settings>("/api/settings");
@@ -197,9 +203,9 @@ export function Report() {
   const loaded = showPower ? power : energy;
   const loadError = showPower ? powerError : energyError;
 
-  const xFormat = period === "day" ? fmtHour : period === "year" ? fmtMonth : fmtDay;
+  const xFormat = period === "day" ? fmtHour : period === "all" ? fmtYear : period === "year" ? fmtMonth : fmtDay;
   const next = shift(date, period, 1);
-  const buckets = useMemo(() => (period === "day" ? null : periodBuckets(isoDate(periodStart(fromIso(day), period)), period, timeZone())),
+  const buckets = useMemo(() => (period === "day" || period === "all" ? null : periodBuckets(isoDate(periodStart(fromIso(day), period)), period, timeZone())),
     [period, day]);
   const rows: (EnergyEntry | PowerEntry)[] = useMemo(
     () => (showPower ? power?.entries ?? [] : fillPeriod(energy?.entries ?? [], buckets, emptyEnergy)), [showPower, power, energy, buckets]);
@@ -282,19 +288,25 @@ export function Report() {
       <div className="toolbar">
         <label className="cal" aria-label={t("report.report.chooseDate")}>
           <CalendarIcon />
-          <input type="date" value={day} max={today} onChange={(ev) => ev.target.value && setDate(fromIso(ev.target.value))} />
+          <input type="date" value={day} max={today} disabled={period === "all"}
+            onChange={(ev) => ev.target.value && setDate(fromIso(ev.target.value))} />
         </label>
         <Segmented value={period} options={Object.entries(PERIOD_LABEL) as [Period, string][]}
           onChange={setPeriod} />
       </div>
-      <div className="date-nav">
+      {period === "all" ? (
+        <div className="date-nav"><span>{summary ? t("report.report.since", { date: fmtDate(summary.from) }) : title(date, period)}</span></div>
+      ) : <div className="date-nav">
         <button type="button" onClick={() => setDate(shift(date, period, -1))} aria-label={t("report.report.previousPeriod")}><Chevron dir="left" /></button>
         <span>{title(date, period)}</span>
         {picked ? <button type="button" onClick={() => setPicked(null)} className="today-link">{t("common.today")}</button> : null}
         <button type="button" onClick={() => setDate(next)} disabled={periodStart(next, period) > fromIso(today)} aria-label={t("report.report.nextPeriod")}><Chevron /></button>
-      </div>
+      </div>}
 
       <KeyFigures summary={summary} />
+      {period === "all" && summary?.inverter_pv_wh != null && summary.inverter_pv_wh > ((summary.energy_wh.pv ?? 0) - (summary.energy_wh.pv_external ?? 0)) * 1.01 && (
+        <p className="hint">{t("report.report.countedByInverter", { energy: energyKwh(summary.inverter_pv_wh) })}</p>
+      )}
 
       <div className="section-title">{t("report.report.history")}</div>
       {period === "day" && (

@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from openampere.periods import bucket_start, parse_anchor, period_bounds, to_ts
+from openampere.periods import bucket_start, parse_anchor, period_bounds, to_ts, year_ranges
 
 TZ = ZoneInfo("Europe/Berlin")
 
@@ -59,3 +59,11 @@ def test_day_and_month_buckets_start_at_local_midnight():
     assert bucket_start(utc(2026, 10, 31, 23, 30), "month", TZ) == utc(2026, 10, 31, 23, 0)
     with pytest.raises(ValueError, match="unknown resolution"):
         bucket_start(noon, "week", TZ)
+
+
+def test_year_ranges_cut_at_new_year():
+    berlin = ZoneInfo("Europe/Berlin")
+    start, end = (to_ts(date.fromisoformat(d), berlin) for d in ("2024-06-01", "2026-03-01"))
+    y25, y26 = (to_ts(date(y, 1, 1), berlin) for y in (2025, 2026))
+    assert year_ranges(start, end, berlin) == [(start, y25), (y25, y26), (y26, end)]
+    assert year_ranges(y25, y26, berlin) == [(y25, y26)]

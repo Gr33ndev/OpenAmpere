@@ -1137,6 +1137,13 @@ class Storage:
         return self._fetchall("SELECT ts, device, wh FROM device_energy_15m WHERE ts >= ? AND ts < ? ORDER BY ts",
                               (start, end))
 
+    def device_energy_sums(self, ranges: list[tuple[float, float]]) -> list[dict]:
+        """Like device_energy, but one row per device and range (e.g. the years of a long time, #791): the quarter
+        hours are added up in the database, not in memory."""
+        return [row for start, end in ranges for row in self._fetchall(
+            "SELECT MIN(ts) AS ts, device, SUM(wh) AS wh FROM device_energy_15m WHERE ts >= ? AND ts < ? GROUP BY device",
+            (start, end))]
+
     def device_power(self, start: float, end: float) -> list[dict]:
         return self._fetchall("SELECT ts, device, w FROM device_power WHERE ts >= ? AND ts < ? ORDER BY ts",
                               (start, end))
@@ -1231,6 +1238,12 @@ class Storage:
     def pv_input_energy(self, start: float, end: float) -> list[dict]:
         return self._fetchall("SELECT ts, input, wh FROM pv_input_15m WHERE ts >= ? AND ts < ? ORDER BY ts, input",
                               (start, end))
+
+    def pv_input_energy_sums(self, ranges: list[tuple[float, float]]) -> list[dict]:
+        """Like pv_input_energy, one row per input and range, see device_energy_sums."""
+        return [row for start, end in ranges for row in self._fetchall(
+            "SELECT MIN(ts) AS ts, input, SUM(wh) AS wh FROM pv_input_15m WHERE ts >= ? AND ts < ? GROUP BY input",
+            (start, end))]
 
     def save_prices(self, rows: list[tuple[int, float]], *, replace: bool = True) -> None:
         """replace=False: only quarter hours without a stored price (hourly means must not overwrite real quarter-hour
