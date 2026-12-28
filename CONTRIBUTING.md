@@ -143,7 +143,7 @@ it. It is then squash-merged with the PR title as the commit title.
 
 ## Development environment
 
-Requirements: Python 3.11+ and Node.js 22. You do not need a real system – the simulator emulates FoxESS and SAJ
+Requirements: Python 3.11+ and Node.js 22.12 or newer. You do not need a real system – the simulator emulates FoxESS and SAJ
 devices, including proxy errors and delays. The commands are in the
 [README](README.md#development-without-a-real-system).
 
