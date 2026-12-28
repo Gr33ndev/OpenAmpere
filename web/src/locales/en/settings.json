@@ -209,7 +209,7 @@
     "timeoutHint": "If the inverter is behind a Modbus proxy or on Wi-Fi, a higher value can prevent dropped connections.",
     "wallboxWays": "through evcc or directly",
     "subMeters": "Power of single devices",
-    "subMetersHint": "Shelly Pro 3EM, for example in front of the heat pump"
+    "subMetersHint": "Shelly 3EM or Pro 3EM, for example in front of the heat pump"
   },
   "connectionStatus": {
     "addIntegrationStep": "Add the integration and choose “Pair with OpenAmpere”: {link}. Enter there:",

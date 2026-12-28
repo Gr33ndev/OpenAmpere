@@ -32,6 +32,25 @@ test("a Shelly energy meter is set up, checked and saved", async ({ page, api })
   await expect(page.getByRole("button", { name: /Wärmepumpe.*192\.168\.178\.41/ })).toBeVisible();
 });
 
+// #778: a Shelly 3EM of the first generation is chosen under "Erweitert"; the sum of its phases needs no channel
+test("a first-generation Shelly 3EM is read as a whole or by channel", async ({ page, api }) => {
+  await open(page, "more/submeters");
+  await page.getByRole("button", { name: "Messgerät hinzufügen" }).click();
+  await page.getByLabel("IP-Adresse des Shelly").fill("192.168.178.41");
+  await page.getByText("Erweitert").click();
+  await expect(page.getByLabel(/^Kanal/)).toBeVisible();
+  await page.getByLabel("Messart des Shelly").selectOption({ label: "Shelly 3EM, 1. Generation (alle drei Phasen)" });
+  await expect(page.getByLabel(/^Kanal/)).toHaveCount(0);
+  api.override("/api/submeters/test", { power_w: 2000 });
+  const tested = page.waitForRequest((r) => r.url().endsWith("/api/submeters/test"));
+  await page.getByRole("button", { name: "Messwert abfragen" }).click();
+  expect((await tested).postDataJSON()).toMatchObject({ kind: "shelly_3em_gen1", channel: 0 });
+  await expect(page.getByText("Der Shelly antwortet: gerade 2,00 kW.")).toBeVisible();
+  await page.getByLabel("Messart des Shelly").selectOption({ label: "Shelly 3EM oder EM, 1. Generation (ein Kanal)" });
+  await expect(page.getByLabel(/^Kanal/)).toBeVisible();
+  expect(await layoutProblems(page)).toEqual([]);
+});
+
 // #751: the measured heat pump has a card of its own on the devices tab, without anything to switch
 test("a measured heat pump shows its power on the devices tab", async ({ page, api }) => {
   const base = await demoRequest<{ devices: Device[]; today_wh: Record<string, number> }>("GET", "/api/devices");
