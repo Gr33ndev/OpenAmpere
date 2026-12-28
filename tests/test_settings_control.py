@@ -14,7 +14,7 @@ from openampere.drivers.foxess.registers import H3_NEW
 from openampere.runtime import Runtime
 from openampere.simulator import SimulatedInverter
 from openampere.storage import Storage
-from waiting import TIMEOUT_S
+from waiting import TIMEOUT_S, wait_for
 
 
 def test_precedence_and_locking(monkeypatch):
@@ -257,7 +257,7 @@ async def test_battery_write_detects_second_master_and_partial_writes(tmp_path, 
             # another energy manager writes its own reserve back
             sim.regs[sim.map.settings["min_soc_on_grid"].address] = 15
             sim.on_write(sim.map.settings["min_soc_on_grid"].address)
-            await asyncio.sleep(0.6)
+            await wait_for(lambda: battery.external_change, "the check after the write")
             state = await battery.read()
             assert state["external_change"] == {"expected": {"min_soc_on_grid": 40}, "found": {"min_soc_on_grid": 15}}
             assert runtime.storage.control_log()[0]["action"] == "battery_settings_check"
@@ -298,7 +298,7 @@ async def test_a_smartbox_overwriting_after_the_first_check_is_found_by_the_seco
             assert battery.external_change is None  # the first check found our value
             sim.regs[sim.map.settings["min_soc_on_grid"].address] = 15
             sim.on_write(sim.map.settings["min_soc_on_grid"].address)
-            await asyncio.sleep(0.7)
+            await wait_for(lambda: battery.external_change, "the second check after the write")
             assert battery.external_change == {"expected": {"min_soc_on_grid": 40}, "found": {"min_soc_on_grid": 15}}
             assert runtime.storage.last_overwrite(0)["settings"] == ["min_soc_on_grid"]
         finally:
