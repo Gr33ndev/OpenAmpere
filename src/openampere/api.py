@@ -1105,6 +1105,13 @@ def create_app(runtime: Runtime) -> FastAPI:
         except ValueError as err:
             raise HTTPException(400, str(err)) from None
 
+    def bucket_bounds(period: str, date: str | None, resolution: str) -> tuple[float, float]:
+        """bounds() of a history. The whole running time only per year: those are added up in the database, everything
+        else would read the quarter hours of all years into memory (#791)."""
+        if period == "all" and resolution != "year":
+            raise HTTPException(400, "Für die gesamte Laufzeit gibt es nur Werte pro Jahr.")
+        return bounds(period, date)
+
     @app.get("/api/energy/summary")
     def energy_summary(period: str = "day", date: str | None = None):
         start, end = bounds(period, date)
@@ -1169,7 +1176,7 @@ def create_app(runtime: Runtime) -> FastAPI:
         since = datetime.datetime.fromtimestamp(first, runtime.tz).year if first else None
         if before:  # only the owner knows since when the inverter counts
             commissioned = runtime.config.pv.commissioning_date
-            since = int(commissioned[:4]) if commissioned else None
+            since = int(commissioned[:4]) if commissioned[:4].isdecimal() else None
         factors = runtime.config.co2
         total_kg, year_kg = (wh / 1000 * factors.grid_g_per_kwh / 1000 for wh in (total, this_year))
         return {"pv_wh": total, "since": since, "co2_kg": total_kg, "year_co2_kg": year_kg,
@@ -1177,7 +1184,8 @@ def create_app(runtime: Runtime) -> FastAPI:
                 # the recording began during this year: what was before it is missing in the year's value
                 "year_from": first if before and first and first >= year_start + 86400 else None,
                 "beech_kg_per_year": BEECH_KG_PER_YEAR, "beeches": total_kg / BEECH_KG_PER_YEAR,
-                "year_km": year_kg * 1000 / factors.car_g_per_km,
+                # config.yaml and the environment can hold 0, the app refuses it
+                "year_km": year_kg * 1000 / factors.car_g_per_km if factors.car_g_per_km > 0 else None,
                 "grid_g_per_kwh": factors.grid_g_per_kwh, "car_g_per_km": factors.car_g_per_km}
 
     # ---- tariffs & exchange prices ------------------------------------------
@@ -1281,7 +1289,7 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/devices/energy")
     def devices_energy(period: str = "day", date: str | None = None,
                        resolution: str = Query("60m", pattern="^(15m|60m|day|month|year)$")):
-        start, end = bounds(period, date)
+        start, end = bucket_bounds(period, date, resolution)
         return {"period": period, "resolution": resolution, "from": start, "to": end,
                 **devices.energy(start, end, resolution)}
 
@@ -1759,7 +1767,7 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/energy/timeline")
     def energy_timeline(period: str = "day", date: str | None = None,
                         resolution: str = Query("15m", pattern="^(15m|60m|day|month|year)$")):
-        start, end = bounds(period, date)
+        start, end = bucket_bounds(period, date, resolution)
         buckets: dict[float, dict] = {}
         if resolution == "year":  # summed by the database: years of quarter hours would fill a small device's memory
             rows = [{"ts": a, **storage.energy_sum(a, b), "soc": None} for a, b in year_ranges(start, end, runtime.tz)]
@@ -1832,7 +1840,7 @@ def create_app(runtime: Runtime) -> FastAPI:
         """Per PV input (module array): energy per bucket, or for a day also the power curve."""
         if mode == "power" and period != "day":  # the curve reads every raw reading: one day only, like the other curves
             raise HTTPException(400, "Den Verlauf der Leistung gibt es nur für einen Tag.")
-        start, end = bounds(period, date)
+        start, end = bucket_bounds(period, date, resolution)
         names = runtime.config.pv.input_names
         if mode == "power":
             step = 300

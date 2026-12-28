@@ -303,7 +303,8 @@ Parameters shared by several endpoints:
 - `period`: `day` (default), `week`, `month`, `year` or `all` (from the first recorded day to today; `date` is ignored).
 - `date`: a day in the period as `YYYY-MM-DD`, default today. Also `YYYY-Www` for a week, `YYYY-MM` for a month and
   `YYYY` for a year. Days and weeks follow the time zone of the installation; a week starts on Monday.
-- `resolution`: `15m`, `60m`, `day`, `month` or `year`.
+- `resolution`: `15m`, `60m`, `day`, `month` or `year`. With `period=all` only `year`, which has to be given; another
+  one answers `400`.
 
 An unknown period or a date that cannot be read answers `400`; a parameter outside its values (`step`, `resolution`,
 `mode`) answers `422` with FastAPI's technical list (see [Errors](#errors)).

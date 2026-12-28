@@ -10,7 +10,7 @@ import { useSettings } from "./SettingsPages";
 import { Dialog, Field } from "./ui";
 
 type Co2 = { pv_wh: number; since: number | null; co2_kg: number; year_co2_kg: number; year: number; year_from: number | null;
-  beech_kg_per_year: number; beeches: number; year_km: number; grid_g_per_kwh: number; car_g_per_km: number };
+  beech_kg_per_year: number; beeches: number; year_km: number | null; grid_g_per_kwh: number; car_g_per_km: number };
 
 const DEFAULT_MIX = 344; // g CO₂/kWh, as in config.py: only this value may be called the German mix
 const mass = (kg: number) => (kg >= 1000 ? `${num(kg / 1000, 1)} t` : `${num(kg, 0)} kg`);
@@ -56,12 +56,16 @@ function FactorsDialog({ data, onClose, onSaved }: { data: Co2; onClose: () => v
   const [car, setCar] = useState(plain(data.car_g_per_km));
   const [mix, setMix] = useState(plain(data.grid_g_per_kwh));
   const values = { car: toNumber(car), mix: toNumber(mix) };
-  const valid = car.trim() !== "" && mix.trim() !== "" && values.car >= 1 && values.car <= 1000 && values.mix >= 0 && values.mix <= 2000;
+  const within = (key: "co2.car_g_per_km" | "co2.grid_g_per_kwh", ok: boolean) => ok || locked(key);
+  const valid = within("co2.car_g_per_km", car.trim() !== "" && values.car >= 1 && values.car <= 1000)
+    && within("co2.grid_g_per_kwh", mix.trim() !== "" && values.mix >= 0 && values.mix <= 2000);
   const submit = async () => {
-    if (await save({ "co2.car_g_per_km": values.car, "co2.grid_g_per_kwh": values.mix })) onSaved();
+    // one set outside the app would make the server refuse both
+    if (await save({ ...(locked("co2.car_g_per_km") ? {} : { "co2.car_g_per_km": values.car }),
+      ...(locked("co2.grid_g_per_kwh") ? {} : { "co2.grid_g_per_kwh": values.mix }) })) onSaved();
   };
   return (
-    <Dialog title={t("report.co2Card.title")} confirm={t("common.save")} disabled={!valid || !settings} onConfirm={() => void submit()} onCancel={onClose}>
+    <Dialog title={t("report.co2Card.title")} confirm={t("common.save")} disabled={!valid || !settings || (locked("co2.car_g_per_km") && locked("co2.grid_g_per_kwh"))} onConfirm={() => void submit()} onCancel={onClose}>
       <Field label={t("report.co2Card.car")} hint={t("report.co2Card.carHint")} locked={locked("co2.car_g_per_km")}>
         <div className="input-unit"><input className="input" inputMode="decimal" value={car} disabled={locked("co2.car_g_per_km")}
           onChange={(e) => setCar(e.target.value)} /><span>g/km</span></div>

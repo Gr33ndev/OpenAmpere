@@ -547,6 +547,11 @@ def test_the_whole_running_time(tmp_path):
     devices = client.get("/api/devices/energy", params=params).json()
     assert [(e["ts"], e["values"]) for e in devices["entries"]] == [(starts[0], [100]), (starts[1], [140])]
     assert devices["totals_wh"] == [240]
+    # anything finer would read the quarter hours of all years into memory
+    for path in ("energy/timeline", "pv/inputs", "devices/energy"):
+        for finer in ({"resolution": "month"}, {}):
+            answer = client.get(f"/api/{path}", params={"period": "all", **finer})
+            assert answer.status_code == 400 and "nur Werte pro Jahr" in answer.json()["detail"]
 
 
 def test_the_co2_saved(tmp_path):
@@ -582,3 +587,14 @@ def test_the_co2_saved_while_the_inverter_does_not_answer(tmp_path):
     assert storage.pv_counter() is None
     storage._quarter = {"ts": 0, "totals": {"pv": 5_000_000}}
     assert client.get("/api/energy/co2").json()["pv_wh"] == 5_000_000
+
+
+@pytest.mark.parametrize(("date", "since"), [("", None), ("June 2020", None), ("2020-06-01", 2020)])
+def test_the_co2_saved_with_values_the_app_would_refuse(tmp_path, date, since):
+    """#792: config.yaml and environment variables are not checked against the limits of the app."""
+    storage = Storage(tmp_path / "t.db")
+    runtime = Runtime({}, storage)
+    storage._quarter = {"ts": 0, "totals": {"pv": 5_000_000}}
+    runtime.config.co2.car_g_per_km, runtime.config.pv.commissioning_date = 0, date
+    co2 = TestClient(create_app(runtime)).get("/api/energy/co2").json()
+    assert (co2["pv_wh"], co2["since"], co2["year_km"]) == (5_000_000, since, None)
