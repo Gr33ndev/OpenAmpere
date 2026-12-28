@@ -567,5 +567,9 @@
     "unreachable": "Messgerät nicht erreichbar: {reason}.",
     "httpStatus": "Messgerät nicht erreichbar: das Gerät meldet HTTP-Status {status}.",
     "password": "Der Shelly verlangt ein Passwort. Bitte schalte in der Shelly-App unter Einstellungen den Passwortschutz (Authentifizierung) aus. OpenAmpere liest nur."
+  },
+  "housepicture": {
+    "notAPicture": "Das ist kein Bild, das OpenAmpere verwenden kann. Bitte ein anderes Foto auswählen.",
+    "tooLarge": "Das Bild ist zu groß. Bitte ein kleineres Foto auswählen."
   }
 }

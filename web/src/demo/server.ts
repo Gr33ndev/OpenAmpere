@@ -620,6 +620,7 @@ const ROUTES: Record<string, (q: URLSearchParams) => unknown> = {
     ];
     return { current: null, outages, count: 2, total_s: 25920 };
   },
+  "/api/house-picture": () => ({ picture: null }),
   "/api/storage": () => ({ db_bytes: 84_000_000, free_bytes: 21_500_000_000, samples: 259_200, first_sample: now() - 30 * 86400,
     bytes_per_year: 410_000_000, retention_days: 30 }),
   // the demo is the website: it is updated with every release and has nothing to install

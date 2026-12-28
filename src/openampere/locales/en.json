@@ -567,5 +567,9 @@
     "unreachable": "Meter not reachable: {reason}.",
     "httpStatus": "Meter not reachable: the device reports HTTP status {status}.",
     "password": "The Shelly asks for a password. Please switch off the password protection (authentication) in the settings of the Shelly app. OpenAmpere only reads."
+  },
+  "housepicture": {
+    "notAPicture": "OpenAmpere cannot use this file as a picture. Please choose another photo.",
+    "tooLarge": "The picture is too large. Please choose a smaller photo."
   }
 }

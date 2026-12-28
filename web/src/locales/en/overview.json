@@ -34,6 +34,15 @@
     "totalBoth": "Together: solar {pv} · batteries {battery}, {soc}",
     "totalSolar": "Together: solar {pv}"
   },
+  "housePicture": {
+    "alt": "Your house",
+    "change": "Choose another picture",
+    "choose": "Choose a picture",
+    "hint": "If you like, the overview shows a photo of your house. It stays on the device OpenAmpere runs on and in your backups. It is visible only after login. The place where it was taken is removed from the photo first.",
+    "remove": "Remove the picture",
+    "title": "Picture of the house",
+    "unreadable": "This picture cannot be opened. Please choose another photo, best as JPG or PNG."
+  },
   "importHint": {
     "hide": "Hide",
     "hint": "You can bring over your previous data. Best do it soon, as it is unclear whether the cloud will stay available. (OpenAmpere is an independent project with no connection to EKD.)",

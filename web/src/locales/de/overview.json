@@ -34,6 +34,15 @@
     "totalBoth": "Zusammen: Solar {pv} · Speicher {battery}, {soc}",
     "totalSolar": "Zusammen: Solar {pv}"
   },
+  "housePicture": {
+    "alt": "Dein Haus",
+    "change": "Anderes Bild auswählen",
+    "choose": "Bild auswählen",
+    "hint": "Wenn du möchtest, zeigt die Übersicht ein Foto von deinem Haus. Es bleibt auf dem Gerät, auf dem OpenAmpere läuft, und in deinen Sicherungen. Zu sehen ist es nur nach der Anmeldung. Der Aufnahmeort wird vorher aus dem Foto entfernt.",
+    "remove": "Bild entfernen",
+    "title": "Bild vom Haus",
+    "unreadable": "Dieses Bild lässt sich nicht öffnen. Bitte ein anderes Foto auswählen, am besten im Format JPG oder PNG."
+  },
   "importHint": {
     "hide": "Ausblenden",
     "hint": "Du kannst deine bisherigen Daten übernehmen. Am besten bald, denn ob die Cloud dauerhaft erreichbar bleibt, ist offen. (OpenAmpere ist ein unabhängiges Projekt ohne Verbindung zu EKD.)",

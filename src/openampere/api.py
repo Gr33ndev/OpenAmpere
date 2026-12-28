@@ -26,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.requests import HTTPConnection
 from pydantic import BaseModel, Field
 
-from . import android, discovery, cloud_import, external, ha_app, health, i18n, privacy, probe
+from . import android, discovery, cloud_import, external, ha_app, health, housepicture, i18n, privacy, probe
 from .apitokens import ApiTokens, Pairing, connection_code
 from .auth import CSRF_HEADER, DEVICE_COOKIE, DEVICE_TTL_S, SESSION_COOKIE, SESSION_TTL_S, Auth, host_allowed
 from .config import MAIN_INVERTER, PRIVATE, SECRETS, restore_settings
@@ -159,7 +159,7 @@ INGRESS_HEADERS = {"Content-Security-Policy": f"{CONTENT_POLICY}; frame-ancestor
                    "Referrer-Policy": "no-referrer"}
 MAX_HOST_SHOWN = 64  # the Host header comes from the client
 OVERWRITE_SHOWN_S = 7 * 86400  # the app explains a setting another device overwrote for this long
-PROTECTED_READS = ("/api/backup", "/api/control/log", "/api/control/log/report", "/api/diagnostics", "/api/wallbox/ocpp", "/api/gridmeter", "/api/remote",
+PROTECTED_READS = ("/api/backup", "/api/house-picture", "/api/control/log", "/api/control/log/report", "/api/diagnostics", "/api/wallbox/ocpp", "/api/gridmeter", "/api/remote",
                    "/api/tokens", "/api/evcc/sessions",  # last two: when and how far the car was driven
                    "/api/cars/sessions",
                    "/api/notify/status")  # whether e-mails of the owner fail, shown next to the private mail settings
@@ -175,6 +175,10 @@ class ExportLimitRequest(BaseModel):
     limit_w: int = Field(ge=0, le=99_999)
     grid_operator_confirmed: bool = False
     confirmation_reference: str = Field("", max_length=200)
+
+
+class HousePictureRequest(BaseModel):
+    picture: str = Field(min_length=1, max_length=900_000)  # base64 of a JPEG
 
 
 class ScanRequest(BaseModel):
@@ -1158,6 +1162,25 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/tariffs")
     def get_tariffs():
         return {"tariffs": [asdict(t) for t in runtime.tariffs.all()], "eeg": runtime.eeg_view()}
+
+    # ---- the owner's picture of the house (#793) ----
+
+    @app.get("/api/house-picture")
+    def get_house_picture():
+        return {"picture": housepicture.load(storage)}
+
+    @app.put("/api/house-picture")
+    def put_house_picture(body: HousePictureRequest):
+        try:
+            housepicture.store(storage, body.picture)
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from None
+        return {"picture": housepicture.load(storage)}
+
+    @app.delete("/api/house-picture")
+    def delete_house_picture():
+        storage.delete_meta(housepicture.META)
+        return {"picture": None}
 
     @app.get("/api/update")
     def get_update():

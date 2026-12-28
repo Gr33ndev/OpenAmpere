@@ -7,6 +7,7 @@ import { DEMO } from "./demo/flag";
 import { ADVISORIES_URL, ANDROID_LICENSES_DATA_URL, CHANGELOG_URL, IMPRINT_URL, ISSUES_URL, LICENSES_DATA_URL, REPO_URL } from "./links";
 import { LANGUAGES, lang, LOCALE, setLang, t, tx, type Lang } from "./i18n";
 import { amountInput, ct, dayOf, isoDate, kw, num, percent, timeZone, todayIso, updatedLabel } from "./format";
+import { HousePictureCard } from "./HousePicture";
 import { decimalInput, parseDecimal as toNumber, parseWatts } from "./decimal";
 import { batterySettingName, batterySettingValue, describe, logCsv, logReport, statusLabel, type LogEntry, type ReportEntry } from "./controlLog";
 import { Chart } from "./Chart";
@@ -793,6 +794,7 @@ export function AppearancePage({ onBack }: PageProps) {
           </Field>
         </div>
       )}
+      <HousePictureCard />
     </SubPage>
   );
 }

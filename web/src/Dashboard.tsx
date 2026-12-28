@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { CloudImportState, Device, DevicesView, Settings, Snapshot, Status, Summary } from "./api";
 import { activeInputs, inverterName, postJson, PV_INPUT_COLORS, refreshAll, useResource, useStale } from "./api";
 import { EnergyFlow } from "./EnergyFlow";
+import { HousePicture } from "./HousePicture";
 import { InverterHints, inverterQuery, ReconnectButton, waitingToReconnect } from "./Inverters";
 import { navigate } from "./route";
 import { Button, Dialog, Notice, toast } from "./ui";
@@ -339,6 +340,7 @@ export function Dashboard({ snap, online, blocked, status }: {
       <StorageNotice storage={status?.storage} />
       <ImportHint />
       <SecondInverterHint status={status} external={settings?.values["pv.external"]} />
+      <HousePicture />
       <EnergyFlow snap={snap} stale={stale} devices={flowDevices} gridCharging={!!status?.devices.grid_charging}
         externalName={settings?.values["pv.external_name"]} />
       <InverterHints snap={snap} />
