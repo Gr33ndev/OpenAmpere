@@ -45,9 +45,19 @@ def port_free(address: tuple[str, int]) -> bool:
         return try_bind(probe, address)
 
 
+def unshared_address() -> tuple[str, int]:
+    """A local port no other connection uses. The port of an ordinary connect may be shared with an old connection to
+    another server; while that one is in TIME_WAIT (60 s on Linux) the port cannot be bound again."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()
+
+
 async def driver_on(port, *, reclaim=True):
     driver = registry.create("saj", "127.0.0.1", port, 1, timeout=3)
     driver.reclaim_slot = reclaim
+    if reclaim:
+        driver._lost_address = unshared_address()  # the first connection comes from there
     await driver.connect()
     return driver
 
