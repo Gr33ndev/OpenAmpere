@@ -146,3 +146,48 @@ async def test_no_write_to_an_invalid_device_address(unit):
     with pytest.raises(ConnectionError, match="Geräteadresse"):
         await rod.set_power(1000)
     assert client.writes == []
+
+
+@pytest.mark.parametrize(("second_sensor", "expected"), [(True, 50.0), (False, None)])
+async def test_the_second_sensor_of_an_ac_elwa_2(second_sensor, expected):
+    """#800: register 1030; a rod that refuses it is read as before."""
+    sim = SimulatedHeatingRod(second_sensor=second_sensor)
+    server = await asyncio.start_server(sim.serve_client, "127.0.0.1", 0)
+    async with server:
+        rod = MyPvHeatingRod("127.0.0.1", port=server.sockets[0].getsockname()[1])
+        try:
+            result = await rod.read()
+        finally:
+            rod.close()
+    assert (result.temperature_c, result.target_c, result.temperature2_c) == (45.0, 60.0, expected)
+
+
+class SecondSensorClient(FakeClient):
+    """Answers for 1000-1003 as usual and for 1030 with a value, or not at all."""
+
+    def __init__(self, second):
+        super().__init__((0, 450, 600, 3))
+        self.second, self.asked = second, 0
+
+    async def read_holding_registers(self, address, count, device_id):
+        if address != 1030:
+            return self.response()
+        self.asked += 1
+        if self.second is None:
+            raise ModbusException("timeout")
+        return SimpleNamespace(isError=lambda: False, registers=[self.second])
+
+
+@pytest.mark.parametrize(("word", "expected"), [(0, None), (0xFFF6, -1.0), (5000, None)])  # unset, below zero, 500 °C
+async def test_values_of_the_second_sensor(word, expected):
+    assert (await rod_with(SecondSensorClient(word)).read()).temperature2_c == expected
+
+
+async def test_a_second_sensor_without_an_answer_is_not_asked_again():
+    """Otherwise every reading would wait for its timeout."""
+    client = SecondSensorClient(None)
+    rod = rod_with(client)
+    for _ in range(2):
+        result = await rod.read()
+        assert (result.temperature_c, result.temperature2_c) == (45.0, None)
+    assert client.asked == 1

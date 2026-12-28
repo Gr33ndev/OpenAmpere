@@ -390,6 +390,7 @@
     "fullPower": "Full power",
     "fullPowerHint": "Runs at full power for 2 hours, also on grid power. Then back to automatic.",
     "offHint": "Stays off until you switch back to Automatic.",
+    "secondSensor": "Second sensor {temperature} °C",
     "target": "Target {temperature} °C",
     "temperatureLabel": "Water temperature {temperature} of {target} degrees",
     "today": "Today: {energy}",

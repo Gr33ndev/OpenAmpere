@@ -95,6 +95,7 @@ function OwnDeviceCard({ d, today, onChange }: { d: Device; today: number | unde
       {temp != null && (
         <div className="temp-row">
           <span>{t("devices.ownDeviceCard.water", { temperature: num(temp, 1) })}</span>
+          {d.temperature2_c != null && <span>{t("devices.ownDeviceCard.secondSensor", { temperature: num(d.temperature2_c, 1) })}</span>}
           {target != null && <span className="hint">{t("devices.ownDeviceCard.target", { temperature: num(target, 0) })}</span>}
           {target != null && (
             <div className="soc-track" role="img" aria-label={t("devices.ownDeviceCard.temperatureLabel", { temperature: temp, target })}>
