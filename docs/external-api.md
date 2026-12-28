@@ -272,7 +272,8 @@ more than the house used; prefer `consumption`) and, only in `totals`, `pv_exter
 ### `devices` and `wallboxes`
 
 `devices` (heaters and relays OpenAmpere switches): `id`, `name`, `kind`, `enabled`, `power_w`, `on`,
-`temperature_c`, `target_c`, `status`, `error` and `mode` (`auto`, `off` or `boost`).
+`temperature_c`, `temperature2_c` (a second sensor of the heating rod, `null` without one), `target_c`, `status`, `error`
+and `mode` (`auto`, `off` or `boost`).
 
 `wallboxes` (wallboxes OpenAmpere reads itself): `id`, `name`, `enabled`, `mode`, `max_current_a` (the owner's
 limit), `mode_current_a` (highest current per charging mode), and the live values `online`, `state`, `connected`,

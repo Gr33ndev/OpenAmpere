@@ -12,7 +12,7 @@ control not yet
 
 ## Summary
 
-- Modbus TCP, port 502, unit id 1 by default. OpenAmpere reads four registers (1000–1003) and writes only one: the
+- Modbus TCP, port 502, unit id 1 by default. OpenAmpere reads four registers (1000–1003) and the second sensor (1030), and writes only one: the
   power setpoint 1000.
 - The rod has its own control timeout: without a new setpoint it stops heating. The control type in its web interface
   must be "Modbus TCP".
@@ -29,6 +29,7 @@ control not yet
 | 1001 | Water temperature | S16 (two's complement), 0.1 °C, e.g. 0xFFF6 = −1.0 °C | R | documented; read on one AC ELWA 2 (one of its two sensors, see Behaviour) | my-PV Modbus TCP description; [#241](https://github.com/Gr33ndev/OpenAmpere/issues/241); [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
 | 1002 | Target temperature | S16 (two's complement), 0.1 °C | R | documented | my-PV Modbus TCP description; [#241](https://github.com/Gr33ndev/OpenAmpere/issues/241) |
 | 1003 | Status, see below | U16, code | R | documented | my-PV Modbus TCP description; [#238](https://github.com/Gr33ndev/OpenAmpere/issues/238) |
+| 1030 | Temperature of the external sensor ("Temp 2") | S16 like 1001 (the sign: derived), 0.1 °C | R | documented; not yet read on a real device | my-PV "AC ELWA 2 Documentation Controls", version 241205; [#800](https://github.com/Gr33ndev/OpenAmpere/issues/800) |
 
 Status codes of register 1003:
 
@@ -55,13 +56,14 @@ Status codes of register 1003:
 | The manufacturer asks not to write any other register frequently, because they are kept in non-volatile memory. | documented | my-PV Modbus TCP description; [NOTICE](../../../NOTICE) |
 | The registers 1000–1003 do not contain the power the rod really takes; only the setpoint. | derived | [#238](https://github.com/Gr33ndev/OpenAmpere/issues/238) |
 | On an EKD system (with an SAJ inverter) the previous smartbox (Kiwigrid) held the rod's Modbus connection: OpenAmpere could read the rod only after the box was taken off the network and the rod restarted. Since then the box no longer reaches the rod. The water temperature is then shown. | confirmed (one AC ELWA 2) | owner report, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
-| The AC ELWA 2 can have a second temperature sensor, mounted higher in the tank and therefore warmer. OpenAmpere shows only one temperature (1001); in which register the second one is, is open. | confirmed (one AC ELWA 2; register open) | owner report, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
+| The AC ELWA 2 can have a second temperature sensor, mounted higher in the tank and therefore warmer. Its register is 1030, see above. | confirmed (one AC ELWA 2; the register: documented) | owner report, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
 
 ## Decisions in OpenAmpere
 
 | Decision | Why | Issue/PR |
 |---|---|---|
 | Read 1000–1003 in one FC03 request; write only 1000, clamped to 0–65000 W, continuously by solar surplus (optionally with cheap grid power). | Only the documented registers; the manufacturer asks not to write others. | [#238](https://github.com/Gr33ndev/OpenAmpere/issues/238), [#241](https://github.com/Gr33ndev/OpenAmpere/issues/241), [#262](https://github.com/Gr33ndev/OpenAmpere/issues/262) |
+| Read 1030 in a request of its own; when the rod refuses it or does not answer, OpenAmpere asks again after 5 minutes. A value of 0 or outside −30 to 120 °C is not shown. | A rod without this register must work as before, and must not wait for a timeout with every reading. | [#800](https://github.com/Gr33ndev/OpenAmpere/issues/800) |
 | Estimated power: the setpoint while the status is 2 or 4, or 3 with a setpoint above 0; otherwise 0. | The rod's power is not available in these registers. | [#241](https://github.com/Gr33ndev/OpenAmpere/issues/241) |
 | A temperature of 0 counts as not available; status 200 and up is shown as a fault with its code. | 0 is what an unset value reads. | [#241](https://github.com/Gr33ndev/OpenAmpere/issues/241) |
 | Before the first write the rod is read once; OpenAmpere writes only if the status is 1–999 and both temperatures are within −30 to 120 °C. | Register 1000 used to be written every few seconds to whatever address was entered; a wrong address (e.g. the inverter's) could be written outside its driver's checks. | [#259](https://github.com/Gr33ndev/OpenAmpere/issues/259), [#262](https://github.com/Gr33ndev/OpenAmpere/issues/262) |
@@ -78,8 +80,8 @@ Retries for an unreachable rod follow the rules for all consumers, see [consumer
   rod as tested before any owner ran it
   ([#111](https://github.com/Gr33ndev/OpenAmpere/issues/111), [#173](https://github.com/Gr33ndev/OpenAmpere/issues/173),
   [#185](https://github.com/Gr33ndev/OpenAmpere/issues/185)).
-- The register of the AC ELWA 2's second temperature sensor; a read of the registers from 1000 on with the device
-  reader, compared with the rod's web interface, would show it ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660)).
+- What 1030 reads while no external sensor is connected, and whether an owner's rod shows the same value in its web
+  interface ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660), [#800](https://github.com/Gr33ndev/OpenAmpere/issues/800)).
 - Whether my-PV's HTTP interface (used by a Home Assistant integration) could replace Modbus where the previous
   smartbox holds the connection ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660)).
 - The power estimate (heating in status 2 and 4, and in 3 only with a setpoint) is OpenAmpere's reading of the status
@@ -89,6 +91,7 @@ Retries for an unreachable rod follow the rules for all consumers, see [consumer
 
 ## Sources
 
+- my-PV "AC ELWA 2 Documentation Controls", version 241205 (register 1030; read through a web search, not in full).
 - my-PV's public Modbus TCP description for its heating rods (manufacturer document; facts only, see
   [NOTICE](../../../NOTICE)).
 - Issues and pull requests: [#111](https://github.com/Gr33ndev/OpenAmpere/issues/111),

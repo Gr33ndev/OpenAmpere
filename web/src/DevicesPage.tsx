@@ -92,11 +92,12 @@ function OwnDeviceCard({ d, today, onChange }: { d: Device; today: number | unde
         <Notice kind="warn">{t("devices.addressesLost.hint")}</Notice>
         <Button variant="secondary" onClick={() => navigate("more/device-setup")}>{t("devices.addressesLost.title")}</Button>
       </>}
-      {temp != null && (
+      {(temp != null || d.temperature2_c != null) && (
         <div className="temp-row">
-          <span>{t("devices.ownDeviceCard.water", { temperature: num(temp, 1) })}</span>
+          {temp != null && <span>{t("devices.ownDeviceCard.water", { temperature: num(temp, 1) })}</span>}
+          {d.temperature2_c != null && <span>{t("devices.ownDeviceCard.secondSensor", { temperature: num(d.temperature2_c, 1) })}</span>}
           {target != null && <span className="hint">{t("devices.ownDeviceCard.target", { temperature: num(target, 0) })}</span>}
-          {target != null && (
+          {temp != null && target != null && (
             <div className="soc-track" role="img" aria-label={t("devices.ownDeviceCard.temperatureLabel", { temperature: temp, target })}>
               <div className="fill heat" style={{ width: `${Math.max(0, Math.min(100, (temp / target) * 100))}%` }} />
             </div>

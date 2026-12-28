@@ -390,6 +390,7 @@
     "fullPower": "Volle Leistung",
     "fullPowerHint": "Läuft 2 Stunden mit voller Leistung, auch mit Netzstrom. Danach wieder automatisch.",
     "offHint": "Bleibt aus, bis du wieder auf Automatisch stellst.",
+    "secondSensor": "Zweiter Fühler {temperature} °C",
     "target": "Ziel {temperature} °C",
     "temperatureLabel": "Wassertemperatur {temperature} von {target} Grad",
     "today": "Heute: {energy}",

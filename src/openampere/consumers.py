@@ -97,6 +97,7 @@ class State:
     want_off: int = 0
     error: str | None = None
     temperature_c: float | None = None
+    temperature2_c: float | None = None  # a second sensor of the heating rod (#800)
     target_c: float | None = None
     status: str | None = None
     actual_w: int | None = None  # measured / reported consumption (adjustable devices)
@@ -553,6 +554,7 @@ class SurplusControl:
                 return
             state.error = None
             state.temperature_c, state.target_c = reading.temperature_c, reading.target_c
+            state.temperature2_c = reading.temperature2_c
             state.status, state.actual_w = reading.status_text, reading.power_w
         await asyncio.gather(*(read(c) for c in consumers if c.adjustable))
 

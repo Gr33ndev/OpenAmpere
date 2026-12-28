@@ -885,11 +885,13 @@ class SimulatedHeatingRod(SimulatedInverter):
     """my-PV AC ELWA-style heating rod: power setpoint at 1000, temperature 1001, target 1002, status 1003.
     The water warms up while power is applied; without a new setpoint within `timeout_s` it switches off."""
 
-    def __init__(self, *, unit: int = 1, max_watts: int = 3000, timeout_s: float = 60.0) -> None:
+    def __init__(self, *, unit: int = 1, max_watts: int = 3000, timeout_s: float = 60.0,
+                 second_sensor: bool = False) -> None:
         self.unit, self.max_watts, self.timeout_s = unit, max_watts, timeout_s
         self.max_connections, self.connections, self.latency_s = 3, 0, 0.0
         self.temperature, self.target, self.setpoint, self.last_write = 45.0, 60.0, 0, 0.0
         self.writes: list[int] = []
+        self.second_sensor = second_sensor  # the external one of an AC ELWA 2, higher in the tank and warmer (#800)
 
     def tick(self, seconds: float, now: float | None = None) -> None:
         now = time.monotonic() if now is None else now
@@ -914,6 +916,8 @@ class SimulatedHeatingRod(SimulatedInverter):
             address, count = struct.unpack(">HH", pdu[1:5])
             regs = {1000: self.setpoint, 1001: round(self.temperature * 10), 1002: round(self.target * 10),
                     1003: self.status}
+            if self.second_sensor:
+                regs[1030] = round(self.temperature * 10) + 50
             if any(a not in regs for a in range(address, address + count)):
                 return bytes([function | 0x80, ILLEGAL_ADDRESS])
             return struct.pack(">BB", function, count * 2) + struct.pack(f">{count}H", *(regs[a] for a in range(address, address + count)))

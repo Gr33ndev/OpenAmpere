@@ -193,7 +193,8 @@ def register(app: FastAPI, runtime: Runtime, tokens: ApiTokens, pairing: Pairing
                 "pv_external": pv_external()}  # the integration sets up again when it changes in the app
 
     def own_devices() -> list[dict]:
-        keys = ("id", "name", "kind", "enabled", "power_w", "on", "temperature_c", "target_c", "status", "error")
+        keys = ("id", "name", "kind", "enabled", "power_w", "on", "temperature_c", "temperature2_c", "target_c", "status",
+                "error")
         return [{**{k: d[k] for k in keys}, "mode": (d["override"] or {}).get("mode", "auto")}
                 for d in devices.live() if d["source"] == "openampere"]
 

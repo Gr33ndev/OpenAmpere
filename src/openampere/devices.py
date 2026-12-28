@@ -66,7 +66,8 @@ class Devices:
                 "key": f"c:{c.id}", "id": c.id, "source": "openampere", "name": c.name,
                 "kind": "heating_rod" if c.adjustable else "switch", "enabled": c.enabled,
                 "power_w": power, "active": bool(power), "on": state.on,
-                "temperature_c": state.temperature_c, "target_c": state.target_c, "status": state.status,
+                "temperature_c": state.temperature_c, "temperature2_c": state.temperature2_c, "target_c": state.target_c,
+                "status": state.status,
                 # a linked meter that gives no value: the card says why it shows the entered power again (#752)
                 "error": state.error or (self.submeters.error(c.id) if self.submeters else None),
                 "override": self.surplus.override(c.id), "connected": None,
