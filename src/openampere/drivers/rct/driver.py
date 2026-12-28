@@ -36,6 +36,7 @@ DEFAULT_PORT = 8899
 MODBUS_PORT = 502  # the setup's default: stands for the device's own port
 ANSWER_WAIT_S = 2.0  # how long a read waits for the answers after its last request
 DETECT_WAIT_S = 3.0  # the first answer on a new connection may take longer (the WiFi board)
+UNDECIDED_READS = 3  # so many first readings may leave open whether there is a battery (#795), then one is assumed
 BATTERY_VOLTAGE_MIN = 50.0  # V; a Power Battery has far more, less is no battery
 
 # name: (object id, type), names as RCT's document calls the objects
@@ -95,7 +96,8 @@ class RctDriver:
         self._lock = asyncio.Lock()
         self.info: DeviceInfo | None = None
         self.expected_serial: str | None = None  # the owner's inverter, set by the collector (#567)
-        self.no_battery = False  # the last reading showed that the inverter has none (#795)
+        self.no_battery: bool | None = None  # whether the inverter has none (#795); None: not known yet
+        self._undecided = 0  # readings in a row that left it open
         self.last_values: dict = {}  # the values of the last read, for the diagnostics (no extra request)
         self.last_values_at: float | None = None
 
@@ -193,7 +195,12 @@ class RctDriver:
         known = without_battery(values)
         if known is not None:  # an answer missing in one reading does not bring the battery back
             self.no_battery = known
-        return to_snapshot(values, self.last_values_at, self.no_battery)
+        elif self.no_battery is None:
+            # after a start: no battery is shown until it is known, but not for good (an object may never answer)
+            self._undecided += 1
+            if self._undecided >= UNDECIDED_READS:
+                self.no_battery = False
+        return to_snapshot(values, self.last_values_at, self.no_battery is not False)
 
     async def disconnect(self) -> None:
         await self._drop()

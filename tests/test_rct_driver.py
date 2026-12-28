@@ -354,6 +354,43 @@ async def test_a_missing_answer_does_not_bring_the_battery_back(monkeypatch):
     assert driver.no_battery and snap.battery_soc is None
 
 
+@pytest.mark.parametrize("battery", [True, False])
+async def test_an_incomplete_first_reading_shows_no_battery_yet(monkeypatch, battery):
+    """#795: after a start nothing is known; the battery appears with a complete reading, or when an object of a real
+    one never answers, after a few readings."""
+    sim = sunny(SimulatedRct(battery=battery))
+    monkeypatch.setattr("openampere.drivers.rct.driver.ANSWER_WAIT_S", 0.3)
+    known, silent = sim.answer, {OBJECTS["battery_voltage"][0], OBJECTS["battery_charge_total"][0],
+                                 OBJECTS["battery_discharge_total"][0]}
+    monkeypatch.setattr(sim, "answer", lambda oid: b"" if oid in silent else known(oid))
+    server, port = await serve(sim)
+    async with server:
+        driver = RctDriver("127.0.0.1", port)
+        try:
+            assert (await driver.read()).battery_soc is None and driver.no_battery is None
+            if battery:
+                await driver.read()
+                assert (await driver.read()).battery_soc is not None
+            else:
+                silent.clear()
+                assert (await driver.read()).battery_soc is None and driver.no_battery is True
+        finally:
+            await driver.close()
+
+
+async def test_the_report_says_why_a_further_inverter_has_no_battery(tmp_path):
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    driver = RctDriver("192.0.2.1")
+    extra = ExtraCollector(ExtraInverter(id="wr2", host="192.0.2.1", driver="rct"), driver, runtime.storage, 5)
+    runtime.collector.extras = [extra]
+    assert "battery" not in Diagnostics(runtime)._extras(False)[0]  # nothing read yet
+    driver.last_values = {"battery_soc": 0.5, "battery_voltage": 0.0, "battery_charge_total": 0.0}
+    driver.no_battery = True
+    assert Diagnostics(runtime)._extras(False)[0]["battery"] == {
+        "none": True, "soc": 0.5, "voltage": 0.0, "battery_charge_total_is_zero": True,
+        "battery_discharge_total_is_zero": None}
+
+
 async def test_a_battery_kept_from_before_is_forgotten(tmp_path):
     """#795: versions before took the 0.5 for a battery and kept it for the further inverter."""
     server, port = await serve(sunny(SimulatedRct(battery=False)))
