@@ -11,12 +11,15 @@ from datetime import datetime
 import pytest
 
 from openampere import discovery
+from openampere.config import ExtraInverter
 from openampere.diagnostics import Diagnostics
+from openampere.drivers.base import Snapshot
 from openampere.drivers import registry
 from openampere.drivers.modbus import (DetectionFailed, DeviceRefused, DeviceUnreachable, ModbusTransientError,
                                        WrongDevice, friendly_error)
 from openampere.drivers.rct import protocol as p
-from openampere.drivers.rct.driver import LIVE, OBJECTS, RctDriver, to_snapshot
+from openampere.drivers.rct.driver import LIVE, OBJECTS, RctDriver, to_snapshot, without_battery
+from openampere.inverters import ExtraCollector, combine
 from openampere.runtime import Runtime
 from openampere.simulator import SimulatedRct
 from openampere.storage import Storage
@@ -303,6 +306,108 @@ def test_missing_values_stay_missing():
     snap = to_snapshot({"dc_a_power": 1000.0, "battery_soc": 0.4}, 0)
     assert snap.pv_power is None and snap.pv_inputs[0].power == 1000.0  # one input alone is not the PV power
     assert snap.battery_soc == 40.0 and snap.grid_power is None and snap.totals.pv is None
+
+
+async def test_an_inverter_without_battery_shows_none():
+    """#795: the inverter answers the state of charge with 0.5 although it has no battery."""
+    sim = sunny(SimulatedRct(battery=False))
+    server, port = await serve(sim)
+    async with server:
+        driver = RctDriver("127.0.0.1", port)
+        try:
+            snap = (await driver.read()).sanitize()
+            settings = await driver.read_settings()
+        finally:
+            await driver.close()
+    assert driver.no_battery
+    assert (snap.battery_soc, snap.battery_power, snap.battery_soh, snap.battery_voltage, snap.battery_current,
+            snap.battery_temperature) == (None,) * 6
+    assert snap.pv_power is not None and snap.totals.consumption is not None  # the rest goes on
+    assert settings.min_soc is None and settings.max_soc is None
+
+
+@pytest.mark.parametrize(("values", "none"), [
+    ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0, "battery_voltage": 0.0}, True),
+    ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0, "battery_voltage": 300.0}, False),  # a new battery
+    ({"battery_charge_total": 9000.0, "battery_discharge_total": 8000.0, "battery_voltage": 0.0}, False),  # switched off
+    ({"battery_charge_total": 0.0, "battery_discharge_total": 0.0}, None),  # a missing answer says nothing
+    ({"battery_charge_total": 0.0, "battery_voltage": 0.0}, None), ({}, None)])
+def test_when_there_is_no_battery(values, none):
+    assert without_battery(values) is none
+
+
+async def test_a_missing_answer_does_not_bring_the_battery_back(monkeypatch):
+    """#795: one reading without the battery voltage must not show the 50 % again."""
+    sim = sunny(SimulatedRct(battery=False))
+    monkeypatch.setattr("openampere.drivers.rct.driver.ANSWER_WAIT_S", 0.3)
+    server, port = await serve(sim)
+    async with server:
+        driver = RctDriver("127.0.0.1", port)
+        try:
+            await driver.read()
+            known = sim.answer
+            monkeypatch.setattr(sim, "answer", lambda oid: b"" if oid == OBJECTS["battery_voltage"][0] else known(oid))
+            snap = await driver.read()
+        finally:
+            await driver.close()
+    assert "battery_voltage" not in driver.last_values
+    assert driver.no_battery and snap.battery_soc is None
+
+
+@pytest.mark.parametrize("battery", [True, False])
+async def test_an_incomplete_first_reading_shows_no_battery_yet(monkeypatch, battery):
+    """#795: after a start nothing is known; the battery appears with a complete reading, or when an object of a real
+    one never answers, after a few readings."""
+    sim = sunny(SimulatedRct(battery=battery))
+    monkeypatch.setattr("openampere.drivers.rct.driver.ANSWER_WAIT_S", 0.3)
+    known, silent = sim.answer, {OBJECTS["battery_voltage"][0], OBJECTS["battery_charge_total"][0],
+                                 OBJECTS["battery_discharge_total"][0]}
+    monkeypatch.setattr(sim, "answer", lambda oid: b"" if oid in silent else known(oid))
+    server, port = await serve(sim)
+    async with server:
+        driver = RctDriver("127.0.0.1", port)
+        try:
+            assert (await driver.read()).battery_soc is None and driver.no_battery is None
+            if battery:
+                await driver.read()
+                assert (await driver.read()).battery_soc is not None
+            else:
+                silent.clear()
+                assert (await driver.read()).battery_soc is None and driver.no_battery is True
+        finally:
+            await driver.close()
+
+
+async def test_the_report_says_why_a_further_inverter_has_no_battery(tmp_path):
+    runtime = Runtime({}, Storage(tmp_path / "t.db"))
+    driver = RctDriver("192.0.2.1")
+    extra = ExtraCollector(ExtraInverter(id="wr2", host="192.0.2.1", driver="rct"), driver, runtime.storage, 5)
+    runtime.collector.extras = [extra]
+    assert "battery" not in Diagnostics(runtime)._extras(False)[0]  # nothing read yet
+    driver.last_values = {"battery_soc": 0.5, "battery_voltage": 0.0, "battery_charge_total": 0.0}
+    driver.no_battery = True
+    assert Diagnostics(runtime)._extras(False)[0]["battery"] == {
+        "none": True, "soc": 0.5, "voltage": 0.0, "battery_charge_total_is_zero": True,
+        "battery_discharge_total_is_zero": None}
+
+
+async def test_a_battery_kept_from_before_is_forgotten(tmp_path):
+    """#795: versions before took the 0.5 for a battery and kept it for the further inverter."""
+    server, port = await serve(sunny(SimulatedRct(battery=False)))
+    storage = Storage(tmp_path / "t.db")
+    storage.set_meta("inverter_inputs:wr2", {"host": "127.0.0.1", "count": 2, "pv": True, "battery": True})
+    async with server:
+        driver = RctDriver("127.0.0.1", port)
+        try:
+            extra = ExtraCollector(ExtraInverter(id="wr2", host="127.0.0.1"), driver, storage, 5)
+            assert extra.has_battery is True
+            await extra._reading(await driver.read())  # noqa: SLF001
+            extra.connected = True
+        finally:
+            await driver.close()
+    assert extra.has_battery is False and storage.get_meta("inverter_inputs:wr2")["battery"] is False
+    first = Snapshot(timestamp=time.time(), pv_power=1000.0, battery_power=0.0, battery_soc=80.0)
+    assert combine(first, [extra]).battery_soc == 80.0  # not the average with 50 %
 
 
 async def test_never_written():
