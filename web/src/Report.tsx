@@ -304,7 +304,7 @@ export function Report() {
       </div>}
 
       <KeyFigures summary={summary} />
-      {period === "all" && summary?.inverter_pv_wh != null && summary.inverter_pv_wh > (summary.energy_wh.pv ?? 0) * 1.01 && (
+      {period === "all" && summary?.inverter_pv_wh != null && summary.inverter_pv_wh > ((summary.energy_wh.pv ?? 0) - (summary.energy_wh.pv_external ?? 0)) * 1.01 && (
         <p className="hint">{t("report.report.countedByInverter", { energy: energyKwh(summary.inverter_pv_wh) })}</p>
       )}
 

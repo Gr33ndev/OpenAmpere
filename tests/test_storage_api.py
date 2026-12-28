@@ -532,5 +532,18 @@ def test_the_whole_running_time(tmp_path):
     params = {"period": "all", "resolution": "year"}
     entries = client.get("/api/energy/timeline", params=params).json()["entries"]
     assert [(e["ts"], e["pv"]) for e in entries] == [(datetime(y, 1, 1, tzinfo=TZ).timestamp(), 2000) for y in years]
-    assert client.get("/api/pv/inputs", params=params).status_code == 200
-    assert client.get("/api/devices/energy", params=params).status_code == 200
+
+    # PV inputs and devices: the same per year
+    quarters = [(datetime(y, 6, 1, 12, 15 * q, tzinfo=TZ).timestamp(), y) for y in years for q in range(2)]
+    with storage._db:
+        storage._db.executemany("INSERT INTO pv_input_15m(ts, input, wh) VALUES (?, ?, ?)",
+                                [(ts, i, 100 * i) for ts, _ in quarters for i in (1, 2)])
+        storage._db.executemany("INSERT INTO device_energy_15m(ts, device, wh) VALUES (?, 'c:boiler', ?)",
+                                [(ts, 50 if y == years[0] else 70) for ts, y in quarters])
+    starts = [datetime(y, 1, 1, tzinfo=TZ).timestamp() for y in years]
+    inputs = client.get("/api/pv/inputs", params=params).json()
+    assert [(e["ts"], e["values"]) for e in inputs["entries"]] == [(ts, [200, 400]) for ts in starts]
+    assert inputs["totals_wh"] == [400, 800]
+    devices = client.get("/api/devices/energy", params=params).json()
+    assert [(e["ts"], e["values"]) for e in devices["entries"]] == [(starts[0], [100]), (starts[1], [140])]
+    assert devices["totals_wh"] == [240]

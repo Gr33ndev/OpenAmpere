@@ -1816,7 +1816,9 @@ def create_app(runtime: Runtime) -> FastAPI:
             entries = [{"ts": e["ts"], "values": e["values"][:count]} for e in entries]
         else:
             totals: dict[float, dict[int, float]] = {}
-            for row in storage.pv_input_energy(start, end):
+            rows = (storage.pv_input_energy_sums(year_ranges(start, end, runtime.tz)) if resolution == "year"
+                    else storage.pv_input_energy(start, end))
+            for row in rows:
                 key = bucket_start(row["ts"], resolution, runtime.tz)
                 totals.setdefault(key, {})
                 totals[key][row["input"]] = totals[key].get(row["input"], 0.0) + row["wh"]
