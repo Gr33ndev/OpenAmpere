@@ -76,7 +76,7 @@ Objects as RCT's document names them; "Registers" here are 4-byte object ids. Al
 | 0x400F015B | `g_sync.p_acc_lp` | Battery power, **+ = discharging** | float, W | documented | RCT protocol 1.14 |
 | 0x4E49AEC5 | `g_sync.p_ac_sum` | Real power of the inverter | float, W | documented | RCT protocol 1.14 |
 | 0x959930BF | `battery.soc` | State of charge | float, 0 to 1 | documented (meaning); derived (range) | RCT protocol 1.14; evcc `rct-power` meter |
-| 0x959930BF | `battery.soc` without a battery | Answers 0.5 although the inverter has no battery | float | derived | an owner's report about a system with two inverters ([#795](https://github.com/Gr33ndev/OpenAmpere/issues/795)) |
+| 0x959930BF | `battery.soc` without a battery | Answers 0.5 although the inverter has no battery; `battery.soh` answers 0 there, `battery.voltage` some ten volts, `battery.current` almost 0 | float | confirmed (one inverter without a battery, read by its owner) | an owner's report about a system with two inverters ([#795](https://github.com/Gr33ndev/OpenAmpere/issues/795)) |
 | 0x381B8BF9 | `battery.soh` | State of health | float, 0 to 1 | documented (meaning); derived (range) | RCT protocol 1.14 |
 | 0x65EED11B, 0x21961B58 | `battery.voltage`, `battery.current` | Battery voltage and current | float, V, A; sign of the current open | documented | RCT protocol 1.14 |
 | 0x902AFAFB | `battery.temperature` | Battery temperature | float, °C | documented | RCT protocol 1.14 |
@@ -97,7 +97,7 @@ Objects as RCT's document names them; "Registers" here are 4-byte object ids. Al
 | Only when the owner chooses "RCT Power"; port 502 stands for 8899. Its error messages name the RCT inverter, not Modbus. | It does not answer on the Modbus port. | [#646](https://github.com/Gr33ndev/OpenAmpere/issues/646) |
 | One TCP connection, kept open; all objects of a read are requested at once, the answers collected for up to 2 s. An object without answer stays empty; if nothing answers, the read failed and the connection is opened again. | Like the app; a device without battery or with older firmware may not know every object. | [#646](https://github.com/Gr33ndev/OpenAmpere/issues/646) |
 | On every new connection the serial number is read first and compared with the owner's inverter. If the owner's inverter stays silent (e.g. while its network board restarts), that is a failed read, not "no RCT inverter at this address". | Nothing is read from another device at the same address ([#567](https://github.com/Gr33ndev/OpenAmpere/issues/567)). | [#646](https://github.com/Gr33ndev/OpenAmpere/issues/646) |
-| An inverter whose two battery energy counters are 0 and whose battery voltage is below 50 V has no battery: OpenAmpere shows none, and forgets one it had kept. | The state of charge answers 0.5 there. A battery that is only switched off keeps its counters, a new one has a voltage: the Power Battery is a high-voltage battery, far above 50 V (derived, see Models). An answer missing in one reading changes nothing; after a start no battery is shown until it is known, at most for three readings. The diagnostics show what it was decided by, also for a further inverter. | [#795](https://github.com/Gr33ndev/OpenAmpere/issues/795) |
+| An inverter whose two battery energy counters and state of health are 0 has no battery (without an answer for the state of health: a voltage below 50 V): OpenAmpere shows none, and forgets one it had kept. | The state of charge answers 0.5 there. A battery that is only switched off keeps its counters, a new one has a state of health. The voltage alone does not tell: it was above 50 V on an inverter without a battery. An answer missing in one reading changes nothing; after a start no battery is shown until it is known, at most for three readings. The diagnostics show what it was decided by, also for a further inverter. | [#795](https://github.com/Gr33ndev/OpenAmpere/issues/795) |
 | Plant frames (further devices behind the master) are ignored. | One driver reads one inverter. | [#646](https://github.com/Gr33ndev/OpenAmpere/issues/646) |
 | The S0 input (a further PV inverter) is not read yet. | How it adds up with the household load needs a device with one. | [#646](https://github.com/Gr33ndev/OpenAmpere/issues/646) |
 | The diagnostics show the objects of the last read with RCT's own signs and units (powers rounded) and which did not answer; not the serial number and no counters. No extra request. | So the first owner's report can confirm the signs. | [#646](https://github.com/Gr33ndev/OpenAmpere/issues/646) |
@@ -109,10 +109,12 @@ Objects as RCT's document names them; "Registers" here are 4-byte object ids. Al
 - Every value above on a real device.
 - The sign of `g_sync.p_ac_grid_sum_lp` and `battery.current` on a real device.
 - How many TCP connections the inverter takes at once (the app and OpenAmpere together).
-- Whether a slave of a plant has its own network connection and answers on port 8899 by itself, so that it could be
-  added as a further inverter; otherwise only plant frames through the master reach it.
-- Which object says that there is no battery (an owner reports that the inverter can be asked), and whether the battery
-  voltage and both counters are 0 there, as OpenAmpere expects ([#795](https://github.com/Gr33ndev/OpenAmpere/issues/795)).
+- Whether every slave of a plant answers on port 8899 by itself, so that it can be added as a further inverter; one owner's
+  slave does ([#795](https://github.com/Gr33ndev/OpenAmpere/issues/795)).
+- Whether both battery energy counters are 0 on an inverter without a battery, as OpenAmpere expects, and what the state
+  of health answers while a real battery is switched off. An object for the kind of battery would tell directly; its
+  meaning is only known from python-rctclient's table, which is not a source here
+  ([#795](https://github.com/Gr33ndev/OpenAmpere/issues/795)).
 - Which object tells the model, and what `prim_sm.state` reports in a power cut (for the outage detection).
 - Whether Power Storage DC 6.0 SP and Power Storage Flex speak this protocol.
 

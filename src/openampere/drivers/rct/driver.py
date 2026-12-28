@@ -37,7 +37,7 @@ MODBUS_PORT = 502  # the setup's default: stands for the device's own port
 ANSWER_WAIT_S = 2.0  # how long a read waits for the answers after its last request
 DETECT_WAIT_S = 3.0  # the first answer on a new connection may take longer (the WiFi board)
 UNDECIDED_READS = 3  # so many first readings may leave open whether there is a battery (#795), then one is assumed
-BATTERY_VOLTAGE_MIN = 50.0  # V; a Power Battery has far more, less is no battery
+BATTERY_VOLTAGE_MIN = 50.0  # V; less is no battery, more can be there without one (#795)
 
 # name: (object id, type), names as RCT's document calls the objects
 OBJECTS: dict[str, tuple[int, str]] = {
@@ -278,14 +278,18 @@ def whole_percent(fraction) -> int | None:
 
 
 def without_battery(values: dict) -> bool | None:
-    """Whether the inverter has no battery (#795), None if that cannot be told: it answers the battery objects all the same, the state of charge with
-    0.5. No energy ever went into or out of one, and there is no battery voltage. A battery that is only switched off
-    keeps its counters, a new one that never charged has a voltage."""
+    """Whether the inverter has no battery (#795), None if that cannot be told. It answers the battery objects all the
+    same: the state of charge with 0.5, the voltage with some ten volts, but the state of health with 0. A battery that
+    is only switched off keeps its energy counters, a new one that never charged has a state of health."""
     counters = [values.get("battery_charge_total"), values.get("battery_discharge_total")]
-    voltage = values.get("battery_voltage")
-    if any(counters) or (voltage is not None and abs(voltage) >= BATTERY_VOLTAGE_MIN):
+    health, voltage = values.get("battery_soh"), values.get("battery_voltage")
+    if any(counters) or health:
         return False
-    return None if voltage is None or None in counters else True
+    if None in counters:
+        return None
+    if health is None:  # not answered: only a voltage near 0 is clear
+        return True if voltage is not None and abs(voltage) < BATTERY_VOLTAGE_MIN else None
+    return True
 
 
 def to_snapshot(values: dict, timestamp: float, no_battery: bool = False) -> Snapshot:
