@@ -633,6 +633,16 @@ details.help ul { padding-left: 18px; margin: 6px 0; }
 .key-label .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .key-money { margin: 0; font-size: 15px; }
 .key-unit { font-size: 12px; color: var(--label); }
+.co2-card { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+.co2-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.co2-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.co2-head svg { color: var(--battery); }
+.co2-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+.co2-tiles > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.co2-tiles strong { font-size: 21px; font-weight: 700; display: flex; align-items: center; min-height: 32px; }
+.co2-tiles span { font-size: 13px; color: var(--label); }
+.co2-card .hint { margin: 0; }
+.co2-edit { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -6px 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .vehicle-stats { margin-top: 12px; }
 .vehicle-stats .key-row { align-items: start; }
 .key-details > summary { cursor: pointer; color: var(--accent-text); font-size: 14px; font-weight: 600; min-height: 32px;

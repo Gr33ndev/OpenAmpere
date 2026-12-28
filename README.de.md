@@ -66,6 +66,7 @@ Vollständige Liste: [docs/devices.de.md](docs/devices.de.md), mit dem, was je M
 - **Auswertung:**
   - Leistungskurve über den Tag mit Ladestand, Werte beim Antippen
   - Energie pro Tag (15 oder 60 Minuten), Woche, Monat und Jahr, dazu die gesamte Laufzeit
+  - CO₂-Ersparnis, auch in Bäumen und Autokilometern (grobe Schätzung)
   - Ertrag je Modulfeld
   - Temperaturverlauf
   - Verbrauch je Gerät (Wallbox, Heizstab) und Ladevorgänge

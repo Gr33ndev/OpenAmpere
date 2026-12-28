@@ -193,3 +193,21 @@ export function NavDevices() {
     </svg>
   );
 }
+
+export function LeafIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M20 4C10 4 5 8 5 14c0 3 2 5 5 5 7 0 10-6 10-15z" />
+      <path d="M4 21c2-5 5-8 10-11" />
+    </svg>
+  );
+}
+
+export function PencilIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 20l1-4L16 5l3 3L8 19z" />
+      <path d="M13.5 7.5l3 3" />
+    </svg>
+  );
+}

@@ -163,6 +163,7 @@ PROTECTED_READS = ("/api/backup", "/api/control/log", "/api/control/log/report",
                    "/api/tokens", "/api/evcc/sessions",  # last two: when and how far the car was driven
                    "/api/cars/sessions",
                    "/api/notify/status")  # whether e-mails of the owner fail, shown next to the private mail settings
+BEECH_KG_PER_YEAR = 12.5  # CO₂ a beech binds in a year (Wald-Zentrum, University of Münster), #792
 PUBLIC_WRITES = ("/api/auth/login", "/api/auth/setup", "/api/auth/logout")
 
 
@@ -1145,6 +1146,39 @@ def create_app(runtime: Runtime) -> FastAPI:
         return {"period": period, "from": start, "to": end, "quarters": quarters, **counted,
                 "partial_since": partial_since, "recorded_since": recorded_since, "energy_wh": flows,
                 **ratios(flows), "money": money}
+
+    @app.get("/api/energy/co2")
+    def energy_co2():
+        """CO₂ avoided by the solar power (#792): in total and this year, with the owner's factors."""
+        start, end = bounds("all", None)
+        year_start, _ = bounds("year", None)
+        running = storage.running_quarter(collector.latest)
+
+        def recorded(since: float) -> dict:
+            flows = storage.energy_sum(since, end)
+            now_running = running if running and since <= running["ts"] < end else {}
+            return {f: (flows[f] or 0) + (now_running.get(f) or 0) for f in ("pv", EXTERNAL)}
+
+        everything, this_year = recorded(start), recorded(year_start)["pv"]
+        # The inverter counted before OpenAmpere recorded, but not what a second PV inverter on its meter produced.
+        latest = collector.latest
+        counter = latest.totals.pv if latest and latest.totals.pv is not None else storage.pv_counter()
+        total = max(everything["pv"], (counter or 0) + everything[EXTERNAL])
+        before = total > everything["pv"] * 1.01  # part of it from before the recording
+        first = storage.first_quarter(start, end)
+        since = datetime.datetime.fromtimestamp(first, runtime.tz).year if first else None
+        if before:  # only the owner knows since when the inverter counts
+            commissioned = runtime.config.pv.commissioning_date
+            since = int(commissioned[:4]) if commissioned else None
+        factors = runtime.config.co2
+        total_kg, year_kg = (wh / 1000 * factors.grid_g_per_kwh / 1000 for wh in (total, this_year))
+        return {"pv_wh": total, "since": since, "co2_kg": total_kg, "year_co2_kg": year_kg,
+                "year": datetime.datetime.fromtimestamp(year_start, runtime.tz).year,
+                # the recording began during this year: what was before it is missing in the year's value
+                "year_from": first if before and first and first >= year_start + 86400 else None,
+                "beech_kg_per_year": BEECH_KG_PER_YEAR, "beeches": total_kg / BEECH_KG_PER_YEAR,
+                "year_km": year_kg * 1000 / factors.car_g_per_km,
+                "grid_g_per_kwh": factors.grid_g_per_kwh, "car_g_per_km": factors.car_g_per_km}
 
     # ---- tariffs & exchange prices ------------------------------------------
 

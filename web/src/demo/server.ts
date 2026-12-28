@@ -209,6 +209,7 @@ const settings = {
     "notify.mail_from": "", "notify.mail_to": [], "notify.on_unreachable": true, "notify.on_alarm": true, "notify.on_overwritten": true,
     "notify.on_battery_full": false, "notify.on_cheap_power": false, "notify.on_firmware": true,
     "notify.on_battery_health": true, "notify.on_off_grid": true, "notify.on_storage": true, "notify.on_wallbox": false, "battery.capacity_kwh": BATTERY_WH / 1000, "battery.max_charge_kw": 8.5, "updates.check": false, "updates.auto": false,
+    "co2.grid_g_per_kwh": 344, "co2.car_g_per_km": 165,
     "evcc.url": "http://evcc.local:7070", "evcc.priority": "wallbox_first",
     "meter.provider": "netze_bw", "meter.username": "demo@example.org", "meter.host": "", "meter.meter_ids": [],
     "log.level": "info", "server.allowed_hosts": [],
@@ -257,6 +258,16 @@ function energySummary(q: URLSearchParams) {
   return { period, from, to, quarters: Math.ceil(steps.length / 3), partial_since: null, energy_wh: e, ...ratios(e),
     ...(period === "all" ? { inverter_pv_wh: cachedTotals().pv } : {}),
     money: money(e, Math.max(0, Math.min(to, now()) - from) / 86400) };
+}
+
+function co2() {
+  const { "co2.grid_g_per_kwh": grid, "co2.car_g_per_km": car } = settings.values;
+  const total = cachedTotals().pv;
+  const kg = (wh: number) => wh * grid / 1e6;
+  const [from, to] = bounds("year", null);
+  const year = kg(energyOf(stepsBetween(from, to)).pv);
+  return { pv_wh: total, since: new Date().getFullYear() - 3, co2_kg: kg(total), year_co2_kg: year, year: new Date().getFullYear(),
+    year_from: null, beech_kg_per_year: 12.5, beeches: kg(total) / 12.5, year_km: year * 1000 / car, grid_g_per_kwh: grid, car_g_per_km: car };
 }
 
 function energyTimeline(q: URLSearchParams) {
@@ -604,6 +615,7 @@ const ROUTES: Record<string, (q: URLSearchParams) => unknown> = {
   "/api/settings": () => settings,
   "/api/notify/status": () => ({ mail: { error: null, since: null, queued: 0, paused: false } }),
   "/api/energy/summary": energySummary,
+  "/api/energy/co2": co2,
   "/api/energy/timeline": energyTimeline,
   "/api/power/timeline": powerTimeline,
   "/api/pv/inputs": pvInputs,

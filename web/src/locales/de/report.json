@@ -57,6 +57,23 @@
     "defaultLabel": "Diagramm",
     "time": "Zeit"
   },
+  "co2Card": {
+    "avoided": "CO₂ vermieden aus {energy} PV-Strom",
+    "beeches": "Buchen bräuchten ein Jahr, um so viel CO₂ zu binden",
+    "car": "CO₂ deines Autos",
+    "carHint": "Der Wert steht in der Zulassungsbescheinigung Teil I, Feld V.7. 165 g/km entsprechen etwa 7 Litern Benzin auf 100 km.",
+    "defaultMix": "{grid} g CO₂/kWh entsprechen dem deutschen Strommix 2025 (Umweltbundesamt, geschätzt).",
+    "edit": "Werte für die CO₂-Ersparnis ändern",
+    "km": "CO₂-neutral dieses Jahr mit deinem Auto",
+    "kmSince": "CO₂-neutral seit {date} mit deinem Auto",
+    "mix": "CO₂ des Netzstroms",
+    "mixHint": "344 g/kWh ist der deutsche Strommix 2025. Dein Stromanbieter nennt den Wert deines Tarifs auf der Rechnung.",
+    "note": "Grobe Schätzung: PV-Erzeugung × {grid} g CO₂/kWh. Eine Buche bindet etwa {beech} kg CO₂ im Jahr (Wald-Zentrum, Universität Münster). Autokilometer: das eingesparte CO₂ geteilt durch {car} g CO₂/km.",
+    "since": "seit {year}",
+    "sinceDate": "davon seit {date}",
+    "thisYear": "davon {year}",
+    "title": "CO₂-Ersparnis"
+  },
   "devicesSection": {
     "chartLabel": "Diagramm Verbrauch je Gerät",
     "emptyState": "In diesem Zeitraum haben die Geräte keinen Strom verbraucht.",

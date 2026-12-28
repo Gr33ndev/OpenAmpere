@@ -1049,6 +1049,11 @@ class Storage:
             return change
         return None
 
+    def pv_counter(self) -> float | None:
+        """The inverter's lifetime PV counter (Wh) as of the last stored quarter hour, also while it does not answer."""
+        with self._lock:
+            return (self._quarter or {}).get("totals", {}).get("pv")
+
     def first_quarter(self, start: float, end: float) -> float | None:
         with self._lock:
             row = self._db.execute("SELECT MIN(ts) FROM energy_15m WHERE ts >= ? AND ts < ?", (start, end)).fetchone()
