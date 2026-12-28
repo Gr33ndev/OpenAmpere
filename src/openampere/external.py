@@ -282,7 +282,8 @@ def register(app: FastAPI, runtime: Runtime, tokens: ApiTokens, pairing: Pairing
             # the further inverters whose battery settings can be changed (#619); the first one is "device"
             "inverter_controls": [{"id": e.entry.id, "name": e.entry.name, "supports_control": e.device.supports_control,
                                    "work_modes": e.device.work_modes, "backup_reserve": e.device.backup_reserve}
-                                  for e in collector.extras if e.device is not None and not e.entry.in_first],
+                                  for e in collector.extras
+                                  if e.device is not None and not e.entry.in_first and not e.entry.no_battery],
         }
 
     def battery_view(settings: dict | None) -> dict | None:
@@ -292,7 +293,7 @@ def register(app: FastAPI, runtime: Runtime, tokens: ApiTokens, pairing: Pairing
     async def state():
         # the first inverter's and the further ones' (#619) at the same time: each waits at most SETTINGS_WAIT_S
         extras = [e for e in collector.extras if e.device is not None and e.device.supports_control
-                  and not e.entry.in_first]
+                  and not e.entry.in_first and not e.entry.no_battery]
         found = await asyncio.gather(battery.latest(SETTINGS_WAIT_S),
                                      *(battery_of(e.entry.id).latest(SETTINGS_WAIT_S) for e in extras))
         battery_settings = battery_view(found[0])

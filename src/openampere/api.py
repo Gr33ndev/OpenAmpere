@@ -260,7 +260,8 @@ def create_app(runtime: Runtime) -> FastAPI:
     def battery_capacity() -> float:
         """The size of all batteries: with further inverters (#619) the sum of their sizes when each is known (the
         combined counters count all batteries), else the size entered for the battery."""
-        sizes = [runtime.config.inverter.capacity_kwh, *(e.entry.capacity_kwh for e in collector.extras)]
+        sizes = [runtime.config.inverter.capacity_kwh, *(e.entry.capacity_kwh for e in collector.extras
+                                                          if not e.entry.no_battery)]
         if collector.extras and all(size > 0 for size in sizes):
             return sum(sizes)
         return runtime.config.battery.capacity_kwh
@@ -272,10 +273,11 @@ def create_app(runtime: Runtime) -> FastAPI:
         items = [{"id": MAIN_INVERTER, "name": runtime.config.inverter.name, "connected": collector.connected,
                   "last_error": collector.last_error, "wrong_device": collector.wrong_device,
                   "device": collector.device, "capacity_kwh": runtime.config.inverter.capacity_kwh, "own_grid": False,
-                  "in_first": False}]
+                  "in_first": False, "no_battery": False}]
         items += [{"id": e.entry.id, "name": e.entry.name, "connected": e.connected, "last_error": e.last_error,
                    "wrong_device": e.wrong_device, "device": e.device, "capacity_kwh": e.entry.capacity_kwh,
-                   "own_grid": e.entry.own_grid, "in_first": e.entry.in_first, "stale": not e.fresh()}
+                   "own_grid": e.entry.own_grid, "in_first": e.entry.in_first,
+                   "no_battery": e.entry.no_battery, "stale": not e.fresh()}
                   for e in collector.extras]
         for item in items:
             device = item["device"]

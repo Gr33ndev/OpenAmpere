@@ -30,6 +30,7 @@ from __future__ import annotations
 import copy
 import logging
 import time
+from dataclasses import replace
 
 from .collector import KNOWN_DEVICE, Collector
 from .config import MAIN_INVERTER, ExtraInverter
@@ -131,7 +132,7 @@ class ExtraCollector(Collector):
         kept = kept if isinstance(kept, dict) and kept.get("host") == entry.host else {}
         self.input_count = int(kept.get("count") or 0)
         self.has_pv: bool | None = kept.get("pv")  # None: not known yet
-        self.has_battery: bool | None = kept.get("battery")
+        self.has_battery: bool | None = False if entry.no_battery else kept.get("battery")
 
     @property
     def name(self) -> str:
@@ -149,11 +150,14 @@ class ExtraCollector(Collector):
         return (time.time() if now is None else now) - last > GONE_AFTER_S
 
     async def _reading(self, snap: Snapshot) -> None:
+        if self.entry.no_battery:
+            snap = without_battery_values(snap)
         self.own = self.latest = snap
         count = max(self.input_count, len(snap.pv_inputs))
         has_pv = bool(self.has_pv) or snap.pv_power is not None
         has_battery = bool(self.has_battery) or snap.battery_soc is not None or snap.battery_power is not None
-        if getattr(self.driver, "no_battery", False):  # known to have none, whatever was kept before (#795)
+        # the owner (#807) or the driver (#795) knows that it has none, whatever was kept before
+        if self.entry.no_battery or getattr(self.driver, "no_battery", False):
             has_battery = False
         if (count, has_pv, has_battery) != (self.input_count, self.has_pv, self.has_battery):
             self.input_count, self.has_pv, self.has_battery = count, has_pv, has_battery
@@ -175,6 +179,14 @@ class ExtraCollector(Collector):
 
     def _event(self, kind: str, detail: str = "") -> None:
         super()._event(kind, f"{self.entry.id}: {detail}" if detail else self.entry.id)
+
+
+def without_battery_values(snap: Snapshot) -> Snapshot:
+    """The reading without what the inverter says about a battery it does not have (#807). The energy counters stay:
+    the consumption is worked out with them."""
+    return replace(snap, battery_power=None, battery_soc=None, battery_voltage=None, battery_current=None,
+                   battery_temperature=None, battery_soh=None,
+                   temperatures={k: v for k, v in snap.temperatures.items() if not k.startswith("battery")})
 
 
 def _add(values) -> float | None:

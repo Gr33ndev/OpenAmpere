@@ -1040,6 +1040,8 @@
     "pickerHint": "The settings apply only to the battery of this inverter.",
     "readOnly": "display only",
     "exportLimitFirstOnly": "OpenAmpere sets the export limit only on the first inverter “{name}”. The others keep their own setting.",
+    "noBattery": "Has no battery",
+    "noBatteryHint": "Switch this on if OpenAmpere shows a battery for this inverter although none is connected. OpenAmpere then leaves the battery out of the overview and does not count it in the combined state of charge. Grid charging leaves it out as well. Nothing changes on the device itself.",
     "inFirst": "Values are already in the first inverter",
     "inFirstHint": "Switch this on if the inverters are connected as a parallel system and the first one already reports the values of all (solar power and batteries together). OpenAmpere then does not add this one again and shows its values only in a line below the energy flow. To check with the switch off: compare the solar power at the first inverter's sun in the energy flow with the sum both inverters show on their own displays at the same time. If it matches the sum, switch this on. If it matches only the first one's share, leave it off.",
     "chargingAll": "OpenAmpere charges all batteries from the grid at the same time, so none discharges into another one. The charging power here is that of all batteries together and is shared by the size of each battery. The battery size here only counts while an inverter's size is missing; otherwise each battery plans with its own (More → Connection).",

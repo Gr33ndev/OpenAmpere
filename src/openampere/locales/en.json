@@ -160,7 +160,7 @@
     "unknownChargingType": "Unknown charging type.",
     "reserveNotSetBack": "not set back: the backup power reserve was changed to {current} % in the meantime",
     "chargingNoLongerCharged": "The battery is no longer charged from the grid",
-    "chargingInverterRemoved": "Inverter removed or marked as part of the first one",
+    "chargingInverterRemoved": "Inverter removed, marked as part of the first one or as having no battery",
     "logHoldRefused": "Holding refused: {result}",
     "logHoldUnanswered": "The inverter did not confirm that it took the target battery. OpenAmpere tries again in the next quarter of an hour",
     "logHoldPostponed": "Holding postponed: {reason}",

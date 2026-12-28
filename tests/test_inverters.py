@@ -3,7 +3,7 @@
 """More than one inverter in one installation (#619): settings, combined values, battery settings per inverter."""
 
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 import httpx
 import pytest
@@ -13,7 +13,7 @@ from openampere.api import create_app
 from openampere.config import ExtraInverter, build_config, validate
 from openampere.control import BatteryControl
 from openampere.drivers.base import EnergyCounters, PvInput, Snapshot
-from openampere.inverters import ExtraCounters, combine, combined_soc
+from openampere.inverters import ExtraCollector, ExtraCounters, combine, combined_soc
 from openampere.runtime import Runtime
 from openampere.simulator import SajSimulatedInverter
 from openampere.storage import Storage
@@ -219,6 +219,29 @@ def test_a_battery_without_power_in_one_reading_leaves_the_sum_missing():
     no_power = reading(500, None, 60)  # a sentinel dropped by sanitize, the battery is still there
     snap = combine(own, [Extra(ExtraInverter(id="wr2", host="x"), no_power)])
     assert snap.battery_power is None and snap.house_power is None and snap.pv_power == 1500
+
+
+async def test_the_owner_says_that_an_inverter_has_no_battery(tmp_path):
+    """#807: what it reports about one is left out, also one kept from before and while it does not answer."""
+    storage = Storage(tmp_path / "t.db")
+    storage.set_meta("inverter_inputs:wr2", {"host": "x", "count": 1, "pv": True, "battery": True})
+    entry = ExtraInverter(id="wr2", host="x", no_battery=True)
+    extra = ExtraCollector(entry, None, storage, 5)
+    assert extra.has_battery is False  # before the first reading, e.g. at night
+    snap = reading(800, 0, 50)
+    snap.battery_voltage, snap.temperatures = 75.0, {"battery_cell_max": 20.0, "inverter": 30.0}
+    await extra._reading(snap)  # noqa: SLF001
+    extra.connected = True
+    assert (extra.latest.battery_soc, extra.latest.battery_power, extra.latest.battery_voltage) == (None,) * 3
+    assert extra.latest.temperatures == {"inverter": 30.0} and extra.latest.pv_power == 800
+    assert extra.has_battery is False
+    combined = combine(reading(1000, -200, 80, grid=0), [extra])
+    assert combined.battery_soc == 80 and combined.battery_power == -200 and combined.pv_power == 1800
+    assert combined.inverters[1]["has_battery"] is False
+
+    again = ExtraCollector(replace(entry, no_battery=False), None, storage, 5)  # switched off again
+    await again._reading(reading(800, 0, 50))  # noqa: SLF001
+    assert again.has_battery is True and again.latest.battery_soc == 50
 
 
 # ---- with two simulated inverters ---------------------------------------------
@@ -549,12 +572,20 @@ async def test_other_apps_read_and_set_the_battery_of_each_inverter(tmp_path):
                 assert second.regs[0x3644] == 30 and first.regs[0x3644] == 20
                 assert (await client.put("/api/external/v1/battery", params={"inverter": "nope"},
                                          json={"min_soc_on_grid": 30})).status_code == 404
+            entry = {**asdict(runtime.config.inverters[0]), "no_battery": True}  # #807: no battery, no settings for it
+            await runtime.update_settings({"inverters": [entry]})
+            await wait_for(lambda: runtime.extra("wr2").connected, "second inverter connected")
+            async with httpx.AsyncClient(transport=transport, base_url="https://localhost",
+                                         headers={"Authorization": f"Bearer {token}"}) as client:
+                assert (await client.get("/api/external/v1/info")).json()["inverter_controls"] == []
         finally:
             await runtime.collector.stop()
 
 
-async def test_a_battery_no_longer_charged_gets_the_owners_settings_back(tmp_path):
-    """A SAJ has no watchdog (#377): marked as part of the first one during a charge, its slot and mode are put back."""
+@pytest.mark.parametrize("mark", ["in_first", "no_battery"])
+async def test_a_battery_no_longer_charged_gets_the_owners_settings_back(tmp_path, mark):
+    """A SAJ has no watchdog (#377): marked as part of the first one or as having no battery (#807) during a charge,
+    its slot and mode are put back."""
     from openampere.charging import AllGridCharging
     from openampere.drivers.saj import registers as saj
 
@@ -568,10 +599,12 @@ async def test_a_battery_no_longer_charged_gets_the_owners_settings_back(tmp_pat
                            "window_end": 0, "target_soc": 100, "power_w": 4000})
             await charging.tick()
             assert second.energy.remote_enabled and second.regs[saj.APP_MODE_ADDRESS] == saj.APP_MODE_TIME
-            entry = {**asdict(runtime.config.inverters[0]), "in_first": True}
+            entry = {**asdict(runtime.config.inverters[0]), mark: True}
             await runtime.update_settings({"inverters": [entry]})
             assert not second.energy.remote_enabled and second.regs[saj.APP_MODE_ADDRESS] == owner_mode
             assert first.energy.remote_enabled  # the first one charges on
+            await charging.tick()
+            assert not second.energy.remote_enabled and len(charging.chargers()) == 1  # and is not charged again
         finally:
             await runtime.collector.stop()
 

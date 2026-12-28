@@ -160,7 +160,7 @@
     "unknownChargingType": "Unbekannte Lade-Art.",
     "reserveNotSetBack": "nicht zurückgestellt: die Notstrom-Reserve wurde inzwischen auf {current} % geändert",
     "chargingNoLongerCharged": "Speicher wird nicht mehr aus dem Netz geladen",
-    "chargingInverterRemoved": "Wechselrichter entfernt oder als Teil des ersten markiert",
+    "chargingInverterRemoved": "Wechselrichter entfernt, als Teil des ersten oder ohne Speicher markiert",
     "logHoldRefused": "Halten abgelehnt: {result}",
     "logHoldUnanswered": "Der Wechselrichter hat nicht bestätigt, dass er das Ziel Speicher übernommen hat. OpenAmpere versucht es in der nächsten Viertelstunde wieder",
     "logHoldPostponed": "Halten verschoben: {reason}",
