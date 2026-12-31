@@ -161,6 +161,9 @@ class GridConfig:
     # count import and export from the live grid power, because the inverter's own counters do not measure the grid
     # connection (seen on a SAJ, #812)
     energy_from_power: bool = False
+    # the owner's connection is controlled by the grid operator (§ 14a EnWG): grid charging of the batteries never above
+    # 4.2 kW, because OpenAmpere cannot see on most devices whether a reduction is active (#834)
+    section_14a: bool = False
 
 
 @dataclass
@@ -288,6 +291,7 @@ EDITABLE: dict[str, tuple] = {
     "grid.rated_power_w": ("int", 0, 100_000),
     "grid.rated_power_reported_w": ("int", 0, 65_535),
     "grid.energy_from_power": ("bool",),
+    "grid.section_14a": ("bool",),
     "notify.ntfy_url": ("url",),
     "notify.ntfy_token": ("secret",),
     "notify.mail_host": ("str", 253),
@@ -516,6 +520,7 @@ LABELS = {
     "storage.raw_retention_days": "Aufbewahrungsdauer", "tariff.electricity_price_ct": "Strompreis",
     "tariff.feed_in_ct": "Einspeisevergütung", "pv.installed_kwp": "Modulleistung",
     "grid.energy_from_power": "Netzstrom aus der Live-Leistung zählen",
+    "grid.section_14a": "Steuerung nach § 14a EnWG",
     "grid.rated_power_w": "Nennleistung des Wechselrichters", "grid.rated_power_reported_w": "Gemeldete Nennleistung",
     "pv.input_names": "Namen der Modulfelder",
     "pv.commissioning_date": "Inbetriebnahme", "pv.external": "Zweiter Wechselrichter",

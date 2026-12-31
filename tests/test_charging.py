@@ -136,6 +136,33 @@ async def test_charging_power_is_limited_by_the_battery(tmp_path):
         GridCharging(runtime).save({"power_w": 8000})
 
 
+async def test_grid_charging_stays_within_section_14a(tmp_path):
+    """#834: with the setting never above 4.2 kW; the owner's power is kept and counts again without it."""
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            await runtime.update_settings({"control.dry_run": False})
+            charging = GridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 0,
+                           "window_end": 0, "target_soc": 100, "power_w": 6000})
+            await charging.tick()
+            assert sim.energy.remote_power_w == -6000
+            await runtime.update_settings({"grid.section_14a": True})  # also while it charges
+            await charging.tick()
+            assert charging.active and sim.energy.remote_power_w == -4200
+            assert charging.view()["settings"]["power_w"] == 6000
+            await runtime.update_settings({"grid.section_14a": False})
+            await charging.tick()
+            assert sim.energy.remote_power_w == -6000
+            charging.save({**charging.view()["settings"], "power_w": 3000})
+            await runtime.update_settings({"grid.section_14a": True})  # a lower power stays as it is
+            await charging.tick()
+            assert sim.energy.remote_power_w == -3000
+        finally:
+            await charging.stop("Test")
+            await runtime.collector.stop()
+
+
 async def test_a_quarter_hour_that_started_charging_is_charged_to_its_end(tmp_path):
     """#816: up to 10 % below the target one quarter hour is enough here, below that two. With a little more in the
     battery the current one was not needed any more, so charging ended, the battery lost it and charging started again,

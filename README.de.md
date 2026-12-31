@@ -368,6 +368,8 @@ dem Abklemmen:
 Ist eine Antwort „ja“ oder bist du unsicher, frag deinen Netzbetreiber oder deinen Installateur, bevor du die Box
 abklemmst. Bis dahin ist es sicherer, nur ihren Internetzugang zu sperren (siehe oben). Das ist keine Rechtsberatung.
 
+Wird dein Anschluss nach § 14a gesteuert, kannst du unter Geräte → Speicher → Laden aus dem Netz einschalten, dass OpenAmpere den Speicher nie mit mehr als 4,2 kW aus dem Netz lädt.
+
 OpenAmpere selbst übernimmt diese Steuerung nicht: Es ist kein Energiemanager im Sinne von § 14a EnWG. Welche Geräte
 einen eigenen Eingang für die Steuerbox haben und was das bedeutet, steht (auf Englisch) unter
 [Steuerung durch den Netzbetreiber](docs/devices/topics/grid-operator-control.md).

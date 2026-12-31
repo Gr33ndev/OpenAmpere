@@ -528,6 +528,36 @@ async def test_grid_charging_charges_every_battery_with_its_share(tmp_path):
             await runtime.collector.stop()
 
 
+@pytest.mark.parametrize(("rated", "sizes", "expected"), [
+    (10_000, (5, 15), (1000, 3100)),  # 1050 and 3150 W, down to whole percent of an SAJ
+    (10_000, (1, 99), (200, 4000)),  # the small one charges with the smallest possible power, the other with the rest
+    (8_000, (1, 25), (240, 3920)),  # 200 W are 3 % = 240 W on this one, so less is left
+    (8_000, (1, 17), (240, 3920)),  # a part of 233 W would be 2 % = 160 W, below the smallest power
+])
+async def test_all_batteries_together_stay_within_section_14a(tmp_path, rated, sizes, expected):
+    """#834: 4.2 kW for the sum, not for each battery."""
+    from openampere.charging import AllGridCharging
+
+    (first, second), servers, runtime = await two_inverters(tmp_path)
+    async with servers[0], servers[1]:
+        try:
+            runtime.config.inverter.capacity_kwh = sizes[0]
+            runtime.extra("wr2").entry.capacity_kwh = sizes[1]
+            for collector in (runtime.collector, runtime.extra("wr2")):
+                collector.device.rated_power_w = collector.driver.info.rated_power_w = rated
+            runtime.config.grid.section_14a = True
+            charging = AllGridCharging(runtime)
+            charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 0,
+                           "window_end": 0, "target_soc": 100, "power_w": 8000, "battery_kwh": 20})
+            await charging.tick()
+            # the simulators have 10 kW, so the percent they got are converted
+            taken = tuple(-sim.energy.remote_power_w * rated / 10_000 for sim in (first, second))
+            assert taken == expected and sum(taken) <= 4200
+            await charging.stop("Test")
+        finally:
+            await runtime.collector.stop()
+
+
 async def test_battery_settings_of_a_further_inverter_keep_its_own_charge(tmp_path):
     """The work mode kept for the end of a charge goes to the command of the inverter it belongs to (#493, #619)."""
     from openampere.charging import REMOTE_COMMAND, AllGridCharging
@@ -618,7 +648,8 @@ def test_each_battery_plans_with_its_own_size_when_all_are_entered():
     extra = SimpleNamespace(entry=ExtraInverter(id="wr2", host="x", capacity_kwh=10), has_battery=True, device=None,
                             own=None)
     runtime = SimpleNamespace(collector=SimpleNamespace(extras=[extra], device=None, own=None),
-                              config=SimpleNamespace(inverter=SimpleNamespace(capacity_kwh=10)))
+                              config=SimpleNamespace(inverter=SimpleNamespace(capacity_kwh=10),
+                                                     grid=SimpleNamespace(section_14a=False)))
     settings = ChargingSettings(power_w=4000, battery_kwh=10)
     assert GridCharging(runtime)._mine(settings) == (2000, 10)
     assert GridCharging(runtime, extra)._mine(settings) == (2000, 10)

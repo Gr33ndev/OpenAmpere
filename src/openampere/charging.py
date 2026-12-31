@@ -60,6 +60,7 @@ NEAR_LIMIT = 5  # % below the inverter's own charge limit: no charging there is 
 RESTART_BELOW = 5  # % below the level where the battery took no more: grid charging tries again
 LIMIT_READ_S = 600  # the inverter's charge limit is read at most this often (#242)
 MIN_CHARGE_W = 200
+SECTION_14A_W = 4200  # with grid.section_14a: all batteries together never charge from the grid with more (#834)
 HOLD_MARGIN_W = 200  # #725: held only while the battery discharges more than this
 # #725: let go once PV covers the house but for this; with zero feed-in or an export limit the inverter curtails PV to
 # the house load during the hold, so a surplus above it would never show
@@ -179,6 +180,32 @@ def battery_share(runtime: Runtime, source=None) -> float:
     return 1 / len(sizes)
 
 
+def charge_step(collector) -> float:
+    """The step (W) in which a device takes the charging power, rounded up to the next one (SAJ); 1 for all others."""
+    return getattr(collector.driver, "charge_step_w", None) or 1
+
+
+def section_14a_share(runtime: Runtime, source=None) -> int:
+    """This battery's part (W) of the 4.2 kW of § 14a EnWG, in whole steps of its device. A battery whose part is below
+    the smallest power a command may have still charges with that one, so what it then really takes is set aside and the
+    others share the rest: together they stay within the limit."""
+    batteries = {None if s is None else id(s): (battery_share(runtime, s), charge_step(s or runtime.collector))
+                 for s in (None, *chargeable(runtime))}
+    mine = None if source is None else id(source)
+    left = float(SECTION_14A_W)
+    while mine in batteries:
+        total = sum(share for share, _ in batteries.values())
+        parts = {key: math.floor(math.floor(left * share / total / step) * step) if total else 0
+                 for key, (share, step) in batteries.items()}
+        small = [key for key, part in parts.items() if part < MIN_CHARGE_W]
+        if not small:
+            return parts[mine]
+        for key in small:
+            _, step = batteries.pop(key)
+            left -= math.ceil(MIN_CHARGE_W / step) * step
+    return MIN_CHARGE_W
+
+
 def command_of(runtime: Runtime, source=None) -> dict:
     """OpenAmpere's last remote command to the first inverter, or to a further one (source: its ExtraCollector)."""
     if source is None:
@@ -263,6 +290,8 @@ class GridCharging:
         device = self.collector.device
         if device is not None and device.rated_power_w:  # never more than this inverter takes
             power = min(power, device.rated_power_w)
+        if self.runtime.config.grid.section_14a:
+            power = min(power, section_14a_share(self.runtime, self.source))
         # the size entered for this inverter when all are known: the size on the charging page may still be the one
         # battery's from before a further inverter was added
         sizes = battery_sizes(self.runtime)

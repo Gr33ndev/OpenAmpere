@@ -368,6 +368,8 @@ is possible. Before disconnecting it, check:
 If one answer is "yes" or you are unsure, ask your grid operator or your installer before disconnecting the box. Until
 then it is safer to only block its internet access (see above). This is not legal advice.
 
+If your connection is controlled under § 14a, you can set under Geräte → Speicher → Laden aus dem Netz (Devices → Battery → Charging from the grid) that OpenAmpere never charges the battery from the grid with more than 4.2 kW.
+
 OpenAmpere itself does not take over this control: it is not an energy manager in the sense of § 14a EnWG. Which
 devices have an input of their own for the control box, and what that means, is collected on
 [Control by the grid operator](docs/devices/topics/grid-operator-control.md).
