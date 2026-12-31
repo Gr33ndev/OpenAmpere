@@ -6,6 +6,7 @@ import pytest
 
 from openampere import consumers as consumers_module
 from openampere.consumers import SurplusControl
+from openampere.diagnostics import Diagnostics, report_markdown
 from openampere.drivers.base import Snapshot
 from openampere.runtime import Runtime
 from openampere.simulator import SimulatedHeatingRod
@@ -145,3 +146,46 @@ def test_heating_rod_validation():
     with pytest.raises(ValueError, match="Mindestüberschuss"):
         consumers_module.validate([{"name": "Heizstab", "kind": "mypv", "host": "rod.local", "power_w": 3000,
                                     "min_power_w": 4000}])
+
+
+async def test_the_diagnostics_report_shows_the_rod_without_its_address(tmp_path, monkeypatch, rod):
+    """#830: an owner's report made while the rod was heating said nothing about it."""
+    _, port = rod
+    runtime, control = setup(tmp_path, monkeypatch, port)
+    try:
+        devices = [{**vars(c)} for c in control.consumers]
+        control.save([*devices, {"name": "Pumpe Keller", "kind": "http", "url_on": "http://pumpe.example/on?key=geheim",
+                                 "url_off": "http://pumpe.example/off?key=geheim"}])
+        pump = control.consumers[1].id
+        reading(runtime, grid=0)
+        control.set_override(control.consumers[0].id, "boost", now=0)
+        await control.tick(now=0)
+        await control.tick(now=10)  # reads back what the first one wrote
+        control.states.setdefault(pump, consumers_module.State()).error = "http://pumpe.example/on?key=geheim antwortet nicht"
+        diagnostics = Diagnostics(runtime)
+        diagnostics.consumers = control
+        report = await diagnostics.run()
+        rod_entry, _ = report["consumers"]
+        assert rod_entry["setpoint_w"] == rod_entry["read_setpoint_w"] == 3000 and rod_entry["temperature_c"] is not None and rod_entry["status"]
+        text = report_markdown(report)
+        assert "### Gerät für Überschuss 1" in text and "Heizstab von my-PV" in text and "gemeldete Vorgabe 3000 W" in text
+        assert "nicht gemessen" in text  # register 1000 to 1003 do not hold the real power
+        assert "vom letzten erfolgreichen Lesen" not in text
+        control.states[control.consumers[0].id].error = "Heizstab antwortet nicht"
+        assert "vom letzten erfolgreichen Lesen" in report_markdown(await diagnostics.run())
+        assert "volle Leistung (von Hand)" in text and "### Gerät für Überschuss 2" in text
+        for private in ("Pumpe Keller", "geheim", "pumpe.example", "127.0.0.1"):
+            assert private not in text and private not in str(report["consumers"]), private
+    finally:
+        await control.stop()
+        runtime.storage.close()
+
+
+async def test_the_diagnostics_report_works_before_the_rod_was_read(tmp_path, monkeypatch):
+    runtime, control = setup(tmp_path, monkeypatch, 1)
+    diagnostics = Diagnostics(runtime)
+    diagnostics.consumers = control
+    text = report_markdown(await diagnostics.run())
+    assert "noch nicht gelesen" in text and "Wasser –" in text
+    assert "Gerät für Überschuss" not in report_markdown({**diagnostics.last, "consumers": None})
+    runtime.storage.close()

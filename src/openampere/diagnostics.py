@@ -20,6 +20,7 @@ from datetime import datetime
 from . import logs, privacy
 from .charging import NOT_CHARGING, REMOTE_COMMAND, REMOTE_TIMEOUT_S, STARTED
 from .collector import DAILY_RESETS
+from .consumers import report_markdown as consumer_markdown
 from .drivers.foxess.registers import REMOTE_OURS, remote_target
 from .drivers.modbus import ModbusIllegalError, ModbusReadError, ModbusTransientError
 from .ocpp import OcppListener, ocpp_markdown
@@ -129,6 +130,7 @@ class Diagnostics:
         self.ocpp = OcppListener(runtime)  # listening to a wallbox over OCPP (#328), likewise  # the read-only wallbox check of the setup (#325), likewise
         self.wallboxes = None  # wallbox.native.NativeWallboxes, set by the app: their state goes into the report
         self.cars = None  # cars.Cars, set by the app, likewise (#401)
+        self.consumers = None  # consumers.SurplusControl, set by the app, likewise (#830)
         last = runtime.storage.get_meta("diagnostics_report")
         self.last: dict | None = self._pseudonymise(last) if last else None  # stored by an older version (#149)
 
@@ -333,7 +335,8 @@ class Diagnostics:
                                      "wallbox": self.wallbox.section(include_text=include_serial),
                                      "ocpp": privacy.ocpp_for_report(self.ocpp.record, include_serial),
                                      "wallboxes": self.wallboxes.report() if self.wallboxes else [],
-                                     "cars": self.cars.report() if self.cars else []},
+                                     "cars": self.cars.report() if self.cars else [],
+                                     "consumers": self.consumers.report() if self.consumers else []},
                                     include_serial)
         self.runtime.storage.set_meta("diagnostics_report", report)
         self.last = report
@@ -376,7 +379,7 @@ class Diagnostics:
                          wallbox.get("host"))  # names the owner typed, not only those with a home-network ending
         report = {**report, "log": privacy.log_for_report(report.get("log"))}
         return {**report, **{part: pseudonyms.apply(report.get(part)) for part in ("checks", "log", "probe", "wallbox", "ocpp",
-                                                                          "wallboxes", "cars", "inverters")}}
+                                                                          "wallboxes", "cars", "consumers", "inverters")}}
 
     @staticmethod
     def _version() -> str:
@@ -913,6 +916,8 @@ def report_markdown(report: dict) -> str:
         lines += ["", f"### Wallbox {i} (direkt)", "", *native_markdown(wallbox)]
     for i, car in enumerate(report.get("cars") or [], 1):  # cars and their manufacturer's data (#401)
         lines += ["", f"### Auto {i}", "", *car_markdown(car)]
+    for i, consumer in enumerate(report.get("consumers") or [], 1):  # heating rods and switched devices (#830)
+        lines += ["", f"### Gerät für Überschuss {i}", "", *consumer_markdown(consumer)]
     if report.get("ocpp"):  # listening to a wallbox over OCPP (#328)
         lines += ["", "### Wallbox über OCPP", "", *ocpp_markdown(report["ocpp"])]
     log = report.get("log") or []
