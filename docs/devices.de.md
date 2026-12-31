@@ -77,7 +77,8 @@ Mehr zur FoxESS-H3-Familie:
   Verbindung zu“.
 - **Die bisherige Smartbox kann Einstellungen zurücksetzen,** weil sie ihre Sollwerte aus der Cloud holt. In #25 hat
   ein Nutzer der Smartbox den Internetzugang gesperrt; danach blieben seine Änderungen an der Notstrom-Reserve und das
-  preisbasierte Laden aus dem Netz bestehen. Mehr dazu im Abschnitt „Die bisherige Smartbox setzt Einstellungen
+  preisbasierte Laden aus dem Netz bestehen. Bei einem SAJ muss womöglich auch das Kommunikationsmodul des
+  Wechselrichters gesperrt werden (an einer Anlage beobachtet). Mehr dazu im Abschnitt „Die bisherige Smartbox setzt Einstellungen
   zurück“ der [README](../README.de.md).
 - **Die Untergrenze im Notstrombetrieb darf 0 % sein** (#69). Ob jedes Gerät und jede Firmware 0 % annimmt, ist noch
   nicht bestätigt.

@@ -64,6 +64,7 @@
     "readOnly": "Display only – OpenAmpere cannot change settings on {manufacturer} devices yet.",
     "reading": "Reading settings from the inverter …",
     "saved": "Saved on the inverter",
+    "sajModuleHint": "If that does not help: on a SAJ, the inverter's communication module can also fetch settings from the cloud. Then block its internet access too; the manufacturer's app gets no data after that.",
     "smartboxHint": "A previous Smartbox regularly fetches its settings from the cloud. If you block its internet access in your router, your changes will stay.",
     "testModeLogged": "Test mode: the change was only logged",
     "title": "Battery & backup power",

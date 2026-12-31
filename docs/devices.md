@@ -74,7 +74,8 @@ More about the FoxESS H3 family:
   fix is in the [README](../README.md) under "Der Wechselrichter lässt gerade keine weitere Verbindung zu".
 - **Settings written by OpenAmpere can be reset** by a previous smartbox that fetches its targets from the cloud.
   In #25 a user kept changes to the backup power reserve and price-based grid charging after blocking the smartbox's
-  internet access. See "The previous Smartbox resets settings" in the [README](../README.md).
+  internet access. On a SAJ the inverter's communication module may have to be blocked as well (seen on one system).
+  See "The previous Smartbox resets settings" in the [README](../README.md).
 - **The lower limit in backup mode may be 0 %** (#69). Whether every device and firmware accepts 0 % is not yet
   confirmed.
 - **The backup power reserve may be below 10 %, but only after a warning** (#313) that appears every time it is set

@@ -77,6 +77,7 @@
     "fixTitle": "So bleiben deine Änderungen bestehen:",
     "guide": "Anleitung mit allen Schritten",
     "noticed": "Bemerkt: {date}",
+    "sajModule": "Setzt sich die Einstellung danach immer noch zurück: Bei einem SAJ kann auch das Kommunikationsmodul des Wechselrichters (WLAN- oder LAN-Modul) Vorgaben aus der Cloud holen. Sperre dann auch ihm im Router den Internetzugang. Die App des Herstellers bekommt dann keine Daten mehr, und OpenAmpere kann etwa jede halbe Stunde kurz die Verbindung verlieren.",
     "thenAgain": "Ändere die Einstellung danach in OpenAmpere noch einmal.",
     "title": "Deine Änderung wurde zurückgesetzt",
     "understood": "Verstanden",

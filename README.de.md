@@ -351,6 +351,7 @@ Eine bisherige Smartbox holt sich etwa alle 100 Sekunden ihre Soll-Einstellungen
 Abhilfe:
 - **Internetzugang der Smartbox sperren**, z. B. in der FRITZ!Box unter Internet → Filter → Kindersicherung (Zugangsprofil „gesperrt“). Ein Nutzer hat so erfolgreich auf preisbasiertes Laden umgeschaltet und die Notstrom-Reserve geändert. Die Smartbox liest dann weiter mit, bekommt aber keine Soll-Werte und keine Updates mehr, und die Hersteller-App zeigt keine aktuellen Daten.
 - **Smartbox abklemmen**, wenn sie nicht mehr gebraucht wird. Vorher klären, ob sie für etwas anderes nötig ist, etwa die Steuerung durch den Netzbetreiber (siehe [Vor dem Abklemmen](#vor-dem-abklemmen-braucht-der-netzbetreiber-die-box)).
+- **Nur bei SAJ, wenn sich Einstellungen danach immer noch zurücksetzen:** Auch das Kommunikationsmodul des Wechselrichters (WLAN- oder LAN-Modul) hat eine eigene Verbindung zur Cloud. An einer Anlage kamen Befehle der Ampere.IQ-App auch darüber an, erst mit gesperrter Smartbox und gesperrtem Modul nicht mehr ([Diskussion #763](https://github.com/Gr33ndev/OpenAmpere/discussions/763)). Sperre dann auch dem Modul im Router den Internetzugang. Modbus TCP lief dort weiter, das Modul startete aber etwa jede halbe Stunde neu, und OpenAmpere bekam dann rund 17 Sekunden lang keine Werte. Die App des Herstellers bekommt keine Daten mehr.
 
 #### Vor dem Abklemmen: Braucht der Netzbetreiber die Box?
 

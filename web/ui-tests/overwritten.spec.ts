@@ -64,3 +64,16 @@ test("no dialog while nothing was set back", async ({ page }) => {
   await open(page, "");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("only a SAJ gets the hint about its communication module", async ({ page, api }) => {
+  const reload = quietReload(page);
+  const status = await statusWith({ ts: Date.now() / 1000 - 60, settings: ["min_soc_on_grid"] });
+  api.override("/api/status", status);
+  await open(page, "");
+  await expect(page.getByRole("dialog")).toContainText("Smartbox");
+  await expect(page.getByRole("dialog")).not.toContainText("Kommunikationsmodul");
+  api.override("/api/status", { ...status, device: { ...status.device!, manufacturer: "SAJ" } });
+  await reload();
+  await expect(page.getByRole("dialog")).toContainText("Kommunikationsmodul");
+  expect(await layoutProblems(page)).toEqual([]);
+});
