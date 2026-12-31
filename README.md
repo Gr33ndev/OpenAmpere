@@ -373,7 +373,7 @@ devices have an input of their own for the control box, and what that means, is 
 
 ## Backup and restore
 
-The commands in this and the following sections are for an installation with the script in the default folder `/opt/openampere`. If you chose a different folder, replace `/opt/openampere` with your folder.
+The commands in this and the following sections are for an installation with the script in the folder `/opt/openampere`. If yours is in a different folder (on a Synology usually `/volume1/docker/openampere`), replace `/opt/openampere` with your folder.
 
 **Backup in the app:** under **Mehr → Daten & Sicherung** (More → Data & backup), **Datensicherung herunterladen** (Download backup) downloads the complete database with all readings and settings as one file (`openampere-backup-<date>.db`). You need to be logged in for this. Passwords and API keys, for example for evcc, ntfy, the mailbox for e-mail notifications, the customer portal of the grid operator or the Ampere.IQ import, are not included. Keep the file in another place, for example on your computer or a USB stick.
 

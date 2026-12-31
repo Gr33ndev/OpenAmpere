@@ -56,17 +56,20 @@ is_synology() { [ -f /etc/synoinfo.conf ]; }
 volumes() { ls -d /volume[0-9]* 2>/dev/null || true; }
 
 # default_dir -> the folder to suggest. On a Synology /opt is on the system partition, which a DSM update can reset, so
-# a volume is suggested there (#829), in the shared folder "docker" if there is one. An installation that is already in
+# a volume is suggested there (#829), on the one with the shared folder "docker" if there is one. An installation that is already in
 # /opt/openampere is kept.
 default_dir() {
   local volume dir=""
   if is_synology; then
+    for volume in $(volumes); do  # already installed there, e.g. moved to a volume without the folder "docker"
+      if [ -f "$volume/docker/openampere/docker-compose.yml" ]; then printf '%s' "$volume/docker/openampere"; return; fi
+    done
     for volume in $(volumes); do
       [ -n "$dir" ] || dir="$volume/docker/openampere"
       if [ -d "$volume/docker" ]; then dir="$volume/docker/openampere"; break; fi
     done
   fi
-  if [ -z "$dir" ] || { [ ! -f "$dir/docker-compose.yml" ] && [ -f /opt/openampere/docker-compose.yml ]; }; then
+  if [ -z "$dir" ] || [ -f /opt/openampere/docker-compose.yml ]; then
     dir=/opt/openampere
   fi
   printf '%s' "$dir"

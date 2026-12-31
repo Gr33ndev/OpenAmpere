@@ -373,7 +373,7 @@ einen eigenen Eingang für die Steuerbox haben und was das bedeutet, steht (auf 
 
 ## Sichern und Wiederherstellen
 
-Die Befehle in diesem und den nächsten Abschnitten gelten für eine Installation mit dem Script im Standardordner `/opt/openampere`. Hast du einen anderen Ordner gewählt, ersetze `/opt/openampere` durch deinen Ordner.
+Die Befehle in diesem und den nächsten Abschnitten gelten für eine Installation mit dem Script im Ordner `/opt/openampere`. Liegt OpenAmpere bei dir in einem anderen Ordner (auf einer Synology meist `/volume1/docker/openampere`), ersetze `/opt/openampere` durch deinen Ordner.
 
 **Sicherung in der App:** Unter **Mehr → Daten & Sicherung** lädt **Datensicherung herunterladen** die komplette Datenbank mit allen Messwerten und Einstellungen als eine Datei herunter (`openampere-backup-<Datum>.db`). Dafür musst du angemeldet sein. Passwörter und API-Schlüssel, etwa für evcc, ntfy, das Postfach für E-Mail-Benachrichtigungen, das Kundenportal des Netzbetreibers oder den Ampere.IQ-Import, sind nicht enthalten. Bewahre die Datei an einem anderen Ort auf, zum Beispiel auf deinem Computer oder einem USB-Stick.
 

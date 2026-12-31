@@ -107,6 +107,14 @@ def test_a_synology_gets_a_folder_on_a_volume(tmp_path, folders, expected):
     assert done.stdout == str(tmp_path / expected)
 
 
+def test_an_installation_moved_to_another_volume_is_found(tmp_path):
+    """Without this, the first volume with a folder "docker" would get a second, empty installation."""
+    code = synology(tmp_path, "volume1/docker/openampere", "volume2/docker/openampere")
+    moved = tmp_path / "volume2" / "docker" / "openampere"
+    (moved / "docker-compose.yml").write_text("services: {}\n")
+    assert run_functions(tmp_path, code + "install_dir").stdout == str(moved)
+
+
 def test_other_systems_keep_the_default_folder(tmp_path):
     done = run_functions(tmp_path, "is_synology() { false; }\ndocker() { :; }\nDOCKER=docker\ninstall_dir")
     assert done.stdout == "/opt/openampere"
