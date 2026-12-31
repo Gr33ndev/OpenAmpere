@@ -160,14 +160,16 @@ async def test_the_diagnostics_report_shows_the_rod_without_its_address(tmp_path
         reading(runtime, grid=0)
         control.set_override(control.consumers[0].id, "boost", now=0)
         await control.tick(now=0)
+        await control.tick(now=10)  # reads back what the first one wrote
         control.states.setdefault(pump, consumers_module.State()).error = "http://pumpe.example/on?key=geheim antwortet nicht"
         diagnostics = Diagnostics(runtime)
         diagnostics.consumers = control
         report = await diagnostics.run()
         rod_entry, _ = report["consumers"]
-        assert rod_entry["setpoint_w"] == 3000 and rod_entry["temperature_c"] is not None and rod_entry["status"]
+        assert rod_entry["setpoint_w"] == rod_entry["read_setpoint_w"] == 3000 and rod_entry["temperature_c"] is not None and rod_entry["status"]
         text = report_markdown(report)
-        assert "### Gerät für Überschuss 1" in text and "Heizstab von my-PV" in text and "Vorgabe 3000 W" in text
+        assert "### Gerät für Überschuss 1" in text and "Heizstab von my-PV" in text and "gemeldete Vorgabe 3000 W" in text
+        assert "nicht gemessen" in text  # register 1000 to 1003 do not hold the real power
         assert "volle Leistung (von Hand)" in text and "### Gerät für Überschuss 2" in text
         for private in ("Pumpe Keller", "geheim", "pumpe.example", "127.0.0.1"):
             assert private not in text and private not in str(report["consumers"]), private

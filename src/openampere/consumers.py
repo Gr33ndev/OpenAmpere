@@ -100,7 +100,8 @@ class State:
     temperature2_c: float | None = None  # a second sensor of the heating rod (#800)
     target_c: float | None = None
     status: str | None = None
-    actual_w: int | None = None  # measured / reported consumption (adjustable devices)
+    actual_w: int | None = None  # estimated consumption of an adjustable device (HeatingRodState.power_w)
+    read_setpoint_w: int | None = None  # the setpoint the heating rod itself reports (register 1000), for the report
 
 
 def _check_url(url: str) -> str:
@@ -471,7 +472,8 @@ class SurplusControl:
                      "switched_on": state.switched_on, "failures": state.failures, "error": state.error}
             if c.adjustable:
                 entry |= {"unit": c.unit, "status": state.status, "setpoint_w": state.power_w,
-                          "written_w": state.written_w, "actual_w": state.actual_w,
+                          "written_w": state.written_w, "read_setpoint_w": state.read_setpoint_w,
+                          "estimated_w": state.actual_w,
                           "temperature_c": state.temperature_c, "temperature2_c": state.temperature2_c,
                           "target_c": state.target_c}
             out.append(entry)
@@ -572,6 +574,7 @@ class SurplusControl:
             state.temperature_c, state.target_c = reading.temperature_c, reading.target_c
             state.temperature2_c = reading.temperature2_c
             state.status, state.actual_w = reading.status_text, reading.power_w
+            state.read_setpoint_w = reading.setpoint_w
         await asyncio.gather(*(read(c) for c in consumers if c.adjustable))
 
     def _price_now(self, now: float) -> float | None:
@@ -839,9 +842,10 @@ def report_markdown(consumer: dict) -> list[str]:
              f"Fehlversuche: {consumer['failures']}"]
     if consumer["kind"] == "mypv":
         lines += [f"- Status des Heizstabs: {consumer.get('status') or 'noch nicht gelesen'}, "
-                  f"Geräteadresse {consumer.get('unit')}",
+                  f"Modbus-Geräte-ID {consumer.get('unit')}",
                   f"- Leistung: Vorgabe {shown('setpoint_w', 'W')}, zuletzt geschrieben {shown('written_w', 'W')}, "
-                  f"aufgenommen {shown('actual_w', 'W')}",
+                  f"vom Heizstab gemeldete Vorgabe {shown('read_setpoint_w', 'W')}, "
+                  f"geschätzte Aufnahme {shown('estimated_w', 'W')} (nicht gemessen)",
                   f"- Temperaturen: Wasser {shown('temperature_c', '°C')}, zweiter Fühler "
                   f"{shown('temperature2_c', '°C')}, Ziel {shown('target_c', '°C')}"]
     if consumer.get("addresses_lost"):
