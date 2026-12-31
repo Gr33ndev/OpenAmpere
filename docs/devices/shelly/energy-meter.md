@@ -7,7 +7,7 @@
 Pro 3EM in the supply of a heat pump, and the first-generation Shelly 3EM (SHEM-3) and Shelly EM (SHEM) with their
 older HTTP API · **OpenAmpere:** measuring devices, `src/openampere/submeters.py` · **Support:**
 read only (power), never switched · **Confirmed on a real device:** partly (a Pro 3EM in the three-phase profile in
-front of a heat pump; the one-phase profile and the other models not)
+front of a heat pump, and two first-generation 3EM; the one-phase profile and the other models not)
 
 ## Summary
 
@@ -29,6 +29,7 @@ front of a heat pump; the one-phase profile and the other models not)
 | `EM.GetStatus?id=0` and `EMData.GetStatus?id=0` answer locally without a login on a Pro 3EM in front of a heat pump. | confirmed | Owner's test described in [discussion #741](https://github.com/Gr33ndev/OpenAmpere/discussions/741) |
 | OpenAmpere 0.48.0 reads a Pro 3EM in the three-phase profile (`EM`, channel 0) in front of a heat pump: the power in the energy flow matched the manufacturer's app, and the history is stored. | confirmed | Owner's report in [discussion #741](https://github.com/Gr33ndev/OpenAmpere/discussions/741), [#761](https://github.com/Gr33ndev/OpenAmpere/issues/761) |
 | The first generation has no RPC API: a Shelly 3EM (SHEM-3) answers OpenAmpere's request for `EM.GetStatus` with HTTP 404. | confirmed | Owner's report in [#778](https://github.com/Gr33ndev/OpenAmpere/issues/778) |
+| OpenAmpere 0.49.0 reads a first-generation Shelly 3EM; one of the two owners has it in front of a heat pump. | confirmed (two devices) | Owners' reports in [discussion #741](https://github.com/Gr33ndev/OpenAmpere/discussions/741) |
 | On a first-generation Shelly 3EM `GET http://<address>/status` holds `total_power`, the sum of its three channels in W, and `emeters`, one entry per channel. The Shelly EM has two channels and no `total_power`. | documented | Shelly Gen1 API documentation, Shelly 3EM and Shelly EM |
 | `GET http://<address>/emeter/<n>` answers with `power` (W), `voltage`, `is_valid` (whether the channel measures properly) and the energy counters `total` and `total_returned` (Wh). The parameter `reset_totals` clears the counters; OpenAmpere never sends it. | documented | Shelly Gen1 API documentation, Shelly 3EM and Shelly EM |
 
@@ -51,7 +52,7 @@ front of a heat pump; the one-phase profile and the other models not)
 - The one-phase profile (`EM1`) and the Pro EM, 3EM-63 Gen3 and EM Gen3 have not been confirmed with OpenAmpere on a
   real system yet ([#761](https://github.com/Gr33ndev/OpenAmpere/issues/761)).
 - Whether a Shelly with a login set up (digest authentication) needs to be supported.
-- The first-generation Shelly 3EM and Shelly EM are built from the documentation and not confirmed on a real device yet
+- The first-generation Shelly EM is built from the documentation and not confirmed on a real device yet
   ([#778](https://github.com/Gr33ndev/OpenAmpere/issues/778)). Also open: whether a channel without a clamp is marked as not valid.
 
 ## Sources
