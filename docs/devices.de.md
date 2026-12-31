@@ -98,7 +98,7 @@ Register, Verhalten und Quellen je Gerät: [docs/devices/](devices/README.md) (e
 
 | Gerät / Modell | Verbindung | Anzeige | Steuerung | Hinweise |
 |---|---|---|---|---|
-| my-PV AC ELWA-E, AC ELWA 2, AC THOR | Modbus TCP, Port 502, Geräteadresse 1 | Leistungsvorgabe (1000), Wassertemperatur (1001), Zieltemperatur (1002), Status (1003), zweiter Fühler eines AC ELWA 2 (1030) | Nur die Leistungsvorgabe (Register 1000), stufenlos nach Solarüberschuss, wahlweise auch mit günstigem Netzstrom | In der Weboberfläche des Heizstabs die Ansteuerung auf „Modbus TCP“ stellen und die Zeitüberschreitung etwas länger als den Takt von OpenAmpere wählen; ohne neuen Wert schaltet der Heizstab ab. OpenAmpere schreibt kein anderes Register, weil der Hersteller darum bittet, andere nicht häufig zu schreiben. Mit einem Simulator getestet. |
+| my-PV AC ELWA-E, AC ELWA 2, AC THOR | Modbus TCP, Port 502, Geräteadresse 1 | Leistungsvorgabe (1000), Wassertemperatur (1001), Zieltemperatur (1002), Status (1003), zweiter Fühler eines AC ELWA 2 (1030) | Nur die Leistungsvorgabe (Register 1000), stufenlos nach Solarüberschuss, wahlweise auch mit günstigem Netzstrom | In der Weboberfläche des Heizstabs die Ansteuerung auf „Modbus TCP“ stellen und die Zeitüberschreitung etwas länger als den Takt von OpenAmpere wählen; ohne neuen Wert schaltet der Heizstab ab. OpenAmpere schreibt kein anderes Register, weil der Hersteller darum bittet, andere nicht häufig zu schreiben. Ein- und Ausschalten an einem AC ELWA 2 bestätigt; Steuerung nach Solarüberschuss nur mit einem Simulator getestet. |
 
 ## Relais und geschaltete Geräte
 
