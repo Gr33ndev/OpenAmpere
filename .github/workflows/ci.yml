@@ -255,12 +255,15 @@ jobs:
           push: false
           load: true
           tags: openampere-ha-app:ci
-      - name: Home Assistant app starts as the Supervisor starts it and makes its backup copy
+      - name: Home Assistant app starts and stops as with the Supervisor and makes its backup copy
         run: |
-          # like the Supervisor: /data created by root, the container started as root
+          # like the Supervisor: /data created by root, the container started as root, with an init (tini) and only the
+          # capabilities of the AppArmor profile (its first part; OpenAmpere itself has none)
+          caps=$(sed '/profile server/,$d' ha-app/apparmor.txt | sed -n 's/^  capability \([a-z_]*\),$/--cap-add=\1/p')
           docker volume create ha-data
           docker volume create ha-config
-          docker run -d --name ha-app -e SUPERVISOR_TOKEN=ci -v ha-data:/data -v ha-config:/homeassistant \
+          # shellcheck disable=SC2086
+          docker run -d --name ha-app --init --cap-drop=ALL $caps -e SUPERVISOR_TOKEN=ci -v ha-data:/data -v ha-config:/homeassistant \
             openampere-ha-app:ci
           for _ in $(seq 40); do
             status=$(docker inspect -f '{{.State.Health.Status}}' ha-app)
@@ -276,3 +279,8 @@ jobs:
           docker exec ha-app test -s /data/ha-backup.db
           docker exec ha-app ha-app-start ha-backup-done
           ! docker exec ha-app test -e /data/ha-backup.db
+          # a stop reaches OpenAmpere, so it can switch off the remote control of the inverter first (#810)
+          docker stop -t 30 ha-app
+          docker logs ha-app 2>&1 | tail -20
+          docker logs ha-app 2>&1 | grep -q "Application shutdown complete"
+          ! docker logs ha-app 2>&1 | grep -q "Unexpected error when forwarding signal"

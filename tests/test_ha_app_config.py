@@ -69,6 +69,15 @@ def test_the_apparmor_profile_can_be_renamed_by_the_supervisor():
     assert "#include <abstractions/base>" in lines[lines.index(next(x for x in lines if x.startswith("profile"))) + 1]
 
 
+def test_a_stop_reaches_openampere():
+    """#810: the init of the container runs as root and OpenAmpere as another user. Without the capability "kill" the
+    stop signal is refused, and OpenAmpere cannot switch off the remote control of the inverter before it ends."""
+    profile = (ROOT / "ha-app" / "apparmor.txt").read_text()
+    start, server = profile.split("profile server", 1)
+    assert "\n  capability kill,\n" in start
+    assert "capability kill" not in server  # OpenAmpere itself has no capabilities
+
+
 def test_openampere_runs_without_the_config_folder_of_home_assistant():
     """Only the start step as root installs the integration into the config folder of Home Assistant. Everything that
     runs as the app user starts through setpriv (start script, health check) and gets the profile "server", which
