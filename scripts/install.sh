@@ -50,10 +50,54 @@ confirm() {
   case "$answer" in [jJyY]*) return 0 ;; *) return 1 ;; esac
 }
 
+is_synology() { [ -f /etc/synoinfo.conf ]; }
+
+# the data volumes of a Synology, one path per line
+volumes() { ls -d /volume[0-9]* 2>/dev/null || true; }
+
+# default_dir -> the folder to suggest. On a Synology /opt is on the system partition, which a DSM update can reset, so
+# a volume is suggested there (#829), on the one with the shared folder "docker" if there is one. An installation that is already in
+# /opt/openampere is kept.
+default_dir() {
+  local volume dir=""
+  if is_synology; then
+    for volume in $(volumes); do  # already installed there, e.g. moved to a volume without the folder "docker"
+      if [ -f "$volume/docker/openampere/docker-compose.yml" ]; then printf '%s' "$volume/docker/openampere"; return; fi
+    done
+    for volume in $(volumes); do
+      [ -n "$dir" ] || dir="$volume/docker/openampere"
+      if [ -d "$volume/docker" ]; then dir="$volume/docker/openampere"; break; fi
+    done
+  fi
+  if [ -z "$dir" ] || [ -f /opt/openampere/docker-compose.yml ]; then
+    dir=/opt/openampere
+  fi
+  printf '%s' "$dir"
+}
+
+# has_shared_folder DIR: the first folder on the volume exists, e.g. /volume1/docker for /volume1/docker/openampere
+has_shared_folder() { [ -d "$(printf '%s' "$1" | cut -d/ -f1-3)" ]; }
+
+# hint_folder: tells the owner of a Synology that a folder outside the volumes is at risk, and that the installer would
+# create an ordinary folder where a shared one is missing; uses DIR
+hint_folder() {
+  is_synology || return 0
+  case "$DIR" in
+    /volume[0-9]*)
+      has_shared_folder "$DIR" && return 0
+      say "${BOLD}Achtung:${RESET} Den gemeinsamen Ordner für $DIR gibt es noch nicht. Lege ihn zuerst in DSM an (Systemsteuerung → Gemeinsamer Ordner). Sonst siehst du OpenAmpere nicht in der File Station und kannst es nicht mit Hyper Backup sichern."
+      confirm "Trotzdem ohne gemeinsamen Ordner fortfahren?" n ||
+        fail "Abgebrochen, es wurde nichts installiert. Lege den gemeinsamen Ordner an und führe das Script noch einmal aus."
+      return 0 ;;
+  esac
+  say "${BOLD}Achtung:${RESET} $DIR liegt nicht auf einem Volume deiner Synology. Ein DSM-Update kann den Ordner löschen, samt deinem Verlauf. Bitte zieh OpenAmpere auf ein Volume um. Wie das geht, steht im README unter „Synology: Ordner auf einem Volume“: https://github.com/Gr33ndev/OpenAmpere/blob/main/README.de.md#synology-ordner-auf-einem-volume"
+}
+
 # install_dir -> the folder: OPENAMPERE_DIR, an earlier installation (also in another folder) or the answer.
 # Always an absolute path: compose needs one for the helpers, and "~" is not expanded in an answer (#222).
 install_dir() {
-  local dir=${OPENAMPERE_DIR:-/opt/openampere} earlier
+  local dir earlier
+  dir=${OPENAMPERE_DIR:-$(default_dir)}
   if [ -z "${OPENAMPERE_DIR:-}" ] && [ ! -f "$dir/docker-compose.yml" ]; then
     earlier=$($DOCKER ps -a --filter label=com.docker.compose.service=openampere \
       --format '{{index .Labels "com.docker.compose.project.working_dir"}}' 2>/dev/null | head -n 1 || true)
@@ -119,6 +163,7 @@ main() {
   # --- folder, update of an existing installation ---
   DIR=$(install_dir)
   COMPOSE="$DIR/docker-compose.yml"
+  hint_folder
   if [ -f "$COMPOSE" ]; then
     grep -q "$MARKER" "$COMPOSE" ||
       fail "$DIR wurde von Hand eingerichtet. Aktualisieren dort mit: git pull && docker compose up -d --build"

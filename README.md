@@ -135,7 +135,7 @@ done
 sha256sum -c SHA256SUMS && bash install.sh
 ```
 
-The script installs Docker if needed and asks for the folder (default `/opt/openampere`), whether it should also set up evcc for a wallbox, and whether you want to use OpenAmpere on the go as well (Tailscale, see [Remote access](#remote-access)). When run again, the answers are kept. It detects the time zone and a free port by itself. At the end it shows the address of the app. What it does is in [scripts/install.sh](scripts/install.sh).
+The script installs Docker if needed and asks for the folder (default `/opt/openampere`, on a Synology a folder on a volume), whether it should also set up evcc for a wallbox, and whether you want to use OpenAmpere on the go as well (Tailscale, see [Remote access](#remote-access)). When run again, the answers are kept. It detects the time zone and a free port by itself. At the end it shows the address of the app. What it does is in [scripts/install.sh](scripts/install.sh).
 
 **Updates:** when a new version is available, the app shows a notice at the top; a tap on **Aktualisieren** (Update) is all it takes. Under **Mehr → Über OpenAmpere** (More → About OpenAmpere), updates can also be installed automatically at night. For this, the install script sets up a small helper container ([scripts/updater.sh](scripts/updater.sh)): it has access to Docker, but only reacts to a request file that the app writes into the data folder. It then pulls the new version, starts it and checks that it is running. If it doesn't start, the previous version is restored. The app itself gets no access to Docker. The app checks GitHub for new versions every 6 hours; this can be turned off. If you installed with the script before, run it once more so the helper is added.
 
@@ -374,7 +374,7 @@ devices have an input of their own for the control box, and what that means, is 
 
 ## Backup and restore
 
-The commands in this and the following sections are for an installation with the script in the default folder `/opt/openampere`. If you chose a different folder, replace `/opt/openampere` with your folder.
+The commands in this and the following sections are for an installation with the script in the folder `/opt/openampere`. If yours is in a different folder (on a Synology usually `/volume1/docker/openampere`), replace `/opt/openampere` with your folder.
 
 **Backup in the app:** under **Mehr → Daten & Sicherung** (More → Data & backup), **Datensicherung herunterladen** (Download backup) downloads the complete database with all readings and settings as one file (`openampere-backup-<date>.db`). You need to be logged in for this. Passwords and API keys, for example for evcc, ntfy, the mailbox for e-mail notifications, the customer portal of the grid operator or the Ampere.IQ import, are not included. Keep the file in another place, for example on your computer or a USB stick.
 
@@ -424,6 +424,22 @@ You take the whole installation folder with you. It contains the data folder `da
 4. Open the app at the address the script shows at the end. If the new computer has a different IP address, the bookmark on your phone and connected apps such as Home Assistant need the new address too.
 
 Do not start OpenAmpere on the old computer again afterwards. Otherwise two programs talk to the inverter and disturb each other.
+
+### Synology: folder on a volume
+
+On a Synology, OpenAmpere belongs on a volume, for example in `/volume1/docker/openampere`. The folder `/opt` is on the system partition, and a DSM update can reset it. Your history and settings would then be gone as well. New installations therefore suggest a volume right away. For that too, create the shared folder `docker` first if there is none.
+
+If your OpenAmpere is still in `/opt/openampere`, move it. If DSM has no shared folder `docker` yet, create it first (Control Panel → Shared Folder). Only shared folders appear in File Station and can be backed up with Hyper Backup. Then run these commands (if your volume has another name, change `/volume1`):
+
+```bash
+cd /opt/openampere
+sudo docker compose down
+sudo cp -a /opt/openampere /volume1/docker/
+sudo mv /opt/openampere /opt/openampere-alt
+curl -fsSL https://gr33ndev.github.io/OpenAmpere/install.sh | bash
+```
+
+The script finds the installation in the new folder and starts it with your previous answers. Once everything runs again, you can delete the old copy with `sudo rm -r /opt/openampere-alt`.
 
 ## Uninstalling
 

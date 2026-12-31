@@ -89,6 +89,59 @@ def test_an_earlier_installation_in_another_folder_is_found(tmp_path):
     assert done.stdout == str(earlier)
 
 
+def synology(tmp_path, *volumes: str) -> str:
+    """Bash code that makes the installer see a Synology with these folders on its volumes."""
+    for volume in volumes:
+        (tmp_path / volume).mkdir(parents=True, exist_ok=True)
+    return f'is_synology() {{ true; }}\nvolumes() {{ ls -d "{tmp_path}"/volume[0-9]*; }}\ndocker() {{ :; }}\nDOCKER=docker\n'
+
+
+@pytest.mark.parametrize(("folders", "expected"), [
+    (["volume1"], "volume1/docker/openampere"),
+    (["volume1", "volume2/docker"], "volume2/docker/openampere"),  # where the shared folder "docker" is
+])
+def test_a_synology_gets_a_folder_on_a_volume(tmp_path, folders, expected):
+    """#676, #829: a DSM update can reset /opt, and the history would be gone with it."""
+    done = run_functions(tmp_path, synology(tmp_path, *folders) + "install_dir")
+    assert done.returncode == 0, done.stderr
+    assert done.stdout == str(tmp_path / expected)
+
+
+def test_an_installation_moved_to_another_volume_is_found(tmp_path):
+    """Without this, the first volume with a folder "docker" would get a second, empty installation."""
+    code = synology(tmp_path, "volume1/docker/openampere", "volume2/docker/openampere")
+    moved = tmp_path / "volume2" / "docker" / "openampere"
+    (moved / "docker-compose.yml").write_text("services: {}\n")
+    assert run_functions(tmp_path, code + "install_dir").stdout == str(moved)
+
+
+def test_other_systems_keep_the_default_folder(tmp_path):
+    done = run_functions(tmp_path, "is_synology() { false; }\ndocker() { :; }\nDOCKER=docker\ninstall_dir")
+    assert done.stdout == "/opt/openampere"
+    done = run_functions(tmp_path, "is_synology() { false; }\nDIR=/opt/openampere\nhint_folder")
+    assert done.returncode == 0 and done.stdout == ""
+
+
+def test_a_synology_installation_outside_the_volumes_is_kept_with_a_warning(tmp_path):
+    earlier = tmp_path / "opt" / "openampere"
+    earlier.mkdir(parents=True)
+    (earlier / "docker-compose.yml").write_text("services: {}\n")
+    code = synology(tmp_path, "volume1") + f'docker() {{ echo "{earlier}"; }}\n'
+    assert run_functions(tmp_path, code + "install_dir").stdout == str(earlier)
+    assert "DSM-Update" in run_functions(tmp_path, code + f'DIR="{earlier}"\nhint_folder').stdout
+    fine = run_functions(tmp_path, code + "has_shared_folder() { true; }\nDIR=/volume1/docker/openampere\nhint_folder")
+    assert fine.returncode == 0 and fine.stdout == ""
+
+
+def test_a_missing_shared_folder_on_a_synology_stops_the_installation(tmp_path):
+    """mkdir would create an ordinary folder that File Station and Hyper Backup do not show."""
+    code = synology(tmp_path, "volume1") + "DIR=/volume1/docker/openampere\n"
+    done = run_functions(tmp_path, code + "has_shared_folder() { false; }\nhint_folder")
+    assert done.returncode != 0 and "Gemeinsamer Ordner" in done.stdout and "nichts installiert" in done.stderr
+    assert run_functions(tmp_path, 'has_shared_folder /usr/bin/openampere').returncode == 0
+    assert run_functions(tmp_path, 'has_shared_folder /usr/no-such-folder/openampere').returncode != 0
+
+
 def test_a_failed_download_keeps_the_helper_that_is_there(tmp_path):
     """#222: an empty or cut updater.sh made the update helper crash on every start."""
     install = tmp_path / "install"  # not next to the script copy: copy_helper downloads
