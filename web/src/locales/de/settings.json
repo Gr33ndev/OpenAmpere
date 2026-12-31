@@ -64,6 +64,7 @@
     "readOnly": "Nur Anzeige – für {manufacturer}-Geräte kann OpenAmpere Einstellungen noch nicht ändern.",
     "reading": "Lese Einstellungen vom Wechselrichter …",
     "saved": "Am Wechselrichter gespeichert",
+    "sajModuleHint": "Hilft das nicht, kann bei einem SAJ auch das Kommunikationsmodul des Wechselrichters Vorgaben aus der Cloud holen. Sperre dann auch ihm den Internetzugang. Die App des Herstellers bekommt danach keine Daten mehr, und OpenAmpere kann etwa jede halbe Stunde kurz die Verbindung verlieren.",
     "smartboxHint": "Eine bisherige Smartbox holt sich ihre Einstellungen regelmäßig aus der Cloud. Sperrst du ihr im Router den Internetzugang, bleiben deine Änderungen bestehen.",
     "testModeLogged": "Testmodus: Änderung wurde nur protokolliert",
     "title": "Speicher & Notstrom",

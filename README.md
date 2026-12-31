@@ -351,6 +351,7 @@ A previous Smartbox fetches its target settings from its manufacturer's cloud ro
 Remedies:
 - **Block the Smartbox's internet access**, e.g. on the FRITZ!Box under Internet → Filter → Kindersicherung (Internet → Filters → Parental Controls), access profile „gesperrt“ (blocked). One user successfully switched to price-based charging and changed the backup power reserve this way. The Smartbox then keeps reading along, but no longer receives target values or updates, and the manufacturer's app no longer shows current data.
 - **Disconnect the Smartbox** if it is no longer needed. Check beforehand whether it is required for anything else, such as control by the grid operator (see [Before disconnecting](#before-disconnecting-does-the-grid-operator-need-the-box)).
+- **Only on a SAJ, if settings are still reset after that:** the inverter's communication module (the Wi-Fi or LAN module) has a cloud connection of its own. On one system commands from the Ampere.IQ app also arrived that way, and stopped only with both the Smartbox and the module blocked ([discussion #763](https://github.com/Gr33ndev/OpenAmpere/discussions/763)). Then block the module's internet access in the router as well. Modbus TCP kept working there, but the module restarted about every half hour, and OpenAmpere got no values for about 17 seconds each time. The manufacturer's app no longer gets data.
 
 #### Before disconnecting: does the grid operator need the box?
 

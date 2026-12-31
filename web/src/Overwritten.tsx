@@ -39,6 +39,7 @@ export function OverwrittenDialog({ status }: { status: Status }) {
         <li>{t("shell.overwritten.blockInternet")}</li>
         <li>{t("shell.overwritten.disconnect")}</li>
       </ul>
+      {status.device?.manufacturer === "SAJ" && <p>{t("shell.overwritten.sajModule")}</p>}
       <p>{t("shell.overwritten.thenAgain")}</p>
     </Dialog>
   );

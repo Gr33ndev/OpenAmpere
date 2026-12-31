@@ -170,6 +170,7 @@ export function BatteryPage({ onBack }: PageProps) {
             .map(([k, v]) => t("settings.batteryPage.changedValue", { name: batterySettingName(k), value: batterySettingValue(k, v) })).join(", ") })}{" "}
           {t("settings.batteryPage.overwrittenHint")}
           {" "}{t("settings.batteryPage.smartboxHint")}
+          {device?.manufacturer === "SAJ" && <>{" "}{t("settings.batteryPage.sajModuleHint")}</>}
         </Notice>
       )}
       {form && current && current.unreadable.length > 0 && (
