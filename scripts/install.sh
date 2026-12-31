@@ -75,10 +75,21 @@ default_dir() {
   printf '%s' "$dir"
 }
 
-# hint_folder: tells the owner of a Synology that a folder outside the volumes is at risk; uses DIR
+# has_shared_folder DIR: the first folder on the volume exists, e.g. /volume1/docker for /volume1/docker/openampere
+has_shared_folder() { [ -d "$(printf '%s' "$1" | cut -d/ -f1-3)" ]; }
+
+# hint_folder: tells the owner of a Synology that a folder outside the volumes is at risk, and that the installer would
+# create an ordinary folder where a shared one is missing; uses DIR
 hint_folder() {
   is_synology || return 0
-  case "$DIR" in /volume[0-9]*) return 0 ;; esac
+  case "$DIR" in
+    /volume[0-9]*)
+      has_shared_folder "$DIR" && return 0
+      say "${BOLD}Achtung:${RESET} Den gemeinsamen Ordner für $DIR gibt es noch nicht. Lege ihn zuerst in DSM an (Systemsteuerung → Gemeinsamer Ordner). Sonst siehst du OpenAmpere nicht in der File Station und kannst es nicht mit Hyper Backup sichern."
+      confirm "Trotzdem ohne gemeinsamen Ordner fortfahren?" n ||
+        fail "Abgebrochen, es wurde nichts installiert. Lege den gemeinsamen Ordner an und führe das Script noch einmal aus."
+      return 0 ;;
+  esac
   say "${BOLD}Achtung:${RESET} $DIR liegt nicht auf einem Volume deiner Synology. Ein DSM-Update kann den Ordner löschen, samt deinem Verlauf. Bitte zieh OpenAmpere auf ein Volume um. Wie das geht, steht im README unter „Synology: Ordner auf einem Volume“: https://github.com/Gr33ndev/OpenAmpere/blob/main/README.de.md#synology-ordner-auf-einem-volume"
 }
 

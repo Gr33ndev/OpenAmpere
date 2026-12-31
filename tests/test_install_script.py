@@ -129,7 +129,17 @@ def test_a_synology_installation_outside_the_volumes_is_kept_with_a_warning(tmp_
     code = synology(tmp_path, "volume1") + f'docker() {{ echo "{earlier}"; }}\n'
     assert run_functions(tmp_path, code + "install_dir").stdout == str(earlier)
     assert "DSM-Update" in run_functions(tmp_path, code + f'DIR="{earlier}"\nhint_folder').stdout
-    assert run_functions(tmp_path, code + "DIR=/volume1/docker/openampere\nhint_folder").stdout == ""
+    fine = run_functions(tmp_path, code + "has_shared_folder() { true; }\nDIR=/volume1/docker/openampere\nhint_folder")
+    assert fine.returncode == 0 and fine.stdout == ""
+
+
+def test_a_missing_shared_folder_on_a_synology_stops_the_installation(tmp_path):
+    """mkdir would create an ordinary folder that File Station and Hyper Backup do not show."""
+    code = synology(tmp_path, "volume1") + "DIR=/volume1/docker/openampere\n"
+    done = run_functions(tmp_path, code + "has_shared_folder() { false; }\nhint_folder")
+    assert done.returncode != 0 and "Gemeinsamer Ordner" in done.stdout and "nichts installiert" in done.stderr
+    assert run_functions(tmp_path, 'has_shared_folder /usr/bin/openampere').returncode == 0
+    assert run_functions(tmp_path, 'has_shared_folder /usr/no-such-folder/openampere').returncode != 0
 
 
 def test_a_failed_download_keeps_the_helper_that_is_there(tmp_path):
