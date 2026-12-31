@@ -244,6 +244,19 @@ function SecondInverterHint({ status, external }: { status: Status | null; exter
   );
 }
 
+/** The inverter's grid counters do not fit the live power (#812): the day values are wrong until the owner switches. */
+function GridCountersHint({ status, fromPower }: { status: Status | null; fromPower: boolean | undefined }) {
+  if (fromPower !== false || !status?.grid_counters_differ) return null;
+  return (
+    <div className="notice info import-hint">
+      <div><strong>{t("overview.gridCountersHint.title")}</strong>{" "}{t("overview.gridCountersHint.hint")}</div>
+      <div className="actions">
+        <button type="button" className="link" onClick={() => navigate("more/pv")}>{t("common.setUp")}</button>
+      </div>
+    </div>
+  );
+}
+
 const HIDE_TIPS_KEY = "openampere.hideTips";
 
 /** Short introduction for the first visits. */
@@ -340,6 +353,7 @@ export function Dashboard({ snap, online, blocked, status }: {
       <StorageNotice storage={status?.storage} />
       <ImportHint />
       <SecondInverterHint status={status} external={settings?.values["pv.external"]} />
+      <GridCountersHint status={status} fromPower={settings?.values["grid.energy_from_power"]} />
       <HousePicture />
       <EnergyFlow snap={snap} stale={stale} devices={flowDevices} gridCharging={!!status?.devices.grid_charging}
         externalName={settings?.values["pv.external_name"]} />

@@ -203,7 +203,7 @@ const settings = {
     "control.enabled": true, "control.dry_run": true, "tariff.electricity_price_ct": PRICE_CT, "tariff.feed_in_ct": FEED_IN_CT,
     "tariff.feed_in_auto": true, "tariff.feed_in_full": false, "pv.commissioning_date": COMMISSIONED,
     timezone: "Europe/Berlin", "pv.input_names": INPUT_NAMES, "pv.hidden_inputs": [], "pv.external": false, "pv.external_name": "", "pv.installed_kwp": KWP, "grid.feed_in_rule": "limit_60",
-    "grid.rated_power_w": 0, "grid.rated_power_reported_w": 0,
+    "grid.rated_power_w": 0, "grid.rated_power_reported_w": 0, "grid.energy_from_power": false,
     "notify.ntfy_url": "https://ntfy.sh/openampere-demo4xk7qm2p",
     "notify.mail_host": "", "notify.mail_port": 587, "notify.mail_security": "starttls", "notify.mail_user": "",
     "notify.mail_from": "", "notify.mail_to": [], "notify.on_unreachable": true, "notify.on_alarm": true, "notify.on_overwritten": true,

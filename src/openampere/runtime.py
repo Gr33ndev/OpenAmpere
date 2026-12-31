@@ -89,6 +89,7 @@ class Runtime:
                                    self.config.storage.raw_retention_days,
                                    release_connection=self.config.inverter.connection_mode == "per_poll")
         self.collector.external_pv = self.config.pv.external
+        self.collector.grid_from_power = self.config.grid.energy_from_power
         self.collector.rated_power = (self.config.grid.rated_power_reported_w, self.config.grid.rated_power_w)
         self.collector.main_name, self.collector.main_capacity = self.config.inverter.name, self.config.inverter.capacity_kwh
         self.collector.extras = self._make_extras(self.config)
@@ -271,6 +272,7 @@ class Runtime:
                     log.warning("could not release the further inverters before the change: %s", err)
             await self.collector.set_extras(self._make_extras(new))
         self.collector.external_pv = new.pv.external
+        self.collector.grid_from_power = new.grid.energy_from_power
         self.collector.rated_power = (new.grid.rated_power_reported_w, new.grid.rated_power_w)
         if self.collector.device:
             self.collector.device.confirm_rated_power(*self.collector.rated_power)

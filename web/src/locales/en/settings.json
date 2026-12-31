@@ -985,6 +985,12 @@
     "selfUseHint": "Use solar power in the house first and store the surplus. Recommended.",
     "backupKeepsReserveHint": "Keeps its own reserve for power cuts; above it the battery is used as usual."
   },
+  "gridEnergy": {
+    "title": "Grid energy",
+    "intro": "Some inverters measure the grid power correctly, but their counters for import and feed-in do not count what really flows through your grid connection. On your system the two do not fit together. If the live values in the overview are right, switch over here.",
+    "fromPower": "Count grid energy from the live power",
+    "limits": "Applies from the moment you switch it on, earlier days do not change. While OpenAmpere is not running or cannot reach the inverter, the grid energy is missing in the report."
+  },
   "externalPv": {
     "count": "Count the second inverter",
     "intro": "Does your system have a second PV inverter without its own connection whose power a meter at the storage system measures (often called “Meter B” or “Meter 2”)? Then OpenAmpere adds it to the solar power and shows it separately in the energy flow and the report. Without such a meter, leave the switch off.",

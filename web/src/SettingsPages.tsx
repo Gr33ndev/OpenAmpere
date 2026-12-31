@@ -1632,6 +1632,7 @@ export function PvSystemPage({ onBack, snap }: PageProps & { snap: Snapshot | nu
         </div>
       ))}
       {settings && <ExternalPvCard settings={settings} save={save} />}
+      {settings && <GridEnergyCard settings={settings} save={save} />}
     </SubPage>
   );
 }
@@ -1661,6 +1662,24 @@ function ExternalPvCard({ settings, save }: { settings: Settings["values"]; save
         )}
         <Button disabled={!dirty} onClick={() => save({ "pv.external": on, "pv.external_name": name.trim() })}>{t("common.save")}</Button>
         <Unsaved show={dirty} />
+      </div>
+    </>
+  );
+}
+
+/** Import and export counted from the live power (#812). Shown when the inverter's own grid counters do not fit it, or
+ *  when it is switched on. */
+function GridEnergyCard({ settings, save }: { settings: Settings["values"]; save: ReturnType<typeof useSettings>["save"] }) {
+  const { data: status } = useResource<Status>("/api/status", 10_000);
+  const on = settings["grid.energy_from_power"];
+  if (!on && !status?.grid_counters_differ) return null;
+  return (
+    <>
+      <div className="section-title">{t("settings.gridEnergy.title")}</div>
+      <div className="card form">
+        <p className="hint flush">{t("settings.gridEnergy.intro")}</p>
+        <SwitchRow label={t("settings.gridEnergy.fromPower")} checked={on} hint={t("settings.gridEnergy.limits")}
+          onChange={(v) => save({ "grid.energy_from_power": v })} />
       </div>
     </>
   );

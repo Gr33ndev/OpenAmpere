@@ -158,6 +158,9 @@ class GridConfig:
     # type (#492), and the reported value it was confirmed for; 0 = not confirmed
     rated_power_w: int = 0
     rated_power_reported_w: int = 0
+    # count import and export from the live grid power, because the inverter's own counters do not measure the grid
+    # connection (seen on a SAJ, #812)
+    energy_from_power: bool = False
 
 
 @dataclass
@@ -284,6 +287,7 @@ EDITABLE: dict[str, tuple] = {
     "grid.feed_in_rule": ("choice", "unknown", "limit_60", "limit_70", "operator", "none"),
     "grid.rated_power_w": ("int", 0, 100_000),
     "grid.rated_power_reported_w": ("int", 0, 65_535),
+    "grid.energy_from_power": ("bool",),
     "notify.ntfy_url": ("url",),
     "notify.ntfy_token": ("secret",),
     "notify.mail_host": ("str", 253),
@@ -511,6 +515,7 @@ LABELS = {
     "inverter.token": "Zugangs-Token (Enphase)", "inverter.cert_sha256": "Zertifikat des Enphase-Gateways",
     "storage.raw_retention_days": "Aufbewahrungsdauer", "tariff.electricity_price_ct": "Strompreis",
     "tariff.feed_in_ct": "Einspeisevergütung", "pv.installed_kwp": "Modulleistung",
+    "grid.energy_from_power": "Netzstrom aus der Live-Leistung zählen",
     "grid.rated_power_w": "Nennleistung des Wechselrichters", "grid.rated_power_reported_w": "Gemeldete Nennleistung",
     "pv.input_names": "Namen der Modulfelder",
     "pv.commissioning_date": "Inbetriebnahme", "pv.external": "Zweiter Wechselrichter",

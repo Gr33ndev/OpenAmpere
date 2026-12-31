@@ -985,6 +985,12 @@
     "selfUseHint": "Solarstrom zuerst im Haus nutzen, Überschuss speichern. Empfohlen.",
     "backupKeepsReserveHint": "Hält eine eigene Reserve für Stromausfälle zurück, darüber wird der Speicher wie gewohnt genutzt."
   },
+  "gridEnergy": {
+    "title": "Netzstrom",
+    "intro": "Manche Wechselrichter messen die Netzleistung richtig, ihre Zähler für Bezug und Einspeisung zählen aber nicht das, was wirklich durch deinen Hausanschluss fließt. Bei dir passen beide nicht zusammen. Stimmt die Live-Anzeige in der Übersicht, schalte hier um.",
+    "fromPower": "Netzstrom aus der Live-Leistung zählen",
+    "limits": "Gilt ab dem Einschalten, frühere Tage ändern sich nicht. Solange OpenAmpere nicht läuft oder den Wechselrichter nicht erreicht, fehlt der Netzstrom in der Auswertung."
+  },
   "externalPv": {
     "count": "Zweiten Wechselrichter mitzählen",
     "intro": "Hängt an deiner Anlage ein zweiter PV-Wechselrichter ohne eigene Verbindung, dessen Leistung ein Zähler am Speicher misst (oft „Meter B“ oder „Zähler 2“ genannt)? Dann zählt OpenAmpere ihn zur Solarleistung dazu und zeigt ihn im Energiefluss und in der Auswertung getrennt an. Ohne diesen Zähler bleibt der Schalter aus.",

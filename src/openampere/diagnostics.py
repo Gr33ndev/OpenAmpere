@@ -472,6 +472,7 @@ class Diagnostics:
             checks.append(await self._saj_limits())
             checks.append(await self._saj_control())
             checks.append(await self._saj_meter_b())
+            checks.append(self._saj_grid_counters())
         if getattr(driver, "KEY", None) == "solarmax":
             checks.append(await self._solarmax_registers())
         if getattr(driver, "KEY", None) == "senec":
@@ -580,6 +581,32 @@ class Diagnostics:
                      hint="Meter B misst Leistung, OpenAmpere zählt sie aber nicht mit. Ist das ein zweiter "
                           "PV-Wechselrichter, schalte ihn unter Mehr → Meine Anlage → Modulfelder benennen ein. Sonst "
                           "fehlt seine Leistung bei Erzeugung und Verbrauch.")
+
+    def _saj_grid_counters(self) -> Check:
+        """The grid counters (0x4167 ff., or phase L1) against the live grid power over the same time (#812). Only the
+        share, no energy: real figures would tell about the plant."""
+        title = "Netzzähler und Live-Leistung (SAJ)"
+        source = {"sum": "Summenzähler", "l1": "Zähler der Phase L1"}.get(
+            getattr(self._driver(), "grid_counter_source", None) or "", "Zähler unbekannt")
+        on = self.runtime.config.grid.energy_from_power
+        check = self.runtime.collector.grid_check()
+        details: dict = {"source": source, "from_power": on}
+        if check is None:
+            return Check("saj_grid_counters", title, "info", f"{source}; noch zu wenig aufgezeichnet für den Vergleich",
+                         details)
+        shares = {f: round(100 * check["counter"][f] / check["power"][f]) if check["power"][f] >= 500 else None
+                  for f in ("grid_import", "grid_export")}
+        details |= {"counter_percent_of_power": shares, "hours": check["hours"], "differs": check["differs"]}
+        parts = [f"{label} {'–' if shares[f] is None else f'{shares[f]} %'}"
+                 for f, label in (("grid_import", "Bezug"), ("grid_export", "Einspeisung"))]
+        summary = (f"{source}, verglichen mit der Live-Leistung: {', '.join(parts)} (gleich wären 100 %)"
+                   + ("; OpenAmpere zählt aus der Live-Leistung" if on else ""))
+        if not check["differs"] or on:
+            return Check("saj_grid_counters", title, "info" if on else "ok", summary, details)
+        return Check("saj_grid_counters", title, "warn", summary, details,
+                     hint="Die Netzzähler des Wechselrichters passen nicht zur Netzleistung. Dann stimmen die Tageswerte "
+                          "für Netz und Verbrauch nicht. Stimmt die Live-Anzeige bei dir, schalte unter Mehr → Meine "
+                          "Anlage → Modulfelder benennen „Netzstrom aus der Live-Leistung zählen“ ein.")
 
     async def _solarmax_registers(self) -> Check:
         """What the Solarmax driver reads (#519), built from the manufacturer's list without a device: the powers with

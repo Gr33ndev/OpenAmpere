@@ -96,6 +96,10 @@
     "report": "In der Auswertung siehst du Tage, Wochen und Jahre. Tippe auf ein Diagramm für die genauen Werte.",
     "title": "So liest du die Übersicht"
   },
+  "gridCountersHint": {
+    "title": "Tageswerte für das Netz stimmen nicht?",
+    "hint": "Die Zähler deines Wechselrichters für Netzbezug und Einspeisung passen nicht zur gemessenen Netzleistung. Dann ist in der Auswertung auch der Verbrauch falsch. OpenAmpere kann den Netzstrom stattdessen selbst zählen."
+  },
   "secondInverterHint": {
     "hint": "Dein Speicher misst gerade {power} für einen zweiten PV-Wechselrichter (oft „Meter B“ oder „Zähler 2“ genannt). OpenAmpere zählt ihn erst mit, wenn du ihn einrichtest; bis dahin fehlt seine Leistung bei Erzeugung und Verbrauch.",
     "title": "Zweiter Wechselrichter?"
