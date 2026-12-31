@@ -136,6 +136,34 @@ async def test_charging_power_is_limited_by_the_battery(tmp_path):
         GridCharging(runtime).save({"power_w": 8000})
 
 
+async def test_a_quarter_hour_that_started_charging_is_charged_to_its_end(tmp_path):
+    """#816: up to 10 % below the target one quarter hour is enough here, below that two. With a little more in the
+    battery the current one was not needed any more, so charging ended, the battery lost it and charging started again,
+    every minute; on SAJ each time with writes to stored registers."""
+    sim, server, runtime = await connected(tmp_path)
+    async with server:
+        try:
+            await runtime.update_settings({"control.dry_run": False})
+            runtime.tariffs.save([{"valid_from": "2020-01-01", "kind": "dynamic", "surcharge_ct": 20, "feed_in_ct": 8}])
+            night = datetime(2026, 12, 7, 4, 0, tzinfo=runtime.tz).timestamp()
+            # the second quarter hour is the cheapest, the first one the next
+            runtime.storage.save_prices([(int(night) + i * QUARTER, p) for i, p in enumerate((60, 50, 90, 90, 90, 90))])
+            charging = GridCharging(runtime)
+            settings = {"enabled": True, "legal_confirmed": True, "mode": "cheapest", "ready_by": 5.5,
+                        "target_soc": 98, "battery_kwh": 9.2, "power_w": 4000}
+            charging.save(settings)
+            for minute in range(8):
+                await reading(runtime, sim, soc=87 if minute % 2 == 0 else 89, battery_w=-4000, pv_w=0, house_w=500)
+                await charging.tick(now=night + minute * 60)
+                assert charging.active, minute
+            assert [r for r in grid_results(runtime) if r.startswith("Laden")] == ["Laden gestartet (günstigste Viertelstunden)"]
+            charging.save({**settings, "max_price_ct": 1})  # new settings apply at once
+            await charging.tick(now=night + 600)
+            assert not charging.active
+        finally:
+            await runtime.collector.stop()
+
+
 async def test_cheapest_quarters_with_a_time_tariff(tmp_path):
     """A night tariff without exchange prices: charging picks the night window (#24)."""
     runtime = Runtime({}, Storage(tmp_path / "t.db"))
