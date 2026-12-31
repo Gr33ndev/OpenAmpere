@@ -180,21 +180,30 @@ def battery_share(runtime: Runtime, source=None) -> float:
     return 1 / len(sizes)
 
 
-def section_14a_share(runtime: Runtime, source=None) -> float:
-    """This battery's part (W) of the 4.2 kW of § 14a EnWG. A battery whose part is below the smallest power a command may
-    have still charges with that one, so the others share what is left: together they stay within the limit."""
-    shares = {None if s is None else id(s): battery_share(runtime, s) for s in (None, *chargeable(runtime))}
+def charge_step(collector) -> float:
+    """The step (W) in which a device takes the charging power, rounded up to the next one (SAJ); 1 for all others."""
+    return getattr(collector.driver, "charge_step_w", None) or 1
+
+
+def section_14a_share(runtime: Runtime, source=None) -> int:
+    """This battery's part (W) of the 4.2 kW of § 14a EnWG, in whole steps of its device. A battery whose part is below
+    the smallest power a command may have still charges with that one, so what it then really takes is set aside and the
+    others share the rest: together they stay within the limit."""
+    batteries = {None if s is None else id(s): (battery_share(runtime, s), charge_step(s or runtime.collector))
+                 for s in (None, *chargeable(runtime))}
     mine = None if source is None else id(source)
-    left, small = float(SECTION_14A_W), True
-    while small:
-        total = sum(shares.values())
-        small = [key for key, share in shares.items() if left * share / total < MIN_CHARGE_W] if total else []
-        if mine in small or mine not in shares:
-            return MIN_CHARGE_W
+    left = float(SECTION_14A_W)
+    while mine in batteries:
+        total = sum(share for share, _ in batteries.values())
+        parts = {key: math.floor(math.floor(left * share / total / step) * step) if total else 0
+                 for key, (share, step) in batteries.items()}
+        small = [key for key, part in parts.items() if part < MIN_CHARGE_W]
+        if not small:
+            return parts[mine]
         for key in small:
-            del shares[key]
-            left -= MIN_CHARGE_W
-    return left * shares[mine] / sum(shares.values())
+            _, step = batteries.pop(key)
+            left -= math.ceil(MIN_CHARGE_W / step) * step
+    return MIN_CHARGE_W
 
 
 def command_of(runtime: Runtime, source=None) -> dict:
@@ -282,9 +291,7 @@ class GridCharging:
         if device is not None and device.rated_power_w:  # never more than this inverter takes
             power = min(power, device.rated_power_w)
         if self.runtime.config.grid.section_14a:
-            limit = section_14a_share(self.runtime, self.source)
-            step = getattr(self.collector.driver, "charge_step_w", None) or 1  # a device that rounds up (SAJ)
-            power = min(power, math.floor(math.floor(limit / step) * step))
+            power = min(power, section_14a_share(self.runtime, self.source))
         # the size entered for this inverter when all are known: the size on the charging page may still be the one
         # battery's from before a further inverter was added
         sizes = battery_sizes(self.runtime)
