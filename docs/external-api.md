@@ -255,6 +255,8 @@ Everything at once: the same content as a [live message](#live-values-ws), plus 
 Fields of `today` and `totals`: `pv`, `consumption` (what the app shows as consumption), `grid_import`,
 `grid_export`, `battery_charge`, `battery_discharge`, `load` (the inverter's own load counter, which can count much
 more than the house used; prefer `consumption`) and, only in `totals`, `pv_external`.
+If the owner has the grid energy counted from the live power (#812), `grid_import` and `grid_export` in `totals` are
+OpenAmpere's own counters, and in `today` they and `consumption` are `null`.
 
 ### `status`
 

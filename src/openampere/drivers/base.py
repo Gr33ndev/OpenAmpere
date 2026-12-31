@@ -217,6 +217,8 @@ class InverterDriver(Protocol):
                                min_soc_on_grid: int | None = None) -> None: ...
 
     # only a device with DeviceInfo.backup_reserve: async def write_backup_soc(self, value: int) -> None
+    # optional: GRID_COUNTERS_UNSURE = True, when the grid counters of some devices do not measure the grid connection;
+    # the collector compares them with the grid power and can replace them (grid_counters.py, #812)
     # optional: integrates_power -> bool, True while the device is known to have no energy counters; the collector
     # then integrates its powers (power_counters.py, #636)
 

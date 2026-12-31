@@ -739,6 +739,9 @@ def create_app(runtime: Runtime) -> FastAPI:
             # what a meter at the inverter reads for a second PV inverter (SAJ Meter B), also before it is counted
             # (#419); None if the inverter has no such meter
             "external_pv_w": collector.external_pv_w,
+            # the inverter's grid counters do not fit the live grid power (#812); None: too little recorded, or a
+            # device that needs no comparison
+            "grid_counters_differ": check["differs"] if (check := collector.grid_check()) else None,
             "firmware": {**firmware, "history": storage.get_meta("firmware_history") or []},
             "control": {"enabled": control.enabled, "dry_run": control.dry_run},
             "home_assistant": home_assistant.view(),  # only for the Home Assistant app (#300)

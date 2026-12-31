@@ -14,6 +14,7 @@ from typing import TypeVar
 from .drivers.base import DeviceInfo, InverterDriver, Snapshot, raise_if_cancelled
 from .drivers.modbus import WrongDevice, friendly_error
 from . import privacy
+from .grid_counters import GridCounters
 from .outages import Outages
 from .power_counters import PowerCounters
 from .storage import Storage
@@ -55,6 +56,7 @@ class Collector:
     # the meta entry with the serial number and address of this inverter: one per inverter (#619)
     known_key = KNOWN_DEVICE
     power_counters_key = "power_counters"  # energy integrated from the powers of a device without counters (#636)
+    grid_counters_key = "grid_counters"  # the grid energy counted from the live power (#812)
 
     def __init__(self, driver: InverterDriver | None, storage: Storage, interval: float, retention_days: int,
                  *, release_connection: bool = False) -> None:
@@ -71,6 +73,10 @@ class Collector:
         self.main_capacity = 0.0
         self._extra_counters = None  # inverters.ExtraCounters, made with the first further inverter
         self._power_counters: PowerCounters | None = None  # made when the driver has no counters (#636)
+        # count the grid energy from the live power (setting grid.energy_from_power, #812); only for this inverter, the
+        # grid values of further ones are not used
+        self.grid_from_power = False
+        self._grid_counters: GridCounters | None = None  # made for a driver whose grid counters can be wrong
         self.device: DeviceInfo | None = None
         self.connected = False
         self.connected_at: float | None = None  # when the current connection was established (#143)
@@ -434,6 +440,18 @@ class Collector:
             self._power_counters = PowerCounters(self.storage, self.power_counters_key)
         self._power_counters.add(snap)
 
+    def _count_grid(self, snap: Snapshot) -> None:
+        """The grid energy (#812), only for a driver whose grid counters do not always measure the grid connection."""
+        if not getattr(self.driver, "GRID_COUNTERS_UNSURE", False):
+            return
+        if self._grid_counters is None:
+            self._grid_counters = GridCounters(self.storage, self.grid_counters_key)
+        self._grid_counters.add(snap, self.grid_from_power)
+
+    def grid_check(self) -> dict | None:
+        """The inverter's grid counters compared with the live power (GridCounters.check)."""
+        return self._grid_counters.check() if self._grid_counters is not None else None
+
     def storage_state(self) -> dict:
         """Whether readings get stored (#170): a failed write and how much space is left on the disk."""
         free = self.storage.free_bytes()
@@ -500,6 +518,7 @@ class Collector:
                 started = time.monotonic()
                 snap = (await self.driver.read()).sanitize()
                 self._integrate_power(snap)
+                self._count_grid(snap)
                 self.external_pv_w = snap.pv_external_power
                 snap.count_external_pv(self.external_pv)
                 log.debug("reading took %.0f ms", (time.monotonic() - started) * 1000)

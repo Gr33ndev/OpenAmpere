@@ -28,6 +28,7 @@ class NotSupported(DeviceRefused):
 
 class SajDriver(ModbusDevice):
     KEY = "saj"
+    GRID_COUNTERS_UNSURE = True  # on some devices they do not measure the grid connection (#812)
     DEFAULT_UNITS = (1, 2)
 
     def __init__(self, host: str, port: int = 502, unit: int = 1, *, timeout: float = 3.0, read_attempts: int = 3,

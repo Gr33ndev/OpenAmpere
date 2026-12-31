@@ -96,6 +96,10 @@
     "report": "The report shows days, weeks and years. Tap a chart for the exact values.",
     "title": "How to read the overview"
   },
+  "gridCountersHint": {
+    "title": "Daily grid values wrong?",
+    "hint": "Your inverter's counters for grid import and feed-in do not fit the measured grid power. The consumption in the report is wrong then, too. OpenAmpere can count the grid energy itself instead."
+  },
   "secondInverterHint": {
     "hint": "Your storage system measures {power} for a second PV inverter right now (often called “Meter B” or “Meter 2”). OpenAmpere counts it only once you set it up; until then its power is missing from generation and consumption.",
     "title": "Second inverter?"

@@ -87,6 +87,8 @@ export type Status = {
   version: string;
   /** what the inverter's meter for a second PV inverter reads (SAJ Meter B, #419), also before it is counted */
   external_pv_w?: number | null;
+  /** the inverter's grid counters do not fit the live grid power (SAJ, #812); null: not known, or nothing to compare */
+  grid_counters_differ?: boolean | null;
   configured: boolean;
   connected: boolean;
   /** days until the device's access token runs out (Enphase, #538; negative: since it ran out), null without one */
@@ -213,6 +215,7 @@ export type Settings = {
     "grid.feed_in_rule": FeedInRule;
     "grid.rated_power_w": number;
     "grid.rated_power_reported_w": number;
+    "grid.energy_from_power": boolean;
     "notify.ntfy_url": string | null; // null without login (see hidden)
     "notify.mail_host": string | null; // empty: no e-mail (#594); null without login (see hidden)
     "notify.mail_port": number;

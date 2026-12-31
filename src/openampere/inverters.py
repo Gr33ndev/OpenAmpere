@@ -167,6 +167,9 @@ class ExtraCollector(Collector):
             except Exception:  # noqa: BLE001 - must never disturb polling
                 pass
 
+    def _count_grid(self, snap: Snapshot) -> None:
+        pass  # the grid counters are the first inverter's (#812)
+
     def _unreachable(self) -> None:
         pass  # a power cut is told by the first inverter
 
