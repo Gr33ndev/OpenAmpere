@@ -150,6 +150,11 @@ class SajDriver(ModbusDevice):
     # time, so OpenAmpere sets a short one and extends it while it charges: if OpenAmpere stops, charging stops at
     # the end of the slot.
 
+    @property
+    def charge_step_w(self) -> float:
+        """The slot takes whole percent of the rated power, rounded up below: a limit has to be a multiple (#834)."""
+        return ((self.info.rated_power_w if self.info else None) or 10_000) / 100
+
     async def set_remote_power(self, watts: int, timeout_s: int, restore: dict | None = None) -> dict:
         """Charges with -watts through OpenAmpere's charge slot (only charging). restore: what the previous call
         returned, also from before a restart. Returns the owner's values to put back and OpenAmpere's slot."""

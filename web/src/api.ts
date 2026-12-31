@@ -216,6 +216,7 @@ export type Settings = {
     "grid.rated_power_w": number;
     "grid.rated_power_reported_w": number;
     "grid.energy_from_power": boolean;
+    "grid.section_14a": boolean;
     "notify.ntfy_url": string | null; // null without login (see hidden)
     "notify.mail_host": string | null; // empty: no e-mail (#594); null without login (see hidden)
     "notify.mail_port": number;

@@ -1742,6 +1742,11 @@ export function ChargingPage({ onBack }: PageProps) {
   const maxChanged = !!settings && batteryMaxKw !== (settings["battery.max_charge_kw"] ?? 0);
   const changed = (form && data && JSON.stringify(form) !== JSON.stringify(data.settings)) || maxChanged;
 
+  // saved at once, like the switch for grid charging; the plan depends on it, so it is read again
+  const saveSection14a = async (on: boolean) => {
+    if (await saveSettings({ "grid.section_14a": on })) setData(await getJson<ChargingView>("/api/charging"));
+  };
+
   const save = async (next: ChargingSettings) => {
     setBusy(true);
     try {
@@ -1858,7 +1863,13 @@ export function ChargingPage({ onBack }: PageProps) {
             <p className="hint">{t("settings.chargingPage.powerLevels", {
               gentle: num(level(0.5) / 1000, 2), fast: num(level(0.75) / 1000, 2), max: num(level(1) / 1000, 2) })}</p>
             {form.power_w > base && <Notice kind="warn">{t("settings.chargingPage.powerTooHigh")}</Notice>}
-            {form.power_w > 4200 && <p className="hint">{t("settings.chargingPage.section14aHint")}</p>}
+            {form.power_w > 4200 && (settings?.["grid.section_14a"]
+              ? <Notice kind="info">{t("settings.chargingPage.section14aCapped")}</Notice>
+              : <p className="hint">{t("settings.chargingPage.section14aHint")}</p>)}
+            {settings && (
+              <SwitchRow label={t("settings.chargingPage.section14aSwitch")} hint={t("settings.chargingPage.section14aSwitchHint")}
+                checked={settings["grid.section_14a"]} onChange={(v) => void saveSection14a(v)} />
+            )}
             <Field label={t("settings.chargingPage.usableCapacity")} hint={t("settings.chargingPage.capacityHint")}>
               <div className="input-unit"><AmountInput value={form.battery_kwh} format={de}
                 onChange={(v) => set({ battery_kwh: v ?? 0 })} /><span>kWh</span></div>

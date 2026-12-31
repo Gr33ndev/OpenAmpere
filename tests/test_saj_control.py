@@ -420,6 +420,28 @@ async def test_grid_charging_keeps_what_to_put_back(tmp_path):
             await runtime.collector.stop()
 
 
+async def test_section_14a_counts_with_the_whole_percent_of_the_slot(tmp_path):
+    """#834: the slot takes whole percent, rounded up; 4.2 kW must not become a little more by that."""
+    sim = SajSimulatedInverter(max_connections=3)
+    sim.clock = lambda: MONDAY_10
+    server, runtime = await connected_runtime(tmp_path, sim)
+    async with server:
+        try:
+            runtime.config.grid.section_14a = True
+            charging = GridCharging(runtime)
+            for rated in (8_000, 9_999, 12_000):
+                runtime.collector.device.rated_power_w = runtime.collector.driver.info.rated_power_w = rated
+                charging.save({"enabled": True, "legal_confirmed": True, "mode": "window", "window_start": 0,
+                               "window_end": 0, "target_soc": 100, "power_w": 6000})
+                await charging.tick()
+                assert charging.active
+                percent = slot_words(sim)[2] & 0xFF
+                assert 4100 < percent * rated / 100 <= 4200, rated
+                await charging.stop("Test")
+        finally:
+            await runtime.collector.stop()
+
+
 async def test_a_released_slot_is_not_checked_again_after_a_new_connection(tmp_path):
     """#711: the SAJ never brings OpenAmpere's slot back by itself; checking it after every new connection took the
     inverter's single connection again and again (the FoxESS case is in test_charging, #143)."""
