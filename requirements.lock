@@ -4,9 +4,9 @@ annotated-doc==0.0.7 \
     --hash=sha256:0a30ef8f5322a4173720ae6712dc9a5e58f5a19868f3f167b4b5778db066c2b5 \
     --hash=sha256:6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6
     # via fastapi
-annotated-types==0.8.0 \
-    --hash=sha256:13b2beaad985e05e2d6407ee4c4f35590b11f8d693a258a561055cac8f64cab7 \
-    --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0
+annotated-types==0.9.0 \
+    --hash=sha256:11f17b0eb9a5cfd57c449c85cc6e642cd0f741ed77b0f9edd66b90d1b693aeb4 \
+    --hash=sha256:aaec44242fa1ca64010f6ee8b9f5c19108ad9d0ffed1bdf51a6676c639261ed0
     # via pydantic
 anyio==4.16.0 \
     --hash=sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb \
@@ -184,9 +184,9 @@ cryptography==51.0.1 \
     --hash=sha256:f9c18c710877eb0207015c39cc5bb13d923072e3410fa21c0f8dbccd78ca4ef7 \
     --hash=sha256:fe98363c62de07fa9ac1644432df4981eeefede15d14284b75dd365493b0a4dd
     # via openampere (pyproject.toml)
-fastapi==0.168.3 \
-    --hash=sha256:8e53f25ff06f116f30b2478938bce798b8456b2c0ae0d3ef91939ae423226fcb \
-    --hash=sha256:cf94ae7ed632d1aefcd67c57367eef87550e553be913298775648f731fcc6c02
+fastapi==0.169.1 \
+    --hash=sha256:2c3bdf812f96a5c4da374312e888acf53616422f1bd37245ad012d8fd8fb1538 \
+    --hash=sha256:36fc8b54417050d6f22dda732c604764e0a433130430019cca8b9ade5ebca995
     # via openampere (pyproject.toml)
 h11==0.16.0 \
     --hash=sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1 \
@@ -350,9 +350,9 @@ pydantic-core==2.50.5 \
     --hash=sha256:fa66340c6d3e08a276803812e7665312dfc75dd24eedfa8e09f18a0f8e3e0e8f \
     --hash=sha256:feb8c87dbc4684777ddafbf37c922d9e2748272ba61e362ebf85db73ebda6234
     # via pydantic
-pymodbus==3.16.3 \
-    --hash=sha256:4f1c36b764304356e13a74732f85175c5f661aceaa25b7e7dd0faa340ac03a15 \
-    --hash=sha256:d749cd0638cc0c61e52f798cbba992725a4597e4a1717ec9776393fdc9b05f8e
+pymodbus==3.17.0 \
+    --hash=sha256:7dbfcd85672f062b5482c843c08d5b351400605e08f7cbd3d63dbc122c530a01 \
+    --hash=sha256:92f26f6e7b3a1322b37e15c0a824e5a5d3eb193a146ca7314c354b3ac777e090
     # via openampere (pyproject.toml)
 pyyaml==6.0.5 \
     --hash=sha256:00c1e74dbc5ce2b78be70ec547d311b31b7598f8eb5b0375a5925431f7e6e71b \

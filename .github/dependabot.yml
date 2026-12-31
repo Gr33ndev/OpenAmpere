@@ -7,6 +7,10 @@ updates:
     commit-message:
       prefix: "build(deps)"
     labels: ["dependencies"]  # only this one, not one label per ecosystem
+    ignore:
+      # capped on purpose, see tests_ha/requirements.txt: raising the cap breaks every Home Assistant test
+      - dependency-name: "habluetooth"
+        versions: [">=10"]
   - package-ecosystem: npm
     directory: /web
     schedule:
