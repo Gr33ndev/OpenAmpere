@@ -4,6 +4,34 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.51.0 (2026-12-31)
+
+### Neu
+
+- **charging:** Option to never charge from the grid with more than 4.2 kw (#835)
+- **installer:** Suggest a folder on a volume on a synology nas (#832)
+- **diagnostics:** Include heating rods and switched devices in the report (#833)
+- **app:** Tell saj owners that the inverter itself can fetch settings from the cloud (#831)
+- **saj:** Count grid energy from the live power when the inverter's counters are wrong (#815)
+
+### Behoben
+
+- **charging:** Charge a quarter hour that started to its end (#818)
+- **ha-app:** Shut down cleanly when home assistant stops or updates the app (#814)
+
+### Weitere Änderungen
+
+- **deps-web:** Bump @fontsource-variable/dm-sans from 5.3.1 to 6.0.0 in /web (#823)
+- Bump astral-sh/setup-uv from 10.4.1 to 10.4.2 (#828)
+- Bump actions/setup-node from 7.1.0 to 7.2.0 (#827)
+- Bump gradle/actions/wrapper-validation from 6.4.1 to 6.5.0 (#826)
+- Bump home-assistant/actions/hassfest from 9e9565e68f5a70d874202871f4c4064d23814235 to edeabbe599813c3fe3fedaca2291cb63968e4311 (#825)
+- Bump the codeql-action group with 3 updates (#824)
+- **deps-web:** Bump vite from 8.4.5 to 8.4.6 in /web in the vite group (#822)
+- **docker:** Bump node from `c6ad9e9` to `5f34ae8` (#821)
+- **deps:** Update Python dependencies (#809)
+- Record owners' results for elwa 2, shelly 3em, saj, iq box and chargepro (#819)
+
 ## 0.50.0 (2026-12-28)
 
 ### Neu
@@ -154,45 +182,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 - Bump docker/login-action from 4.7.0 to 4.8.0 (#698)
 - Make the reclaim test and the android wheel downloads robust (#691)
 - Bump github/codeql-action to 4.39.5 in every step and group its updates (#690)
-
-## 0.44.0 (2026-12-05)
-
-### Neu
-
-- **connection:** Free a blocked connection slot by reconnecting from the same port (#670)
-- **prices:** Show tomorrow's exchange prices and whether they could be fetched (#658)
-- **foxess:** Count a second pv inverter on meter 2 (#657)
-- **site:** Show rct power devices on the devices page (#651)
-- **rct:** Show rct power storage dc, storage ac and power inverter (#650)
-- **inverter:** Connect again at once from the app and wait at most a minute (#641)
-
-### Behoben
-
-- **install:** Tell a failed download of a helper apart from a failed save (#684)
-- **charging:** Give a battery at its reserve longer to start charging (#667)
-- **site:** Show the notes of the devices page as wide as the tables (#656)
-- **site:** Show the rct table as wide as the ekd table (#653)
-- **solarmax:** Skip the connection test of the diagnostics (#639)
-
-### Weitere Änderungen
-
-- Send owners with a control box to the follow-up issue (#689)
-- **iq-box:** Record that the reserve jumps back despite a complete block (#687)
-- Collect what control by the grid operator means for owners (#686)
-- **weidmueller:** Confirm the word order and the idle view on an ekd unit (#685)
-- **deps:** Update Python dependencies (#677)
-- Bump astral-sh/setup-uv from 10.3.3 to 10.4.0 (#679)
-- Bump home-assistant/actions/hassfest from 06749dd8c0b54f350bc69c8752456cee498808a3 to 9e9565e68f5a70d874202871f4c4064d23814235 (#680)
-- Bump actions/download-artifact from 8.0.1 to 8.0.2 (#678)
-- **deps-web:** Bump @biomejs/biome from 2.6.8 to 2.6.9 in /web (#673)
-- **deps-web:** Bump @types/react from 19.3.0 to 19.3.1 in /web (#674)
-- **deps-web:** Bump fast-check from 4.10.2 to 4.11.0 in /web (#675)
-- Wait for the collector with one helper and fail clearly (#669)
-- **devices:** Record owner reports on the my-PV AC ELWA 2 and the FoxESS charger (#665)
-- **deps-web:** Bump @playwright/test from 1.65.0 to 1.65.1 in /web (#662)
-- **deps:** Update Python dependencies (#663)
-- **deps-web:** Bump @biomejs/biome from 2.6.6 to 2.6.8 in /web (#661)
-- **devices:** Record owner confirmations for M-TEC, Solarmax, go-e and the FoxESS charger (#648)
-- **deps:** Update Python dependencies (#645)
-- Seed the energy model in the enphase and senec tests (#643)
-- **deps-web:** Bump @playwright/test from 1.64.1 to 1.65.0 in /web (#634)

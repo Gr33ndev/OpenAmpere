@@ -1,6 +1,89 @@
 {
   "versions": [
     {
+      "version": "0.51.0",
+      "date": "2026-12-31",
+      "first": false,
+      "groups": {
+        "feat": [
+          {
+            "scope": "charging",
+            "text": "Option to never charge from the grid with more than 4.2 kw (#835)"
+          },
+          {
+            "scope": "installer",
+            "text": "Suggest a folder on a volume on a synology nas (#832)"
+          },
+          {
+            "scope": "diagnostics",
+            "text": "Include heating rods and switched devices in the report (#833)"
+          },
+          {
+            "scope": "app",
+            "text": "Tell saj owners that the inverter itself can fetch settings from the cloud (#831)"
+          },
+          {
+            "scope": "saj",
+            "text": "Count grid energy from the live power when the inverter's counters are wrong (#815)"
+          }
+        ],
+        "fix": [
+          {
+            "scope": "charging",
+            "text": "Charge a quarter hour that started to its end (#818)"
+          },
+          {
+            "scope": "ha-app",
+            "text": "Shut down cleanly when home assistant stops or updates the app (#814)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": "deps-web",
+            "text": "Bump @fontsource-variable/dm-sans from 5.3.1 to 6.0.0 in /web (#823)"
+          },
+          {
+            "scope": null,
+            "text": "Bump astral-sh/setup-uv from 10.4.1 to 10.4.2 (#828)"
+          },
+          {
+            "scope": null,
+            "text": "Bump actions/setup-node from 7.1.0 to 7.2.0 (#827)"
+          },
+          {
+            "scope": null,
+            "text": "Bump gradle/actions/wrapper-validation from 6.4.1 to 6.5.0 (#826)"
+          },
+          {
+            "scope": null,
+            "text": "Bump home-assistant/actions/hassfest from 9e9565e68f5a70d874202871f4c4064d23814235 to edeabbe599813c3fe3fedaca2291cb63968e4311 (#825)"
+          },
+          {
+            "scope": null,
+            "text": "Bump the codeql-action group with 3 updates (#824)"
+          },
+          {
+            "scope": "deps-web",
+            "text": "Bump vite from 8.4.5 to 8.4.6 in /web in the vite group (#822)"
+          },
+          {
+            "scope": "docker",
+            "text": "Bump node from `c6ad9e9` to `5f34ae8` (#821)"
+          },
+          {
+            "scope": "deps",
+            "text": "Update Python dependencies (#809)"
+          },
+          {
+            "scope": null,
+            "text": "Record owners' results for elwa 2, shelly 3em, saj, iq box and chargepro (#819)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.50.0",
       "date": "2026-12-28",
       "first": false,
