@@ -426,14 +426,13 @@ Starte OpenAmpere auf dem alten Rechner danach nicht wieder. Sonst sprechen zwei
 
 ### Synology: Ordner auf einem Volume
 
-Auf einer Synology gehört OpenAmpere auf ein Volume, zum Beispiel nach `/volume1/docker/openampere`. Der Ordner `/opt` liegt auf der Systempartition, und ein DSM-Update kann ihn zurücksetzen. Dann wären auch dein Verlauf und deine Einstellungen weg. Neue Installationen schlagen deshalb gleich ein Volume vor.
+Auf einer Synology gehört OpenAmpere auf ein Volume, zum Beispiel nach `/volume1/docker/openampere`. Der Ordner `/opt` liegt auf der Systempartition, und ein DSM-Update kann ihn zurücksetzen. Dann wären auch dein Verlauf und deine Einstellungen weg. Neue Installationen schlagen deshalb gleich ein Volume vor. Lege auch dafür vorher den gemeinsamen Ordner `docker` an, falls es ihn noch nicht gibt.
 
-Liegt OpenAmpere bei dir noch in `/opt/openampere`, zieh es so um (heißt dein Volume anders, passe `/volume1` an):
+Liegt OpenAmpere bei dir noch in `/opt/openampere`, zieh es um. Gibt es in DSM noch keinen gemeinsamen Ordner `docker`, lege ihn zuerst an (Systemsteuerung → Gemeinsamer Ordner). Nur gemeinsame Ordner siehst du in der File Station und kannst sie mit Hyper Backup sichern. Führe dann diese Befehle aus (heißt dein Volume anders, passe `/volume1` an):
 
 ```bash
 cd /opt/openampere
 sudo docker compose down
-sudo mkdir -p /volume1/docker
 sudo cp -a /opt/openampere /volume1/docker/
 sudo mv /opt/openampere /opt/openampere-alt
 curl -fsSL https://gr33ndev.github.io/OpenAmpere/install.sh | bash

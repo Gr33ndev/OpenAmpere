@@ -426,14 +426,13 @@ Do not start OpenAmpere on the old computer again afterwards. Otherwise two prog
 
 ### Synology: folder on a volume
 
-On a Synology, OpenAmpere belongs on a volume, for example in `/volume1/docker/openampere`. The folder `/opt` is on the system partition, and a DSM update can reset it. Your history and settings would then be gone as well. New installations therefore suggest a volume right away.
+On a Synology, OpenAmpere belongs on a volume, for example in `/volume1/docker/openampere`. The folder `/opt` is on the system partition, and a DSM update can reset it. Your history and settings would then be gone as well. New installations therefore suggest a volume right away. For that too, create the shared folder `docker` first if there is none.
 
-If your OpenAmpere is still in `/opt/openampere`, move it like this (if your volume has another name, change `/volume1`):
+If your OpenAmpere is still in `/opt/openampere`, move it. If DSM has no shared folder `docker` yet, create it first (Control Panel → Shared Folder). Only shared folders appear in File Station and can be backed up with Hyper Backup. Then run these commands (if your volume has another name, change `/volume1`):
 
 ```bash
 cd /opt/openampere
 sudo docker compose down
-sudo mkdir -p /volume1/docker
 sudo cp -a /opt/openampere /volume1/docker/
 sudo mv /opt/openampere /opt/openampere-alt
 curl -fsSL https://gr33ndev.github.io/OpenAmpere/install.sh | bash
