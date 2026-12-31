@@ -167,7 +167,7 @@ jobs:
         working-directory: web
       # the committed gradle-wrapper.jar runs on every build: it must be a file Gradle published. Gradle's own action,
       # as the OpenSSF Scorecard only counts the jar as checked with it (#579)
-      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Android NDK
         run: |
           ndk=$(sed -n 's/^NDK_VERSION="\(.*\)".*/\1/p' scripts/android-wheels.sh)
