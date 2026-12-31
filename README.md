@@ -135,7 +135,7 @@ done
 sha256sum -c SHA256SUMS && bash install.sh
 ```
 
-The script installs Docker if needed and asks for the folder (default `/opt/openampere`), whether it should also set up evcc for a wallbox, and whether you want to use OpenAmpere on the go as well (Tailscale, see [Remote access](#remote-access)). When run again, the answers are kept. It detects the time zone and a free port by itself. At the end it shows the address of the app. What it does is in [scripts/install.sh](scripts/install.sh).
+The script installs Docker if needed and asks for the folder (default `/opt/openampere`, on a Synology a folder on a volume), whether it should also set up evcc for a wallbox, and whether you want to use OpenAmpere on the go as well (Tailscale, see [Remote access](#remote-access)). When run again, the answers are kept. It detects the time zone and a free port by itself. At the end it shows the address of the app. What it does is in [scripts/install.sh](scripts/install.sh).
 
 **Updates:** when a new version is available, the app shows a notice at the top; a tap on **Aktualisieren** (Update) is all it takes. Under **Mehr → Über OpenAmpere** (More → About OpenAmpere), updates can also be installed automatically at night. For this, the install script sets up a small helper container ([scripts/updater.sh](scripts/updater.sh)): it has access to Docker, but only reacts to a request file that the app writes into the data folder. It then pulls the new version, starts it and checks that it is running. If it doesn't start, the previous version is restored. The app itself gets no access to Docker. The app checks GitHub for new versions every 6 hours; this can be turned off. If you installed with the script before, run it once more so the helper is added.
 
@@ -423,6 +423,23 @@ You take the whole installation folder with you. It contains the data folder `da
 4. Open the app at the address the script shows at the end. If the new computer has a different IP address, the bookmark on your phone and connected apps such as Home Assistant need the new address too.
 
 Do not start OpenAmpere on the old computer again afterwards. Otherwise two programs talk to the inverter and disturb each other.
+
+### Synology: folder on a volume
+
+On a Synology, OpenAmpere belongs on a volume, for example in `/volume1/docker/openampere`. The folder `/opt` is on the system partition, and a DSM update can reset it. Your history and settings would then be gone as well. New installations therefore suggest a volume right away.
+
+If your OpenAmpere is still in `/opt/openampere`, move it like this (if your volume has another name, change `/volume1`):
+
+```bash
+cd /opt/openampere
+sudo docker compose down
+sudo mkdir -p /volume1/docker
+sudo cp -a /opt/openampere /volume1/docker/
+sudo mv /opt/openampere /opt/openampere-alt
+curl -fsSL https://gr33ndev.github.io/OpenAmpere/install.sh | bash
+```
+
+The script finds the installation in the new folder and starts it with your previous answers. Once everything runs again, you can delete the old copy with `sudo rm -r /opt/openampere-alt`.
 
 ## Uninstalling
 
