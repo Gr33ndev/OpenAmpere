@@ -236,6 +236,8 @@ class InverterDriver(Protocol):
     # its own restart (FoxESS, #143); grid charging then looks for them for a while after every new connection (#711)
     # optional: holds_battery -> bool, True when set_remote_power(0, …) keeps the battery from discharging (FoxESS),
     # so grid charging can hold it until the end of its window (#702)
+    # optional: charge_step_w -> float, the step (W) to which set_remote_power rounds the charging power up (SAJ: 1 % of
+    # the rated power); without it the 4.2 kW of § 14a EnWG would be exceeded by the rounding (#834)
     # only a driver whose set_remote_power returns something: def remote_restore(self) -> dict | None, what a release
     # needs now, also after a command that failed half way; async def adopt_remote_restore(self, restore: dict), takes
     # over what was kept after a restart while OpenAmpere still controls the device

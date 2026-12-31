@@ -292,6 +292,10 @@ the battery until the end of the charging window. Set it only where 0 W really h
 devices do and why is on their page in [devices/](devices/README.md) (FoxESS:
 [decisions](devices/foxess/h3.md#decisions-in-openampere)). A driver without the attribute never holds.
 
+A driver whose `set_remote_power` rounds the charging power **up** to a step, like the SAJ with whole percent of the
+rated power, must set the optional attribute `charge_step_w` to that step in W. Grid charging rounds down to it, so the
+4.2 kW of § 14a EnWG are never exceeded (#834).
+
 A device without a remote control that ends by itself may charge through a stored time slot that ends by itself
 instead, as `SajDriver` does (#377): `set_remote_power` returns the owner's values it replaced, the caller keeps
 them and passes them back as `restore` (also after a restart), and `DeviceInfo.charging_continues_min` tells the
