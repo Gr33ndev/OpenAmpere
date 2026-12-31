@@ -301,6 +301,7 @@ def create_app(runtime: Runtime) -> FastAPI:
     diagnostics = Diagnostics(runtime)
     diagnostics.wallboxes = wallboxes
     diagnostics.cars = cars
+    diagnostics.consumers = surplus
     diagnostics.probe.exclusive = wallboxes.exclusive  # the check and the poll of a wallbox never overlap (#439)
     updates = Updates(runtime, VERSION)
     remote = Remote(runtime)

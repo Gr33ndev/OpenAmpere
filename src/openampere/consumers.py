@@ -461,6 +461,22 @@ class SurplusControl:
         self.runtime.storage.log_control("consumer_mode", {"from": {"consumer": name}, "to": {"consumer": name, "mode": mode,
                                          "hours": hours}, **({"source": source} if source else {})}, False, "ok")
 
+    def report(self) -> list[dict]:
+        """For the diagnostics report (#830): no name and no address; errors are pseudonymised with the report."""
+        out = []
+        for c in self.consumers:
+            state = self.states.get(c.id) or State()
+            entry = {"kind": c.kind, "enabled": c.enabled, "addresses_lost": c.addresses_lost,
+                     "override": (self.override(c.id) or {}).get("mode"), "on": state.on,
+                     "switched_on": state.switched_on, "failures": state.failures, "error": state.error}
+            if c.adjustable:
+                entry |= {"unit": c.unit, "status": state.status, "setpoint_w": state.power_w,
+                          "written_w": state.written_w, "actual_w": state.actual_w,
+                          "temperature_c": state.temperature_c, "temperature2_c": state.temperature2_c,
+                          "target_c": state.target_c}
+            out.append(entry)
+        return out
+
     def _rod(self, c: Consumer) -> MyPvHeatingRod:
         key = (c.host.strip(), c.port, c.unit)
         cached = self._rods.get(c.id)
@@ -802,3 +818,34 @@ class SurplusControl:
         await self._safe_off([c for c in self.consumers if c.adjustable], "OpenAmpere wird beendet", time.time())
         for _key, rod in self._rods.values():
             rod.close()
+
+
+REPORT_KINDS = {"mypv": "Heizstab von my-PV", "shelly2": "Shelly (ab 2. Generation)", "shelly1": "Shelly (1. Generation)",
+                "http": "eigene Schaltadresse"}
+REPORT_MODES = {None: "Automatik", "boost": "volle Leistung (von Hand)", "off": "aus (von Hand)"}
+
+
+def report_markdown(consumer: dict) -> list[str]:
+    """One device in the diagnostics report as text for an issue (German, like the rest of the report)."""
+    def shown(key: str, unit: str) -> str:
+        value = consumer.get(key)
+        return "–" if value is None else f"{value} {unit}".replace(".", ",")
+
+    on = {None: "unbekannt", True: "an", False: "aus"}[consumer["on"]]
+    lines = [f"- Art: {REPORT_KINDS.get(consumer['kind'], consumer['kind'])}, "
+             f"eingeschaltet in OpenAmpere: {'ja' if consumer['enabled'] else 'nein'}, "
+             f"Betrieb: {REPORT_MODES.get(consumer['override'], consumer['override'])}",
+             f"- Zustand: {on}, von OpenAmpere eingeschaltet: {'ja' if consumer['switched_on'] else 'nein'}, "
+             f"Fehlversuche: {consumer['failures']}"]
+    if consumer["kind"] == "mypv":
+        lines += [f"- Status des Heizstabs: {consumer.get('status') or 'noch nicht gelesen'}, "
+                  f"Geräteadresse {consumer.get('unit')}",
+                  f"- Leistung: Vorgabe {shown('setpoint_w', 'W')}, zuletzt geschrieben {shown('written_w', 'W')}, "
+                  f"aufgenommen {shown('actual_w', 'W')}",
+                  f"- Temperaturen: Wasser {shown('temperature_c', '°C')}, zweiter Fühler "
+                  f"{shown('temperature2_c', '°C')}, Ziel {shown('target_c', '°C')}"]
+    if consumer.get("addresses_lost"):
+        lines.append("- Schaltadressen: nicht lesbar, neu eintragen")
+    if consumer.get("error"):
+        lines.append(f"- Meldung: {consumer['error']}")
+    return lines
