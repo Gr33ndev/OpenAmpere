@@ -841,6 +841,9 @@ def report_markdown(consumer: dict) -> list[str]:
              f"- Zustand: {on}, von OpenAmpere eingeschaltet: {'ja' if consumer['switched_on'] else 'nein'}, "
              f"Fehlversuche: {consumer['failures']}"]
     if consumer["kind"] == "mypv":
+        if consumer.get("error") and consumer.get("status"):
+            lines.append("- Der Heizstab antwortet gerade nicht richtig: Status, gemeldete Vorgabe und Temperaturen "
+                         "stammen vom letzten erfolgreichen Lesen.")
         lines += [f"- Status des Heizstabs: {consumer.get('status') or 'noch nicht gelesen'}, "
                   f"Modbus-Geräte-ID {consumer.get('unit')}",
                   f"- Leistung: Vorgabe {shown('setpoint_w', 'W')}, zuletzt geschrieben {shown('written_w', 'W')}, "

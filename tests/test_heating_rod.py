@@ -170,6 +170,9 @@ async def test_the_diagnostics_report_shows_the_rod_without_its_address(tmp_path
         text = report_markdown(report)
         assert "### Gerät für Überschuss 1" in text and "Heizstab von my-PV" in text and "gemeldete Vorgabe 3000 W" in text
         assert "nicht gemessen" in text  # register 1000 to 1003 do not hold the real power
+        assert "vom letzten erfolgreichen Lesen" not in text
+        control.states[control.consumers[0].id].error = "Heizstab antwortet nicht"
+        assert "vom letzten erfolgreichen Lesen" in report_markdown(await diagnostics.run())
         assert "volle Leistung (von Hand)" in text and "### Gerät für Überschuss 2" in text
         for private in ("Pumpe Keller", "geheim", "pumpe.example", "127.0.0.1"):
             assert private not in text and private not in str(report["consumers"]), private
