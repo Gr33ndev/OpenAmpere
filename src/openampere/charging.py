@@ -212,6 +212,7 @@ class GridCharging:
         self.start_soc: float | None = None
         self.last_error: str | None = None
         self.verified = False  # the battery charged after the start of this session
+        self._charged_quarter: int | None = None  # the last quarter hour in which the battery was charged, see plan()
         self._at_reserve: bool | None = None  # at the reserve at the first check: waits longer (#666)
         self.full_at_soc: float | None = None  # state of charge at which the battery took no more
         self._reached_target: float | None = None  # the target (%) the battery reached; see plan() (#700)
@@ -243,7 +244,7 @@ class GridCharging:
         """Goes on with the charge of the same battery whose collector was made again: not stopped and started."""
         for name in ("active", "holding", "hold_kind", "_hold_pause_until", "started_at", "start_soc", "last_error",
                      "verified", "full_at_soc", "_limit",
-                     "_refused_quarter", "_target_logged", "_at_reserve", "_reached_target"):
+                     "_refused_quarter", "_target_logged", "_at_reserve", "_reached_target", "_charged_quarter"):
             setattr(self, name, getattr(old, name))
 
     def pending(self) -> bool:
@@ -305,6 +306,7 @@ class GridCharging:
         old = self.settings
         self.runtime.storage.set_meta("grid_charging", asdict(settings))
         self.full_at_soc, self._limit = None, None  # new settings: try again, read the charge limit again (#242)
+        self._charged_quarter = None  # planned anew
         extra = {**({"source": source} if source else {}), **self._soc_now()}
         if old.enabled != settings.enabled:
             self.runtime.storage.log_control("grid_charging_switch", {"from": {"enabled": old.enabled},
@@ -375,7 +377,13 @@ class GridCharging:
             # every quarter hour cheap enough, until the target is reached (#749): uses every price valley
             chosen, reason = sorted(ts for _, ts in candidates), "jede Viertelstunde bis zu deinem Höchstpreis"
         else:
-            chosen, reason = sorted(ts for _, ts in sorted(candidates)[:count]), "günstigste Viertelstunden"
+            picked = {ts for _, ts in sorted(candidates)[:count]}
+            # a quarter hour that started charging is charged to its end: at the edge of needing one quarter hour less,
+            # 0.1 % more in the battery ended charging and 0.1 % less started it again, every minute (#816)
+            if self._charged_quarter == quarter and quarter in prices and (
+                    s.max_price_ct is None or prices[quarter] <= s.max_price_ct):
+                picked.add(quarter)
+            chosen, reason = sorted(picked), "günstigste Viertelstunden"
         return {"quarters": chosen, "reason": reason, "needed_wh": round(needed_wh),
                 "prices": {ts: round(p, 2) for p, ts in candidates if ts in chosen}}
 
@@ -508,6 +516,7 @@ class GridCharging:
             await self.stop(f"Befehl abgelehnt: {err}", error=True)
             return
         self.holding = False  # charging again: a hold before it is over
+        self._charged_quarter = quarter
         if not self.active:
             self.active, self.started_at, self.start_soc, self.last_error = True, now, snap.battery_soc if snap else None, None
             self.verified, self._target_logged, self._at_reserve = False, None, None
