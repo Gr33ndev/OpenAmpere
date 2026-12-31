@@ -7,8 +7,8 @@
 [Photovoltaikforum](https://www.photovoltaikforum.com/thread/222147-ekd-speicher-ampere-storage-pro-ein-chinamodell-und-weitere-fragen-dazu/);
 an AC ELWA 2 connected to the box on one system (the box held its Modbus connection), confirmed, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660)) · **OpenAmpere:** consumer type "my-PV heating
 rod", `src/openampere/drivers/mypv.py` (`MyPvHeatingRod`) · **Support:** display and control (power setpoint only) ·
-**Confirmed on a real device:** display on one AC ELWA 2 ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660));
-control not yet
+**Confirmed on a real device:** display on one AC ELWA 2, and there switching on at full power and off again ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660));
+control by solar surplus not yet
 
 ## Summary
 
@@ -29,7 +29,7 @@ control not yet
 | 1001 | Water temperature | S16 (two's complement), 0.1 °C, e.g. 0xFFF6 = −1.0 °C | R | documented; read on one AC ELWA 2 (one of its two sensors, see Behaviour) | my-PV Modbus TCP description; [#241](https://github.com/Gr33ndev/OpenAmpere/issues/241); [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
 | 1002 | Target temperature | S16 (two's complement), 0.1 °C | R | documented | my-PV Modbus TCP description; [#241](https://github.com/Gr33ndev/OpenAmpere/issues/241) |
 | 1003 | Status, see below | U16, code | R | documented | my-PV Modbus TCP description; [#238](https://github.com/Gr33ndev/OpenAmpere/issues/238) |
-| 1030 | Temperature of the external sensor ("Temp 2") | S16 like 1001 (the sign: derived), 0.1 °C | R | documented; not yet read on a real device | my-PV "AC ELWA 2 Documentation Controls", version 241205; [#800](https://github.com/Gr33ndev/OpenAmpere/issues/800) |
+| 1030 | Temperature of the external sensor ("Temp 2") | S16 like 1001 (the sign: derived), 0.1 °C | R | confirmed (one AC ELWA 2: the same value as in the rod's web interface) | my-PV "AC ELWA 2 Documentation Controls", version 241205; [#800](https://github.com/Gr33ndev/OpenAmpere/issues/800); owner report, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
 
 Status codes of register 1003:
 
@@ -56,7 +56,8 @@ Status codes of register 1003:
 | The manufacturer asks not to write any other register frequently, because they are kept in non-volatile memory. | documented | my-PV Modbus TCP description; [NOTICE](../../../NOTICE) |
 | The registers 1000–1003 do not contain the power the rod really takes; only the setpoint. | derived | [#238](https://github.com/Gr33ndev/OpenAmpere/issues/238) |
 | On an EKD system (with an SAJ inverter) the previous smartbox (Kiwigrid) held the rod's Modbus connection: OpenAmpere could read the rod only after the box was taken off the network and the rod restarted. Since then the box no longer reaches the rod. The water temperature is then shown. | confirmed (one AC ELWA 2) | owner report, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
-| The AC ELWA 2 can have a second temperature sensor, mounted higher in the tank and therefore warmer. Its register is 1030, see above. | confirmed (one AC ELWA 2; the register: documented) | owner report, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
+| The AC ELWA 2 can have a second temperature sensor, mounted higher in the tank and therefore warmer. Its register is 1030, see above. | confirmed (one AC ELWA 2) | owner report, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
+| Setpoints from OpenAmpere work: "full power" switched the rod on, and "automatic" without a solar surplus switched it off again. | confirmed (one AC ELWA 2) | owner report, [#660](https://github.com/Gr33ndev/OpenAmpere/issues/660) |
 
 ## Decisions in OpenAmpere
 
@@ -75,13 +76,12 @@ Retries for an unreachable rod follow the rules for all consumers, see [consumer
 
 ## Open questions
 
-- Control is not confirmed on a real device: the first owner ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660))
-  has not tried it yet; the writes are tested against the simulator only. The website and README had wrongly shown the
+- Control by solar surplus is not confirmed on a real device: the first owner ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660))
+  had no surplus when testing; that part is tested against the simulator only. The website and README had wrongly shown the
   rod as tested before any owner ran it
   ([#111](https://github.com/Gr33ndev/OpenAmpere/issues/111), [#173](https://github.com/Gr33ndev/OpenAmpere/issues/173),
   [#185](https://github.com/Gr33ndev/OpenAmpere/issues/185)).
-- What 1030 reads while no external sensor is connected, and whether an owner's rod shows the same value in its web
-  interface ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660), [#800](https://github.com/Gr33ndev/OpenAmpere/issues/800)).
+- What 1030 reads while no external sensor is connected ([#800](https://github.com/Gr33ndev/OpenAmpere/issues/800)).
 - Whether my-PV's HTTP interface (used by a Home Assistant integration) could replace Modbus where the previous
   smartbox holds the connection ([#660](https://github.com/Gr33ndev/OpenAmpere/issues/660)).
 - The power estimate (heating in status 2 and 4, and in 3 only with a setpoint) is OpenAmpere's reading of the status

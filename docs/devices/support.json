@@ -220,8 +220,8 @@
         "en": "power read through a Shelly energy meter"
       },
       "confirmed": {
-        "de": "Anzeige an einem Pro 3EM (dreiphasig) vor einer Wärmepumpe bestätigt; andere Modelle noch nicht bestätigt",
-        "en": "Monitoring confirmed on one Pro 3EM (three-phase) in front of a heat pump; other models not yet confirmed"
+        "de": "Anzeige an einem Pro 3EM (dreiphasig) und an zwei 3EM der 1. Generation bestätigt; andere Modelle noch nicht bestätigt",
+        "en": "Monitoring confirmed on one Pro 3EM (three-phase) and two first-generation 3EM; other models not yet confirmed"
       },
       "check": true,
       "state": "read",
@@ -243,8 +243,8 @@
         "en": "continuously adjusted to the solar surplus"
       },
       "confirmed": {
-        "de": "Anzeige an einem AC ELWA 2 bestätigt; Steuerung noch nicht bestätigt",
-        "en": "Monitoring confirmed on one AC ELWA 2; control not yet confirmed"
+        "de": "Anzeige sowie Ein- und Ausschalten an einem AC ELWA 2 bestätigt; Steuerung nach Solarüberschuss noch nicht bestätigt",
+        "en": "Monitoring and switching on and off confirmed on one AC ELWA 2; control by solar surplus not yet confirmed"
       },
       "check": true,
       "state": "both",
