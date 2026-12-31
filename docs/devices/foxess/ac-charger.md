@@ -30,6 +30,7 @@ three-phase charger of an EKD system, [#431](https://github.com/Gr33ndev/OpenAmp
   ([#431](https://github.com/Gr33ndev/OpenAmpere/issues/431), [discussion #621](https://github.com/Gr33ndev/OpenAmpere/discussions/621), [#622](https://github.com/Gr33ndev/OpenAmpere/issues/622)).
   On one system pulling the cable later made the charger unreachable altogether; there, changing the box's Modbus target
   port for the charger to 503 freed it while the box stayed connected ([#647](https://github.com/Gr33ndev/OpenAmpere/issues/647)).
+  Changing that port worked on a second system too ([discussion #621](https://github.com/Gr33ndev/OpenAmpere/discussions/621)).
 - In Modbus TCP mode the charger's watchdog fails in the unsafe direction: it keeps charging when the controller stops
   writing (seen on one charger: on at a lower power, [discussion #621](https://github.com/Gr33ndev/OpenAmpere/discussions/621)).
 - The register addresses come from FoxESS's protocol document V1.6, which FoxESS support gives to owners and an owner
