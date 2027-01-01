@@ -146,7 +146,7 @@
     "durationHint": "The EKD cloud only allows about one request per minute, so the import takes a few hours (around 2 minutes per day). It keeps running in the background, even if you close the app or restart OpenAmpere. OpenAmpere's own readings are never overwritten.",
     "exportFileHint": "Already saved your history with the export tool? Then choose the export folder as a ZIP file here.",
     "fileResult": "{days} days read, {inserted} quarter hours imported.",
-    "findingStart": "Looking for the period of your records. This can take up to half an hour …",
+    "findingStart": "Looking for the period of your records. This can take up to 45 minutes …",
     "fromExportFile": "Import from an export file",
     "importComplete": "Import complete",
     "imported": "{count} quarter hours of energy values imported",
