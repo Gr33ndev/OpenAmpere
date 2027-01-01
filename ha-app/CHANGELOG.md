@@ -4,6 +4,17 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.51.1 (2027-01-01)
+
+### Behoben
+
+- **cloud:** Import the history when the current year has no data yet (#839)
+
+### Weitere Änderungen
+
+- Bump actions/upload-pages-artifact from 5.0.0 to 5.0.1 (#837)
+- Bump anthropics/claude-code-action from 1.0.292 to 1.0.298 (#836)
+
 ## 0.51.0 (2026-12-31)
 
 ### Neu
@@ -160,25 +171,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
 - **weidmueller:** Record three voltages on an idle unit set to three phases (#714)
 - Wait for the lost connection's port before connecting again (#710)
-
-## 0.44.1 (2026-12-05)
-
-### Behoben
-
-- **wallbox:** Show the firmware version of the Weidmüller AC SMART correctly (#707)
-- **web:** Name the temperatures after what they measure (#708)
-- **tariffs:** Fetch exchange prices per quarter hour (#706)
-- **charging:** Charge again only 5 % below a reached target (#705)
-
-### Weitere Änderungen
-
-- Do not mistake the simulator's port for the export limit in the report (#709)
-- **deps-web:** Bump the vite group across 1 directory with 2 updates (#699)
-- **deps-web:** Bump @types/react from 19.3.1 to 19.3.3 in /web (#693)
-- Bump anthropics/claude-code-action from 1.0.264 to 1.0.292 (#694)
-- **deps-web:** Bump @playwright/test from 1.65.1 to 1.65.2 in /web (#695)
-- Bump ossf/scorecard-action from 2.5.0 to 2.6.0 (#696)
-- Bump astral-sh/setup-uv from 10.4.0 to 10.4.1 (#697)
-- Bump docker/login-action from 4.7.0 to 4.8.0 (#698)
-- Make the reclaim test and the android wheel downloads robust (#691)
-- Bump github/codeql-action to 4.39.5 in every step and group its updates (#690)

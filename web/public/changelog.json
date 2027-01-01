@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "0.51.1",
+      "date": "2027-01-01",
+      "first": false,
+      "groups": {
+        "feat": [],
+        "fix": [
+          {
+            "scope": "cloud",
+            "text": "Import the history when the current year has no data yet (#839)"
+          }
+        ],
+        "perf": [],
+        "other": [
+          {
+            "scope": null,
+            "text": "Bump actions/upload-pages-artifact from 5.0.0 to 5.0.1 (#837)"
+          },
+          {
+            "scope": null,
+            "text": "Bump anthropics/claude-code-action from 1.0.292 to 1.0.298 (#836)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.51.0",
       "date": "2026-12-31",
       "first": false,
