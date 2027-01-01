@@ -103,7 +103,7 @@ jobs:
           rm -f .ai-review-summary.md
           install -m 0755 scripts/ai-review-trace.sh "$RUNNER_TEMP/ai-review-trace.sh"
       - id: review
-        uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1.0.292
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         # a failed first attempt gets a second one below, the check at the end decides
         continue-on-error: true
         with: &review
@@ -185,7 +185,7 @@ jobs:
         run: rm -f .ai-review-summary.md
       - id: retry
         if: ${{ !cancelled() && steps.fresh.outcome == 'success' }}
-        uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1.0.292
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         continue-on-error: true
         with: *review
       - name: Show what the second attempt did
