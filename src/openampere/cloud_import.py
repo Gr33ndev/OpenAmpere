@@ -323,9 +323,11 @@ class CloudImport:
         while year >= 2015:
             status, body = await self._get(base + "/total/common/work", {"period": "year", "date": f"{year}-01-01"})
             if status == 200 and has_data(body):
-                first_year, year = year, year - 1
-            else:
+                first_year = year
+            elif first_year is not None:
                 break
+            # no data yet: the newest years can be empty, in January or when the IQ box is no longer connected
+            year -= 1
         if first_year is None:
             raise CloudApiError("In der EKD-Cloud wurden keine Verlaufsdaten gefunden.", retry=False)
         for month in range(1, 13):

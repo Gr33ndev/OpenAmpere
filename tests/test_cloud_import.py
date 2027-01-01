@@ -116,6 +116,34 @@ async def test_full_import(tmp_path, fake_cloud):
                        "battery_charge": 20, "battery_discharge": 5, "soc": 55, "source": "cloud"}
 
 
+@pytest.mark.parametrize("years_with_data, expected", [
+    ((0, 1), 1),     # the usual case
+    ((1, 2), 2),     # January: nothing for the current year yet
+    ((3, 4), 4),     # the IQ box has not been connected for years
+    ((1, 3), 1),     # stops at a gap once data was found
+])
+async def test_find_start_skips_empty_newest_years(tmp_path, monkeypatch, years_with_data, expected):
+    job = Runtime({}, Storage(tmp_path / "t.db")).cloud_import
+    years = {date.today().year - ago for ago in years_with_data}
+
+    async def fake_get(path, params):
+        return 200, {"generation": 5.0 if date.fromisoformat(params["date"]).year in years else 0}
+
+    monkeypatch.setattr(job, "_get", fake_get)
+    assert await job._find_start("") == date(date.today().year - expected, 1, 1)
+
+
+async def test_find_start_without_any_data(tmp_path, monkeypatch):
+    job = Runtime({}, Storage(tmp_path / "t.db")).cloud_import
+
+    async def fake_get(path, params):
+        return 200, {"generation": 0}
+
+    monkeypatch.setattr(job, "_get", fake_get)
+    with pytest.raises(cloud_import.CloudApiError, match="keine Verlaufsdaten"):
+        await job._find_start("")
+
+
 async def test_bad_key_and_resume(tmp_path, fake_cloud):
     storage = Storage(tmp_path / "t.db")
     runtime = Runtime({"cloud": {"base_url": fake_cloud}}, storage)
