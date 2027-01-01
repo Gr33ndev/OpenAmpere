@@ -146,7 +146,7 @@
     "durationHint": "Die EKD-Cloud erlaubt nur etwa eine Abfrage pro Minute, deshalb dauert der Import einige Stunden (rund 2 Minuten pro Tag). Er läuft im Hintergrund weiter – auch wenn du die App schließt oder OpenAmpere neu startest. Eigene Messwerte von OpenAmpere werden dabei nie überschrieben.",
     "exportFileHint": "Hast du deinen Verlauf schon mit dem Export-Werkzeug gesichert? Dann den Export-Ordner als ZIP hier auswählen.",
     "fileResult": "{days} Tage gelesen, {inserted} Viertelstunden übernommen.",
-    "findingStart": "Suche den Beginn deiner Aufzeichnungen …",
+    "findingStart": "Suche den Zeitraum deiner Aufzeichnungen. Das kann bis zu einer halben Stunde dauern …",
     "fromExportFile": "Aus Export-Datei übernehmen",
     "importComplete": "Import abgeschlossen",
     "imported": "{count} Viertelstunden Energiewerte übernommen",

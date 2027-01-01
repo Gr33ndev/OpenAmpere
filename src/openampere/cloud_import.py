@@ -283,8 +283,7 @@ class CloudImport:
 
         if not self.state.get("start"):
             self._save(phase="search")
-            start = await self._find_start(base)
-            end = date.today() - timedelta(days=1)
+            start, end = await self._find_range(base)
             self._save(start=start.isoformat(), end=end.isoformat(), days_total=(end - start).days + 1,
                        work_cursor=end.isoformat(), soc_cursor=end.isoformat(), work_done=0, soc_done=0,
                        imported=0)
@@ -309,7 +308,8 @@ class CloudImport:
                 await asyncio.to_thread(self.storage.import_soc, soc_values(body))
             self._save(soc_cursor=(day - timedelta(days=1)).isoformat(), soc_done=self.state["soc_done"] + 1)
 
-    async def _find_start(self, base: str) -> date:
+    async def _find_range(self, base: str) -> tuple[date, date]:
+        """First and last day to import, found per month; the last day is at most yesterday."""
         def has_data(body) -> bool:
             if isinstance(body, (int, float)) and not isinstance(body, bool):
                 return body != 0
@@ -319,22 +319,33 @@ class CloudImport:
                 return any(has_data(v) for v in body)
             return False
 
-        year, first_year = date.today().year, None
+        async def month_has_data(first: date) -> bool:
+            status, body = await self._get(base + "/total/common/work", {"period": "month", "date": first.isoformat()})
+            return status == 200 and has_data(body)
+
+        today = date.today()
+        year, first_year, last_year = today.year, None, None
         while year >= 2015:
             status, body = await self._get(base + "/total/common/work", {"period": "year", "date": f"{year}-01-01"})
             if status == 200 and has_data(body):
-                first_year = year
+                first_year, last_year = year, last_year or year
             elif first_year is not None:
                 break
             # no data yet: the newest years can be empty, in January or when the IQ box is no longer connected
             year -= 1
         if first_year is None:
             raise CloudApiError("In der EKD-Cloud wurden keine Verlaufsdaten gefunden.", retry=False)
+        # every day costs two slow requests, so leave out the months after the last data
+        end = yesterday = today - timedelta(days=1)
+        for month in range(today.month if last_year == today.year else 12, 0, -1):
+            if await month_has_data(date(last_year, month, 1)):
+                next_month = date(last_year + month // 12, month % 12 + 1, 1)
+                end = min(yesterday, next_month - timedelta(days=1))
+                break
         for month in range(1, 13):
             first = date(first_year, month, 1)
-            if first > date.today():
+            if first > today:
                 break
-            status, body = await self._get(base + "/total/common/work", {"period": "month", "date": first.isoformat()})
-            if status == 200 and has_data(body):
-                return first
-        return date(first_year, 1, 1)
+            if await month_has_data(first):
+                return first, end
+        return date(first_year, 1, 1), end

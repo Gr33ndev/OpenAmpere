@@ -116,24 +116,32 @@ async def test_full_import(tmp_path, fake_cloud):
                        "battery_charge": 20, "battery_discharge": 5, "soc": 55, "source": "cloud"}
 
 
-@pytest.mark.parametrize("years_with_data, expected", [
-    ((0, 1), 1),     # the usual case
-    ((1, 2), 2),     # January: nothing for the current year yet
-    ((3, 4), 4),     # the IQ box has not been connected for years
-    ((1, 3), 1),     # stops at a gap once data was found
+class FixedDate(date):
+    """A date class of its own, so that a test can replace today()."""
+
+
+@pytest.mark.parametrize("today, months, start, end", [
+    ((2027, 3, 10), ["2026-11", "2026-12", "2027-01", "2027-02", "2027-03"], "2026-11-01", "2027-03-09"),
+    ((2027, 1, 1), ["2026-11", "2026-12"], "2026-11-01", "2026-12-31"),   # nothing for the new year yet
+    ((2027, 6, 1), ["2027-04", "2027-05"], "2027-04-01", "2027-05-31"),   # nothing for the new month yet
+    ((2027, 3, 10), ["2024-05", "2025-02"], "2024-05-01", "2025-02-28"),  # the IQ box was disconnected long ago
+    ((2027, 9, 10), ["2027-02", "2027-03"], "2027-02-01", "2027-03-31"),  # or earlier this year
+    ((2027, 3, 10), ["2023-05", "2026-12"], "2026-12-01", "2026-12-31"),  # an empty year ends the search
 ])
-async def test_find_start_skips_empty_newest_years(tmp_path, monkeypatch, years_with_data, expected):
+async def test_import_range_leaves_out_empty_times(tmp_path, monkeypatch, today, months, start, end):
+    monkeypatch.setattr(FixedDate, "today", classmethod(lambda cls: cls(*today)))
+    monkeypatch.setattr(cloud_import, "date", FixedDate)
     job = Runtime({}, Storage(tmp_path / "t.db")).cloud_import
-    years = {date.today().year - ago for ago in years_with_data}
 
     async def fake_get(path, params):
-        return 200, {"generation": 5.0 if date.fromisoformat(params["date"]).year in years else 0}
+        asked = params["date"][:4 if params["period"] == "year" else 7]
+        return 200, {"generation": 5.0 if any(m.startswith(asked) for m in months) else 0}
 
     monkeypatch.setattr(job, "_get", fake_get)
-    assert await job._find_start("") == date(date.today().year - expected, 1, 1)
+    assert [d.isoformat() for d in await job._find_range("")] == [start, end]
 
 
-async def test_find_start_without_any_data(tmp_path, monkeypatch):
+async def test_import_range_without_any_data(tmp_path, monkeypatch):
     job = Runtime({}, Storage(tmp_path / "t.db")).cloud_import
 
     async def fake_get(path, params):
@@ -141,7 +149,7 @@ async def test_find_start_without_any_data(tmp_path, monkeypatch):
 
     monkeypatch.setattr(job, "_get", fake_get)
     with pytest.raises(cloud_import.CloudApiError, match="keine Verlaufsdaten"):
-        await job._find_start("")
+        await job._find_range("")
 
 
 async def test_bad_key_and_resume(tmp_path, fake_cloud):
