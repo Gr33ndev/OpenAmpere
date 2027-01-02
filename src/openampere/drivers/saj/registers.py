@@ -97,6 +97,16 @@ VALUES = {
     "battery1_temperature": Reg(0xA010, Kind.I16, 0.1),
 }
 
+# the grid side of the inverter, seven registers per phase: voltage, current, frequency, DC part, active and apparent
+# power, power factor (#842). Read once a minute (ModbusDevice.read_grid).
+GRID_BLOCKS = ((0x4031, 21),)
+GRID_VALUES = {
+    "grid_voltage_1": Reg(0x4031, Kind.U16, 0.1),
+    "grid_voltage_2": Reg(0x4038, Kind.U16, 0.1),
+    "grid_voltage_3": Reg(0x403F, Kind.U16, 0.1),
+    "grid_frequency": Reg(0x4033, Kind.U16, 0.01),
+}
+
 # settings (community, not in a public SAJ protocol): on-grid discharge depth (lowest SoC in normal operation,
 # i.e. the backup reserve, in % SoC, confirmed on devices), then the off-grid depth (lowest SoC during a power
 # outage, name only). Read only for the battery settings, not with every poll.

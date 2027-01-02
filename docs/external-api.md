@@ -243,6 +243,8 @@ Everything at once: the same content as a [live message](#live-values-ws), plus 
 | `battery_power` | **+ discharging**, **− charging** |
 | `battery_soc`, `battery_soh` | State of charge and state of health in % |
 | `battery_voltage`, `battery_current`, `battery_temperature` | Battery in V, A and °C |
+| `grid_voltages` | Voltage of the grid at the inverter in V: L1, L2, L3, `null` for a phase without a value. Empty when the device does not provide it. At most about a minute old (#842). |
+| `grid_frequency` | Frequency of the grid in Hz, the same on all phases. At most about a minute old. |
 | `pv_inputs` | List per PV input: `power`, `voltage`, `current`. The position matches `index` in `/info`; also contains hidden inputs. |
 | `temperatures` | °C by name: `inverter`, `ambient`, `battery`, `battery_cell_max`, `battery_cell_min`, and the same with `battery2` for a second battery. Only what the device provides. |
 | `inverter_state` | The device's own state number (meaning per device, see [docs/devices/](devices/README.md)) |

@@ -153,6 +153,9 @@ class EnergyModel:
         self.pv_w = pv_w
 
 
+GRID = {"grid_voltage_1": 231.4, "grid_voltage_2": 229.8, "grid_voltage_3": 232.6, "grid_frequency": 50.02}  # #842
+
+
 class SimulatedInverter:
     def __init__(self, register_map: RegisterMap, model: str, serial: str, *, strict_function: bool,
                  max_connections: int, fault_rate: float = 0.0, latency_s: float = 0.0,
@@ -170,7 +173,7 @@ class SimulatedInverter:
         self.energy = EnergyModel()
         self.meter2_w = 0.0  # a second PV inverter measured by meter 2 (H3 new map, #635); 0 = no such meter
         self.regs: dict[int, int] = {}
-        for start, count in register_map.blocks:
+        for start, count in (*register_map.blocks, *register_map.grid_blocks):
             for address in range(start, start + count):
                 self.regs[address] = 0
         self._write_string(MODEL_ADDRESS, model, 16)
@@ -292,6 +295,8 @@ class SimulatedInverter:
         for name, value in values.items():
             if name in m.values:
                 self._put(name, value)
+        for name, value in GRID.items():
+            self._put(name, value, m.values if name in m.values else m.grid_values)
 
     # ---- Modbus TCP ------------------------------------------------------
 
@@ -391,7 +396,7 @@ class SajSimulatedInverter(SimulatedInverter):
         self.clock = datetime.now  # the inverter's clock, which the charge slots follow
         self.energy = EnergyModel()
         self.regs = {}
-        for start, count in saj.BLOCKS:
+        for start, count in (*saj.BLOCKS, *saj.GRID_BLOCKS):
             for address in range(start, start + count):
                 self.regs[address] = 0
         for address in (*self.WRITABLE, *range(saj.TIME_ADDRESS, saj.TIME_ADDRESS + 4), 0x365B):
@@ -466,10 +471,12 @@ class SajSimulatedInverter(SimulatedInverter):
         e = self.energy
 
         def put(name: str, value: float) -> None:
-            reg = saj.VALUES[name]
+            reg = saj.VALUES.get(name) or saj.GRID_VALUES[name]
             for i, word in enumerate(encode(reg, int(round(value / reg.scale)))):
                 self.regs[reg.address + i] = word
 
+        for name, value in GRID.items():
+            put(name, value)
         put("running_mode", 2)
         put("inverter_temperature", 30 + e.pv_w / 400)
         put("ambient_temperature", 21)

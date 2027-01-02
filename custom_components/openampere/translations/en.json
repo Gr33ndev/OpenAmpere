@@ -118,6 +118,18 @@
       "battery_temperature": {
         "name": "Battery temperature"
       },
+      "grid_voltage_l1": {
+        "name": "Grid voltage L1"
+      },
+      "grid_voltage_l2": {
+        "name": "Grid voltage L2"
+      },
+      "grid_voltage_l3": {
+        "name": "Grid voltage L3"
+      },
+      "grid_frequency": {
+        "name": "Grid frequency"
+      },
       "inverter_temperature": {
         "name": "Inverter temperature"
       },

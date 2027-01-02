@@ -11,7 +11,7 @@ based storage systems. See docs/devices/foxess/.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ..base import WorkMode
 from ..regs import Kind, Reg, decode, encode  # noqa: F401  (re-exported)
@@ -31,6 +31,9 @@ class RegisterMap:
     settings: dict[str, Reg]
     work_modes: dict[WorkMode, int]
     firmware: tuple[int, ...]
+    # voltage and frequency of the grid (#842), read once a minute (ModbusDevice.read_grid) where `blocks` do not have them
+    grid_blocks: tuple[tuple[int, int], ...] = ()
+    grid_values: dict[str, Reg] = field(default_factory=dict)
 
 
 # Remote control on/off (46001 / 44000). FoxESS documents 46001 as a bit field (#509): bit 0 on, bit 1 sign
@@ -152,6 +155,13 @@ H3_NEW = RegisterMap(
         WorkMode.PEAK_SHAVING: 4,
     },
     firmware=(36001, 36002, 36003),
+    grid_blocks=((39123, 3), (39139, 1)),  # 39139: not on older firmware of the H3 Pro
+    grid_values={
+        "grid_voltage_1": Reg(39123, Kind.U16, 0.1),
+        "grid_voltage_2": Reg(39124, Kind.U16, 0.1),
+        "grid_voltage_3": Reg(39125, Kind.U16, 0.1),
+        "grid_frequency": Reg(39139, Kind.U16, 0.01),
+    },
 )
 
 # Classic FoxESS H3 map. Energy counters: 0.1 kWh -> scale 100 gives Wh.
@@ -171,6 +181,10 @@ H3_LEGACY = RegisterMap(
         "pv2_voltage": Reg(31003, Kind.I16, 0.1),
         "pv2_current": Reg(31004, Kind.I16, 0.1),
         "pv2_power": Reg(31005, Kind.I16),
+        "grid_voltage_1": Reg(31006, Kind.U16, 0.1),
+        "grid_voltage_2": Reg(31007, Kind.U16, 0.1),
+        "grid_voltage_3": Reg(31008, Kind.U16, 0.1),
+        "grid_frequency": Reg(31015, Kind.U16, 0.01),
         "inverter_temperature": Reg(31032, Kind.I16, 0.1),
         "ambient_temperature": Reg(31033, Kind.I16, 0.1),
         "grid_ct_r": Reg(31026, Kind.I16),  # + = export

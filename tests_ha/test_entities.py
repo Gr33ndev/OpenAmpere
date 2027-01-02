@@ -51,6 +51,28 @@ async def test_sensors(hass: HomeAssistant, entry, client) -> None:
     client.listen.assert_called_once()
 
 
+async def test_grid_voltage_and_frequency_appear_with_their_first_value(hass: HomeAssistant, entry, client) -> None:
+    """#842: only some inverters provide them; a one-phase inverter has one voltage."""
+    await setup(hass, entry)
+    assert entity_id(hass, "sensor", "_grid_voltage_l1") is None and entity_id(hass, "sensor", "_grid_frequency") is None
+    coordinator = entry.runtime_data
+
+    async def push(**live) -> None:
+        coordinator._on_push({"type": "live", "live": {**coordinator.data["live"], **live},
+                              "status": coordinator.data["status"], "devices": coordinator.data["devices"]})
+        await hass.async_block_till_done()
+
+    await push(grid_voltages=[231.4, None, None], grid_frequency=50.02)
+    voltage = hass.states.get(entity_id(hass, "sensor", "_grid_voltage_l1"))
+    assert voltage.state == "231.4" and voltage.attributes["unit_of_measurement"] == "V"
+    assert hass.states.get(entity_id(hass, "sensor", "_grid_frequency")).state == "50.02"
+    assert entity_id(hass, "sensor", "_grid_voltage_l2") is None
+    await push(grid_voltages=[230.9, 229.0, 232.0])
+    assert hass.states.get(entity_id(hass, "sensor", "_grid_voltage_l3")).state == "232.0"
+    await push(grid_voltages=[], grid_frequency=None)  # a power cut: kept, without a value
+    assert hass.states.get(entity_id(hass, "sensor", "_grid_voltage_l1")).state == "unknown"
+
+
 async def test_push_updates_live_values(hass: HomeAssistant, entry, client) -> None:
     await setup(hass, entry)
     coordinator = entry.runtime_data
