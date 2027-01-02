@@ -444,7 +444,9 @@ class ModbusDevice:
                     block.words, block.failures = {start + i: w for i, w in enumerate(answer)}, 0
                 except ModbusIllegalError:
                     pause = BAD_ADDRESS_TTL_S
-                except ModbusReadError as err:
+                except WrongDevice:
+                    raise  # the values read before may be another device's too
+                except (ModbusReadError, ConnectionError) as err:  # also a device that hangs up on these registers
                     log.debug("grid values not readable: %s", err)
                     block.failures += 1
                     if block.failures >= GRID_MAX_FAILURES:

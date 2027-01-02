@@ -8,7 +8,7 @@ from openampere.drivers import modbus
 from openampere.drivers.base import Snapshot
 from openampere.drivers.foxess.driver import FoxessDriver
 from openampere.drivers.foxess.registers import H3_LEGACY, H3_NEW
-from openampere.drivers.modbus import ModbusTransientError
+from openampere.drivers.modbus import DeviceUnreachable, InverterBusy, ModbusTransientError, WrongDevice
 from openampere.drivers.saj.driver import SajDriver
 from openampere.simulator import GRID, SajSimulatedInverter, SimulatedInverter
 
@@ -89,14 +89,22 @@ async def test_a_device_without_the_registers_is_read_as_before(saj, monkeypatch
     assert asked == [0x4031]  # refused: not asked with every reading
 
 
-async def test_no_answer_never_loses_the_reading(saj, monkeypatch):
+@pytest.mark.parametrize("error", [ModbusTransientError("no answer"), DeviceUnreachable("hung up"), InverterBusy("busy")])
+async def test_no_answer_never_loses_the_reading(saj, monkeypatch, error):
     _, driver = saj
     monkeypatch.setattr(modbus, "GRID_EVERY_S", 0)
-    asked = counted(driver, monkeypatch, ModbusTransientError("no answer"))
+    asked = counted(driver, monkeypatch, error)
     for _ in range(6):
         snap = await driver.read()
         assert snap.battery_soc is not None and snap.grid_frequency is None
     assert len(asked) == modbus.GRID_MAX_FAILURES  # then left alone for a while
+
+
+async def test_another_device_is_still_told(saj, monkeypatch):
+    _, driver = saj
+    counted(driver, monkeypatch, WrongDevice("SIM1", "SIM2"))
+    with pytest.raises(WrongDevice):
+        await driver.read()
 
 
 async def test_a_refused_frequency_keeps_the_voltages(monkeypatch):
