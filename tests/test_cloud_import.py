@@ -52,7 +52,7 @@ class FakeCloud(BaseHTTPRequestHandler):
             return self._send(200, [{"uuid": UUID}])
         if url.path.endswith("/total/common/work"):
             d = date.fromisoformat(query["date"])
-            has = (d.year == FIRST_DAY.year) if query["period"] == "year" else (d.year, d.month) >= (FIRST_DAY.year, FIRST_DAY.month)
+            has = (d.year >= FIRST_DAY.year) if query["period"] == "year" else (d.year, d.month) >= (FIRST_DAY.year, FIRST_DAY.month)
             return self._send(200, {"generation": 5.0 if has else 0, "consumption": 1.0 if has else 0})
         day = date.fromisoformat(query["date"])
         if day < FIRST_DAY:
