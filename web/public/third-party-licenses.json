@@ -13,7 +13,7 @@
    "packages": [
     {
      "name": "@fontsource-variable/dm-sans",
-     "version": "6.0.0",
+     "version": "6.0.1",
      "url": "https://github.com/fontsource/font-files.git",
      "license": "OFL-1.1",
      "texts": [
