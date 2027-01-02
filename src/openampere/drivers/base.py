@@ -165,6 +165,8 @@ class Snapshot:
             setattr(self, name, ok(getattr(self, name), 0, MAX_PLAUSIBLE_W))
         for name in ("grid_power", "battery_power"):
             setattr(self, name, ok(getattr(self, name), -MAX_PLAUSIBLE_W, MAX_PLAUSIBLE_W))
+        if self.off_grid:  # the registers may then show the inverter's own backup output, not the grid
+            self.grid_voltages, self.grid_frequency = [], None
         self.grid_voltages = [ok(v, *GRID_VOLTAGE_RANGE) for v in self.grid_voltages]
         if all(v is None for v in self.grid_voltages):
             self.grid_voltages = []
@@ -191,7 +193,7 @@ class Snapshot:
 
 SENTINELS = {32767, -32768, 65535, 3276.7, -3276.8, 6553.5, 327.67, -327.68}
 MAX_PLAUSIBLE_W = 100_000
-# a phase that is not connected, or the grid during a power cut, reads near 0: no value
+# a phase that is not connected reads near 0: no value
 GRID_VOLTAGE_RANGE = (50, 300)
 GRID_FREQUENCY_RANGE = (45, 65)
 

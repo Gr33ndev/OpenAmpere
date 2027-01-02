@@ -147,12 +147,19 @@ async def test_a_refused_frequency_keeps_the_voltages(monkeypatch):
 
 @pytest.mark.parametrize("read, kept", [
     ([230.1, 0.0, 0.0], [230.1, None, None]),  # one phase
-    ([0.0, 0.0, 0.0], []),  # a power cut
+    ([0.0, 0.0, 0.0], []),
     ([None, None, None], []),
     ([6553.5, 231.0, 229.0], [None, 231.0, 229.0]),
 ])
 def test_only_real_voltages(read, kept):
     assert Snapshot(0.0, grid_voltages=read).sanitize().grid_voltages == kept
+
+
+@pytest.mark.parametrize("off_grid, kept", [(True, ([], None)), (False, ([230.0] * 3, 50.0)), (None, ([230.0] * 3, 50.0))])
+def test_no_grid_values_during_a_power_cut(off_grid, kept):
+    """The inverter may then report its own backup output."""
+    snap = Snapshot(0.0, grid_voltages=[230.0] * 3, grid_frequency=50.0, off_grid=off_grid).sanitize()
+    assert (snap.grid_voltages, snap.grid_frequency) == kept
 
 
 @pytest.mark.parametrize("read, kept", [(49.98, 49.98), (0.0, None), (655.35, None), (None, None)])

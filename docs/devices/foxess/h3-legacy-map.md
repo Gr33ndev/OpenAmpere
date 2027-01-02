@@ -33,7 +33,7 @@ below are read but not used. Model string 30000–30015: see [h3.md](h3.md). All
 | 31003 / 31004 / 31005 | PV2 voltage / current / power | I16, ×0.1 V / I16, ×0.1 A / I16, W | R FC03 | derived | nathanmarlor/foxess_modbus |
 | 31026 / 31027 / 31028 | Grid CT L1 / L2 / L3 | I16, W, + = export | R FC03 | derived | nathanmarlor/foxess_modbus |
 | 31029 / 31030 / 31031 | Load L1 / L2 / L3 (no total register) | I16, W | R FC03 | derived | nathanmarlor/foxess_modbus |
-| 31006 / 31007 / 31008 | Grid voltage L1 / L2 / L3 | U16, ×0.1 V | R FC03 | derived | nathanmarlor/foxess_modbus; [#842](https://github.com/Gr33ndev/OpenAmpere/issues/842) |
+| 31006 / 31007 / 31008 | Grid voltage L1 / L2 / L3 | U16, ×0.1 V | R FC03, with every poll (in the block 31000+52) | derived | nathanmarlor/foxess_modbus; [#842](https://github.com/Gr33ndev/OpenAmpere/issues/842) |
 | 31015 | Grid frequency | U16, ×0.01 Hz | R FC03 | derived | nathanmarlor/foxess_modbus; [#842](https://github.com/Gr33ndev/OpenAmpere/issues/842) |
 | 31032 | Inverter temperature | I16, ×0.1 °C | R FC03 | derived | nathanmarlor/foxess_modbus |
 | 31033 | Ambient temperature | I16, ×0.1 °C | R FC03 | derived | nathanmarlor/foxess_modbus |
