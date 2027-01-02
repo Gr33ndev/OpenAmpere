@@ -10,6 +10,7 @@ import logging
 import socket
 import struct
 import time
+from dataclasses import dataclass, field
 
 from pymodbus import FramerType
 from pymodbus.client import AsyncModbusTcpClient
@@ -25,6 +26,8 @@ REQUEST_GAP_S = 0.03  # pause between requests, helps inverter stability on LAN
 CONNECT_SETTLE_S = 1.0
 READ_ATTEMPTS = 3  # per request, for temporary errors (proxy could not reach the inverter, busy, ...)
 RETRY_DELAY_S = 0.3
+GRID_EVERY_S = 60  # voltage and frequency of the grid (#842) are read less often than the powers
+GRID_MAX_FAILURES = 3  # then only tried again after BAD_ADDRESS_TTL_S
 BAD_ADDRESS_TTL_S = 600  # rejected addresses are retried after this time (device may have been booting)
 
 
@@ -147,6 +150,13 @@ def ascii_text(words: list[int]) -> str:
 _ascii = ascii_text  # backwards compatible name
 
 
+@dataclass
+class GridBlock:
+    words: dict[int, int] = field(default_factory=dict)
+    next_read: float = 0.0  # time.monotonic()
+    failures: int = 0  # unanswered in a row
+
+
 class ModbusDevice:
     """Base class of all drivers. One persistent connection; all requests serialised
     (inverters allow only a few connections)."""
@@ -161,6 +171,7 @@ class ModbusDevice:
         self.read_function: int = 3
         self.info: DeviceInfo | None = None
         self._bad_addresses: dict[int, float] = {}  # address -> time until it is skipped
+        self._grid_blocks: dict[int, GridBlock] = {}  # start address -> the last reading of read_grid
         # how the requests are framed on TCP: Modbus TCP, or RTU frames over TCP (M-TEC's Wi-Fi/LAN module, #520)
         self.framer = FramerType.SOCKET
         # the serial number of the owner's inverter (the collector sets it from what it knows, #567); None: the one
@@ -418,6 +429,38 @@ class ModbusDevice:
         self._identity_checked = False
 
     # ---- reading ---------------------------------------------------------
+
+    async def read_grid(self, blocks: tuple[tuple[int, int], ...], values: dict[str, Reg]) -> dict[str, float]:
+        """Voltage and frequency of the grid (#842), once a minute and without retries. An extra the device may not
+        have: a refused or unanswered block leaves its values out and never disturbs the reading of the powers."""
+        words: dict[int, int] = {}
+        for start, count in blocks:
+            block = self._grid_blocks.setdefault(start, GridBlock())
+            now = time.monotonic()
+            if now >= block.next_read:
+                block.words, pause = {}, GRID_EVERY_S
+                try:
+                    answer = await self.read_once(start, count, self.read_function)
+                    block.words, block.failures = {start + i: w for i, w in enumerate(answer)}, 0
+                except ModbusIllegalError:
+                    raise_if_cancelled()
+                    pause = BAD_ADDRESS_TTL_S
+                except WrongDevice:
+                    raise  # the values read before may be another device's too
+                except (ModbusReadError, ConnectionError) as err:  # also a device that hangs up on these registers
+                    raise_if_cancelled()
+                    log.debug("grid values not readable: %s", err)
+                    block.failures += 1
+                    if block.failures >= GRID_MAX_FAILURES:
+                        pause = BAD_ADDRESS_TTL_S
+                block.next_read = now + pause
+            words.update(block.words)
+        result = {}
+        for name, reg in values.items():
+            chunk = [words[reg.address + i] for i in range(reg.count) if reg.address + i in words]
+            if len(chunk) == reg.count:
+                result[name] = decode(reg, chunk)
+        return result
 
     async def _read_block(self, start: int, count: int) -> dict[int, int]:
         """Read a block. If the device rejects it, fall back to single registers and remember the

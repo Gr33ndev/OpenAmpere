@@ -15,7 +15,8 @@ from ..modbus import DeviceRefused, ModbusDevice, ModbusIllegalError, ModbusRead
 from ..regs import Reg, counter_step_wh, decode
 from .registers import (APP_MODE_ADDRESS, APP_MODE_TIME, APP_MODES, BACKUP_SOC_ADDRESS, BLOCKS, CHARGE_ENABLE_ADDRESS, CHARGE_SLOT,
                         CHARGE_SLOT_ADDRESS, CONTROL_TYPES, DEPTH_ADDRESS, DEVICE_TYPE_RANGE, DEVICE_TYPES,
-                        EXPORT_LIMIT_ADDRESS, EXPORT_MODE_ADDRESS, EXPORT_POWER_MODES, INFO_ADDRESS, INFO_LENGTH,
+                        EXPORT_LIMIT_ADDRESS, EXPORT_MODE_ADDRESS, EXPORT_POWER_MODES, GRID_BLOCKS, GRID_VALUES,
+                        INFO_ADDRESS, INFO_LENGTH,
                         OFF_GRID_MODE, POWER_CLASSES, READ_FUNCTION, SOC_ADDRESSES, TIME_ADDRESS, TOU_OUTSIDE_ADDRESS,
                         VALUES)
 
@@ -95,7 +96,9 @@ class SajDriver(ModbusDevice):
         raw = await self.read_raw()
         if self.grid_counter_source is None and ("grid_import_sum_total" in raw or "grid_import_l1_total" in raw):
             self.grid_counter_source = "sum" if "grid_import_sum_total" in raw else "l1"
-        return to_snapshot(raw, time.time(), self.grid_counter_source)
+        timestamp = time.time()
+        raw.update(await self.read_grid(GRID_BLOCKS, GRID_VALUES))
+        return to_snapshot(raw, timestamp, self.grid_counter_source)
 
     # ---- settings and control (#377) ----------------------------------------
 
@@ -398,6 +401,8 @@ def to_snapshot(raw: dict[str, float], timestamp: float, grid_source: str | None
         battery_current=g("battery_current"),
         battery_temperature=temperatures.get("battery"),
         battery_soh=g("battery_soh"),
+        grid_voltages=[g(f"grid_voltage_{i}") for i in (1, 2, 3)],
+        grid_frequency=g("grid_frequency"),
         inverter_state=int(raw["running_mode"]) if "running_mode" in raw else None,
         off_grid=int(raw["running_mode"]) == OFF_GRID_MODE if "running_mode" in raw else None,
         alarms=[int(raw[k]) for k in ("fault1", "fault2", "fault3") if k in raw],

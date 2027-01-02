@@ -27,7 +27,7 @@ Family facts (detection, connection limits, remote control behaviour, decisions 
 ## Registers
 
 Read in blocks (start + count): 37002+1, 37609+24, 38309+8, 38814+8, 38901+15, 39063+15, 39118+2, 39141+1, 39219+20, 39279+8,
-39327+12, 39601+32. Addresses inside a block that are not listed below are read but not used. Model string
+39327+12, 39601+32; once a minute 39123+3 and 39139+1. Addresses inside a block that are not listed below are read but not used. Model string
 30000–30015: see [h3.md](h3.md). FC04 = input register, FC03 = holding register.
 
 | Register | Meaning | Type, scale, sign | R/W | Status | Source |
@@ -61,6 +61,8 @@ Read in blocks (start + count): 37002+1, 37609+24, 38309+8, 38814+8, 38901+15, 3
 | 39076 / 39077 | PV4 voltage / current | I16, ×0.1 V / I16, ×0.01 A | R FC04 | derived | nathanmarlor/foxess_modbus |
 | 39118–39119 | PV power, total (documented as "PV total (E3)") | I32, W | R FC04 (optional block) | derived | nathanmarlor/foxess_modbus; [docs/registers.md](../../registers.md) |
 | 39141 | Inverter temperature | I16, ×0.1 °C | R FC04 (optional block) | confirmed (scale checked against another reader on an H3) | nathanmarlor/foxess_modbus; [#11](https://github.com/Gr33ndev/OpenAmpere/issues/11), [#26](https://github.com/Gr33ndev/OpenAmpere/issues/26) |
+| 39123 / 39124 / 39125 | Grid voltage L1 / L2 / L3 | U16, ×0.1 V | R FC04, once a minute | derived | nathanmarlor/foxess_modbus; [#842](https://github.com/Gr33ndev/OpenAmpere/issues/842) |
+| 39139 | Grid frequency; not on older firmware of the H3 Pro | U16, ×0.01 Hz | R FC04, once a minute | derived | nathanmarlor/foxess_modbus; [#842](https://github.com/Gr33ndev/OpenAmpere/issues/842) |
 | 39219–39224 | House consumption L1, L2, L3 | I32 each, W | read in the block, not used | derived | nathanmarlor/foxess_modbus; [docs/registers.md](../../registers.md) |
 | 39225–39226 | House consumption, total | I32, W | R FC04 | derived | nathanmarlor/foxess_modbus |
 | 39237–39238 | Battery power | I32, W, + = discharging | R FC04 | derived | nathanmarlor/foxess_modbus |
@@ -115,6 +117,7 @@ Read in blocks (start + count): 37002+1, 37609+24, 38309+8, 38814+8, 38901+15, 3
 | Decision | Why | Issue/PR |
 |---|---|---|
 | Blocks 37002, 38309, 38901, 39063, 39118, 39141, 39279 and 39327 are optional: a rejected one is skipped. | Models without a second battery, meter 2, MPPT details or other parts. | [registers.py](../../../src/openampere/drivers/foxess/registers.py) |
+| Voltage and frequency of the grid are read once a minute, without retries; refused or three times unanswered, they are left out for ten minutes. Values near 0 (phase not connected) count as no value, and there are none while the inverter reports off-grid operation: whether the registers then show 0 or the inverter's own backup output is open. One frequency for all phases. | An extra for Home Assistant that must not slow down or disturb the other readings; the frequency is the same on all phases. | [#842](https://github.com/Gr33ndev/OpenAmpere/issues/842) |
 | PV inputs: the MPPT trackers (up to 3) are preferred because they correspond to module arrays; otherwise PV1–PV4. PV total from 39118, otherwise the sum of the inputs. | MPPTs match the owner's arrays. | [driver.py](../../../src/openampere/drivers/foxess/driver.py) |
 | While 38901 = 1, meter 2 (negative as 0) is the second PV inverter (`pv_external_power`), handled like Meter B of a SAJ ([h2-family.md](../saj/h2-family.md#decisions-in-openampere)): counted as solar power only when the owner switches it on in "Meine Anlage", its energy integrated by OpenAmpere. The house stays 39225 either way. | 39118 and the PV counters leave it out; 39225 is measured and already contains it, so taking it out (as the SAJ balance does) would show too little house power while it is not counted. No energy counter for meter 2 is known. | [#635](https://github.com/Gr33ndev/OpenAmpere/issues/635) |
 | SoC and battery temperatures are dropped when 37002 is 0; BMS2 temperatures are dropped when all are 0. | No battery or no second module connected. | [driver.py](../../../src/openampere/drivers/foxess/driver.py) |

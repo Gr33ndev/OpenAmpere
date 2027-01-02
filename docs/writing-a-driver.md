@@ -81,6 +81,7 @@ readable right now". **A wrong value is worse than a missing one.**
 | `grid_power` | W | `+` = import from the grid, `-` = export to the grid |
 | `battery_power` | W | `+` = discharging, `-` = charging |
 | `battery_soc`, `battery_soh` | % | 0 to 100 |
+| `grid_voltages`, `grid_frequency` | V (list L1, L2, L3), Hz | the grid at the inverter; a phase without a value is `None` |
 | `pv_inputs` | | one `PvInput(power, voltage, current)` per MPPT tracker or string |
 | `temperatures` | °C | keys from `TEMPERATURE_KEYS` (`inverter`, `ambient`, `battery`, ...) |
 | `battery_voltage`, `battery_current`, `battery_temperature` | V, A, °C | |

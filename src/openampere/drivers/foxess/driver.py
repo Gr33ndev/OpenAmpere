@@ -155,7 +155,9 @@ class FoxessDriver(ModbusDevice):
 
     async def read(self) -> Snapshot:
         raw = await self.read_raw()
-        return to_snapshot(self.map, raw, time.time())
+        timestamp = time.time()
+        raw.update(await self.read_grid(self.map.grid_blocks, self.map.grid_values))
+        return to_snapshot(self.map, raw, timestamp)
 
     # ---- settings --------------------------------------------------------
 
@@ -391,6 +393,8 @@ def to_snapshot(register_map: RegisterMap | None, raw: dict[str, float], timesta
         battery_current=g("battery_current"),
         battery_temperature=g("battery_temperature"),
         battery_soh=g("battery_soh"),
+        grid_voltages=[g(f"grid_voltage_{i}") for i in (1, 2, 3)],
+        grid_frequency=g("grid_frequency"),
         inverter_state=int(raw["inverter_state"]) if "inverter_state" in raw else None,
         off_grid=off_grid,
         alarms=[int(raw[k]) for k in ("alarm1", "alarm2", "alarm3") if k in raw],

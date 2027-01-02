@@ -11,8 +11,8 @@ from typing import Any
 from homeassistant.components.sensor import (SensorDeviceClass, SensorEntity, SensorEntityDescription,
                                              SensorStateClass)
 from homeassistant.const import (PERCENTAGE, EntityCategory, UnitOfElectricCurrent, UnitOfElectricPotential,
-                                 UnitOfEnergy, UnitOfPower, UnitOfTemperature, UnitOfTime)
-from homeassistant.core import HomeAssistant
+                                 UnitOfEnergy, UnitOfFrequency, UnitOfPower, UnitOfTemperature, UnitOfTime)
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -98,6 +98,27 @@ SENSORS: tuple[OpenAmpereSensorDescription, ...] = (
 )
 
 
+def _grid_voltage(phase: int) -> Callable[[dict], Any]:
+    def value(data: dict) -> float | None:
+        voltages = (data.get("live") or {}).get("grid_voltages") or []  # missing on older OpenAmpere versions
+        return voltages[phase] if phase < len(voltages) else None
+    return value
+
+
+# the grid at the inverter (#842): only some devices provide it, so each one is added with its first value
+GRID_SENSORS: tuple[OpenAmpereSensorDescription, ...] = (
+    *(OpenAmpereSensorDescription(key=f"grid_voltage_l{phase + 1}", value=_grid_voltage(phase),
+                                  native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+                                  device_class=SensorDeviceClass.VOLTAGE, state_class=SensorStateClass.MEASUREMENT,
+                                  entity_category=EntityCategory.DIAGNOSTIC, suggested_display_precision=1)
+      for phase in range(3)),
+    OpenAmpereSensorDescription(key="grid_frequency", value=_live("grid_frequency"),
+                                native_unit_of_measurement=UnitOfFrequency.HERTZ,
+                                device_class=SensorDeviceClass.FREQUENCY, state_class=SensorStateClass.MEASUREMENT,
+                                entity_category=EntityCategory.DIAGNOSTIC, suggested_display_precision=2),
+)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: OpenAmpereConfigEntry,
                             async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     coordinator = entry.runtime_data
@@ -126,6 +147,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenAmpereConfigEntry,
     if coordinator.info["token_sensor"]:
         entities.append(TokenDaysSensor(coordinator))
     async_add_entities(entities)
+
+    missing = list(GRID_SENSORS)
+
+    @callback
+    def add_grid_sensors() -> None:
+        found = [d for d in missing if d.value(coordinator.data or {}) is not None]
+        if found:
+            missing[:] = [d for d in missing if d not in found]
+            async_add_entities([OpenAmpereSensor(coordinator, d) for d in found])
+
+    add_grid_sensors()
+    entry.async_on_unload(coordinator.async_add_listener(add_grid_sensors))
 
 
 def remove_old_inverters(hass: HomeAssistant, entry: OpenAmpereConfigEntry, info: dict) -> None:

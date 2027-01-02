@@ -68,6 +68,7 @@ one connection, and every command from Home Assistant goes through the same chec
 | PV production, consumption, grid import, grid export, battery charged/discharged | Total counters in kWh, **suitable for the Energy dashboard**. OpenAmpere calculates the consumption from the other counters, as in the app. |
 | Consumption counter of the inverter | Hidden. The inverter's own counter often counts more than the house used. Older versions showed it as "Consumption". |
 | State of charge, battery health, voltage, current and temperature, inverter temperature | |
+| Grid voltage L1, L2, L3 and grid frequency | Only if the inverter provides them (SAJ, FoxESS). Updated about once a minute, as diagnostic entities. The frequency is the same on all phases, so there is one. No value during a power cut. |
 | Inverter connected, off-grid (power cut), charging from the grid, alarm | Yes/no |
 | Per immersion heater/switch: power, on, temperature | |
 | Per wallbox OpenAmpere controls itself: charging power, state, car plugged in, charging, reachable, set charging current | One device card per wallbox; a newly set up one appears by itself. While the wallbox is not reachable (e.g. unplugged), its values are "unavailable" and only "reachable" shows "off". |

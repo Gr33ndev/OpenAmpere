@@ -67,6 +67,7 @@ eine Verbindung, und jeder Befehl aus Home Assistant durchläuft dieselben Prüf
 | PV-Erzeugung, Verbrauch, Netzbezug, Einspeisung, Speicher geladen/entladen | Gesamtzähler in kWh, **passend fürs Energie-Dashboard**. Den Verbrauch rechnet OpenAmpere aus den anderen Zählern aus, wie in der App. |
 | Verbrauchszähler des Wechselrichters | Ausgeblendet. Der eigene Zähler des Wechselrichters zählt oft mehr, als im Haus verbraucht wurde. Ältere Versionen zeigten ihn als „Verbrauch“. |
 | Ladestand, Speicher-Gesundheit, -Spannung, -Strom, -Temperatur, Wechselrichter-Temperatur | |
+| Netzspannung L1, L2, L3 und Netzfrequenz | Nur wenn der Wechselrichter sie liefert (SAJ, FoxESS). Etwa jede Minute neu, als Diagnose-Entitäten. Die Frequenz ist auf allen Phasen gleich, deshalb gibt es sie einmal. Bei Stromausfall ohne Wert. |
 | Wechselrichter verbunden, Inselbetrieb (Stromausfall), Lädt aus dem Netz, Alarm | Ja/Nein |
 | Je Heizstab/Schalter: Leistung, Eingeschaltet, Temperatur | |
 | Je Wallbox, die OpenAmpere selbst steuert: Ladeleistung, Zustand, Auto eingesteckt, Lädt, Erreichbar, eingestellter Ladestrom | Eine eigene Geräte-Karte je Wallbox; eine neu eingerichtete erscheint von selbst. Ist die Wallbox nicht erreichbar (z. B. ausgesteckt), sind ihre Werte „nicht verfügbar“, nur „Erreichbar“ steht dann auf „Aus“. |

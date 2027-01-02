@@ -118,6 +118,18 @@
       "battery_temperature": {
         "name": "Speichertemperatur"
       },
+      "grid_voltage_l1": {
+        "name": "Netzspannung L1"
+      },
+      "grid_voltage_l2": {
+        "name": "Netzspannung L2"
+      },
+      "grid_voltage_l3": {
+        "name": "Netzspannung L3"
+      },
+      "grid_frequency": {
+        "name": "Netzfrequenz"
+      },
       "inverter_temperature": {
         "name": "Wechselrichter-Temperatur"
       },
