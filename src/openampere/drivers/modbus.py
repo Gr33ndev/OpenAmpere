@@ -443,10 +443,12 @@ class ModbusDevice:
                     answer = await self.read_once(start, count, self.read_function)
                     block.words, block.failures = {start + i: w for i, w in enumerate(answer)}, 0
                 except ModbusIllegalError:
+                    raise_if_cancelled()
                     pause = BAD_ADDRESS_TTL_S
                 except WrongDevice:
                     raise  # the values read before may be another device's too
                 except (ModbusReadError, ConnectionError) as err:  # also a device that hangs up on these registers
+                    raise_if_cancelled()
                     log.debug("grid values not readable: %s", err)
                     block.failures += 1
                     if block.failures >= GRID_MAX_FAILURES:

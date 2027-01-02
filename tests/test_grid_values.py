@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Voltage and frequency of the grid (#842): read once a minute, and never in the way of the other readings."""
 
+import asyncio
+
 import pytest
 
 from openampere.drivers import modbus
@@ -98,6 +100,26 @@ async def test_no_answer_never_loses_the_reading(saj, monkeypatch, error):
         snap = await driver.read()
         assert snap.battery_soc is not None and snap.grid_frequency is None
     assert len(asked) == modbus.GRID_MAX_FAILURES  # then left alone for a while
+
+
+async def test_stopping_during_the_request_stops(saj, monkeypatch):
+    """pymodbus turns a cancelled request into an ordinary error: it must not keep the collector running."""
+    _, driver = saj
+    started = asyncio.Event()
+
+    async def read_once(address, count, function):
+        started.set()
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            raise ModbusTransientError("request cancelled") from None
+
+    monkeypatch.setattr(driver, "read_once", read_once)
+    task = asyncio.create_task(driver.read())
+    await started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
 
 
 async def test_another_device_is_still_told(saj, monkeypatch):
