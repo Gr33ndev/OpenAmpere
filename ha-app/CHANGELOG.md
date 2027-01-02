@@ -4,6 +4,17 @@
 
 All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 
+## 0.52.0 (2027-01-02)
+
+### Neu
+
+- **homeassistant:** Voltage and frequency of the grid from saj and foxess (#845)
+
+### Weitere Änderungen
+
+- **deps-web:** Bump @fontsource-variable/dm-sans from 6.0.0 to 6.0.1 in /web (#840)
+- **cloud:** Let the fake cloud have data in the new year (#844)
+
 ## 0.51.1 (2027-01-01)
 
 ### Behoben
@@ -158,16 +169,3 @@ All versions: https://github.com/Gr33ndev/OpenAmpere/releases
 - Point to the device page for which devices hold the battery (#722)
 - Remove the label waiting for reply when someone else answers (#721)
 - Give the temperature chart fixed values so it shows at any hour (#718)
-
-## 0.44.2 (2026-12-06)
-
-### Behoben
-
-- **wallbox:** Show the energy of a weidmüller charge (#716)
-- **connection:** Switch the remote control off with the next reading in per-poll mode (#713)
-- **saj:** Stop checking a released charge slot after every new connection (#712)
-
-### Weitere Änderungen
-
-- **weidmueller:** Record three voltages on an idle unit set to three phases (#714)
-- Wait for the lost connection's port before connecting again (#710)

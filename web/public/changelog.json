@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "0.52.0",
+      "date": "2027-01-02",
+      "first": false,
+      "groups": {
+        "feat": [
+          {
+            "scope": "homeassistant",
+            "text": "Voltage and frequency of the grid from saj and foxess (#845)"
+          }
+        ],
+        "fix": [],
+        "perf": [],
+        "other": [
+          {
+            "scope": "deps-web",
+            "text": "Bump @fontsource-variable/dm-sans from 6.0.0 to 6.0.1 in /web (#840)"
+          },
+          {
+            "scope": "cloud",
+            "text": "Let the fake cloud have data in the new year (#844)"
+          }
+        ]
+      },
+      "breaking": []
+    },
+    {
       "version": "0.51.1",
       "date": "2027-01-01",
       "first": false,
