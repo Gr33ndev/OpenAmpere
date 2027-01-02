@@ -27,7 +27,7 @@ Family facts (detection, connection limits, remote control behaviour, decisions 
 ## Registers
 
 Read in blocks (start + count): 37002+1, 37609+24, 38309+8, 38814+8, 38901+15, 39063+15, 39118+2, 39141+1, 39219+20, 39279+8,
-39327+12, 39601+32. Addresses inside a block that are not listed below are read but not used. Model string
+39327+12, 39601+32; once a minute 39123+3 and 39139+1. Addresses inside a block that are not listed below are read but not used. Model string
 30000–30015: see [h3.md](h3.md). FC04 = input register, FC03 = holding register.
 
 | Register | Meaning | Type, scale, sign | R/W | Status | Source |
